@@ -1,9 +1,10 @@
-// Things on the ground around the crash site: the wreck of the player's ship, a Cartographers' stele as
-// the first landmark, and scattered rocks for a sense of distance and speed. Placeholders from basic shapes
+// Things on the ground around the crash site: debris of the hard landing (the ship itself is src/ship/,
+// since phase 1 whole and flyable; the broken state comes back with the repair in phase 5), a
+// Cartographers' stele as the first landmark, and scattered rocks for a sense of distance and speed. Placeholders from basic shapes
 // (OPEN_QUESTIONS, no. 6); the real scattering per chunk comes in phase 3.
 import {
-  BoxGeometry, CapsuleGeometry, CylinderGeometry, DodecahedronGeometry, Group, InstancedMesh, Matrix4, Mesh,
-  MeshBasicMaterial, Object3D, Quaternion, SphereGeometry, Vector3,
+  BoxGeometry, CylinderGeometry, DodecahedronGeometry, Group, InstancedMesh, Matrix4, Mesh,
+  MeshBasicMaterial, Object3D, Quaternion, Vector3,
 } from 'three';
 import type { PlanetData, SiteData } from '../data/types';
 import type { Ground } from '../gen/height';
@@ -17,6 +18,14 @@ export interface Props {
 }
 
 const Y = new Vector3(0, 1, 0);
+
+/** the ship stands at the start site turned by this much about the local up (rad), its nose along +Z */
+export const START_YAW = 0.6;
+
+/** heading of the ship at the start site: the frame of orient() turned by START_YAW */
+export function startFacing(up: Vector3): Vector3 {
+  return new Vector3(0, 0, 1).applyQuaternion(new Quaternion().setFromUnitVectors(Y, up).multiply(new Quaternion().setFromAxisAngle(Y, START_YAW)));
+}
 
 /** ground point and a local frame (x east, y up, z south) at a direction near pos */
 function placeAt(p: PlanetData, ground: Ground, dir: Vector3) {
@@ -45,53 +54,19 @@ function orient(o: Object3D, up: Vector3, yaw: number, tiltX = 0, tiltZ = 0) {
   if (tiltZ) o.rotateZ(tiltZ);
 }
 
-function wreck(): { obj: Group; spheres: [number, number, number, number][] } {
+/** pieces torn off in the hard landing, along the skid behind the ship (frame of the crash site, nose +Z) */
+function debris(): Group {
   const hull = toon({ color: 0xd9d4c8 });
-  const accent = toon({ color: 0xe07a3a });
   const dark = toon({ color: 0x3a3f48 });
-  const glass = toon({ color: 0x24344a });
   const g = new Group();
-  // fuselage along +Z, nose at +Z, sunk a little into the ground
-  const body = new Mesh(new CapsuleGeometry(1.5, 7, 6, 14), hull);
-  body.rotation.x = Math.PI / 2;
-  body.position.set(0, 1.1, 0);
-  g.add(body);
-  const stripe = new Mesh(new CylinderGeometry(1.53, 1.53, 1.2, 14, 1, true), accent);
-  stripe.rotation.x = Math.PI / 2;
-  stripe.position.set(0, 1.1, -1.5);
-  g.add(stripe);
-  const canopy = new Mesh(new SphereGeometry(1.1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), glass);
-  canopy.position.set(0, 2.2, 2.6);
-  canopy.scale.set(1, 0.7, 1.6);
-  g.add(canopy);
-  // one wing whole, the other broken off and lying beside the ship
-  const wingL = new Mesh(new BoxGeometry(5.5, 0.25, 2.6), hull);
-  wingL.position.set(-3.6, 0.9, -1.2);
-  wingL.rotation.z = -0.08;
-  g.add(wingL);
-  const wingR = new Mesh(new BoxGeometry(3.4, 0.25, 2.4), hull);
-  wingR.position.set(6.2, 0.15, 3.5);
-  wingR.rotation.set(0.25, 0.7, 0.35);
-  g.add(wingR);
-  const stub = new Mesh(new BoxGeometry(1.4, 0.3, 2.2), dark);
-  stub.position.set(2.0, 1.0, -1.2);
-  g.add(stub);
-  // engines at the back, one torn open
-  for (const x of [-1.3, 1.3]) {
-    const eng = new Mesh(new CylinderGeometry(0.7, 0.85, 2.6, 12), x < 0 ? hull : dark);
-    eng.rotation.x = Math.PI / 2;
-    eng.position.set(x, 1.4, -4.4);
-    g.add(eng);
-  }
-  // debris
   const r = rng(7);
   for (let i = 0; i < 9; i++) {
     const piece = new Mesh(new BoxGeometry(0.3 + r() * 0.9, 0.1 + r() * 0.3, 0.3 + r() * 0.9), r() < 0.5 ? hull : dark);
-    piece.position.set((r() - 0.5) * 14, 0.1, -6 - r() * 12);
+    piece.position.set((r() - 0.5) * 14, 0.1, -9 - r() * 12);
     piece.rotation.set(r() * 3, r() * 3, r() * 3);
     g.add(piece);
   }
-  return { obj: g, spheres: [[0, 1.3, 3.2, 1.9], [0, 1.3, 0, 1.9], [0, 1.3, -3.4, 1.9], [-3.6, 0.9, -1.2, 1.4], [6.2, 0.3, 3.5, 1.3]] };
+  return g;
 }
 
 function stele(): Group {
@@ -120,17 +95,10 @@ export function buildProps(p: PlanetData, ground: Ground, sites: SiteData[]): Pr
   for (const site of sites.filter((s) => s.body === p.id)) {
     const at = placeAt(p, ground, new Vector3(site.dir.x, site.dir.y, site.dir.z));
     if (site.kind === 'start') {
-      const w = wreck();
-      w.obj.position.copy(at.pos);
-      // nose down a little, as after a hard landing
-      orient(w.obj, at.up, 0.6, 0.07, -0.05);
-      w.obj.updateMatrixWorld(true);
-      // convex parts do not need their own shadow on themselves; it only made dark blotches on the hull
-      w.obj.traverse((o) => {
-        if (o instanceof Mesh) o.userData.noReceive = true;
-      });
-      group.add(w.obj);
-      for (const [x, y, z, r] of w.spheres) colliders.push({ center: new Vector3(x, y, z).applyMatrix4(w.obj.matrixWorld), radius: r });
+      const d = debris();
+      d.position.copy(at.pos);
+      orient(d, at.up, START_YAW);
+      group.add(d);
     } else if (site.kind === 'landmark') {
       const s = stele();
       s.position.copy(at.pos);

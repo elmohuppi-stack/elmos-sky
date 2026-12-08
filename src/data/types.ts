@@ -44,6 +44,10 @@ export interface Sky {
   fogNear: number;
   fogFar: number;
   sea: number;
+  /** the atmosphere thins from fadeStart up to top (metres over the sea at the reference radius); above
+   *  it the sky is black with stars, and the haze of the fog is gone */
+  fadeStart: number;
+  top: number;
 }
 
 export interface PlanetData {
@@ -79,4 +83,72 @@ export interface SiteData {
   flatRadius: number;
   /** and blends back into the natural terrain over this distance, metres */
   blend: number;
+}
+
+/** how a ship flies: arcade values, tuned while playing (debug panel); speeds m/s, accelerations m/s² */
+export interface ShipSpec {
+  id: string;
+  name: string;
+  /** top speed in the atmosphere at full throttle, and the factor while boosting */
+  maxSpeed: number;
+  boost: number;
+  /** below this wanted speed the ship hovers and holds its height, above it flies */
+  hoverMax: number;
+  /** throttle change per second while W or S is held (0..1) */
+  throttleRate: number;
+  /** hovering: how fast it reaches the wanted velocity */
+  hoverAccel: number;
+  /** flying: how fast the speed changes, and how fast the flight path follows the nose (1/s) */
+  flightAccel: number;
+  grip: number;
+  /** how fast the nose turns towards the mouse, rad/s */
+  turnRate: number;
+  /** up and down (Space, C) and sideways (A, D) */
+  liftSpeed: number;
+  strafeSpeed: number;
+  /** bank in turns: rad of bank per rad/s of turning, at most maxBank; manual roll in rad/s */
+  bankPerTurn: number;
+  maxBank: number;
+  rollRate: number;
+  /** landing: sinks this fast; allowed below this height over the ground and this speed */
+  landSpeed: number;
+  landMaxHeight: number;
+  landMaxSpeed: number;
+  /** most height difference between the four gear feet that still allows a landing, m */
+  landMaxSpread: number;
+  /** hitting the ground or an obstacle faster than this (m/s, into the surface) destroys the ship */
+  crashSpeed: number;
+  /** landing automatic (L): top speed over the ground, fastest sinking, least height on the way, m/s and m */
+  autoSpeed: number;
+  autoSink: number;
+  autoClearance: number;
+  /** share of the speed into the ground that bounces back below crashSpeed */
+  bounce: number;
+}
+
+/** a body of the home system seen from the home planet: on a circle round the sun or round the home planet */
+export interface SkyBody {
+  id: string;
+  name: string;
+  /** metres */
+  radius: number;
+  /** 'sun', or the id of the planet it circles */
+  parent: string;
+  /** radius of the circle, metres; time for one round, seconds of game time; where it is at time 0, rad */
+  orbit: number;
+  period: number;
+  phase: number;
+  /** tilt of its circle against the home planet's, rad */
+  tilt: number;
+  /** colour of the lit side, and of a thin atmosphere rim (null: none) */
+  color: number;
+  atmosphere: number | null;
+}
+
+/** the home system as data (GDD, section 2): the sun and the bodies one sees from the home planet */
+export interface SystemData {
+  /** the planet the player is on; its own circle round the sun stands still for now (no day yet) */
+  home: string;
+  sun: { radius: number; distance: number; color: number };
+  bodies: SkyBody[];
 }

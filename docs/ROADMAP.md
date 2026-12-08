@@ -63,18 +63,28 @@ Ziel: Auf Mira am Startplatz stehen und loslaufen.
 
 Ziel: Fliegen macht Spaß.
 
-- [ ] Platzhalter-Schiffsmodell aus Grundformen, Ein- und Aussteigen
-- [ ] Schwebemodus und Landen/Starten mit G, Landeprüfung über vier Punkte
-- [ ] Flugmodus mit Trägheit, Boost, Stabilisierung
-- [ ] Third-Person-Kamera mit weichem Nachziehen, Cockpit-Ansicht (*aus Oliversum*: Folgekamera aus `src/view/camera.ts`)
-- [ ] Einfacher Himmel mit Sonne, Distanznebel (*aus Oliversum*: `src/world/sky.ts`)
+- [x] Platzhalter-Schiffsmodell aus Grundformen, Ein- und Aussteigen (E) (0.1.0)
+- [x] Schwebemodus und Landen/Starten mit G, Landeprüfung über vier Punkte (Neigung und Wasser) (0.1.0)
+- [x] Flugmodus mit Trägheit, Boost, Stabilisierung zum Horizont, Querneigung in Kurven (0.1.0)
+- [x] Third-Person-Kamera mit weichem Nachziehen, Cockpit-Ansicht (V) (*aus Oliversum* angelehnt an `src/view/camera.ts`) (0.1.0)
+- [x] Himmel mit Sonne und Distanznebel; mit der Höhe verblasst die Atmosphäre zu Schwarz mit Sternen, den anderen Planeten und Pip (*aus Oliversum*: `src/world/sky.ts`) (0.1.1)
+- [x] Pfeiltasten wie W A S D (0.1.1)
+- [x] Absturz: zu hart aufschlagen zerstört das Schiff, ein neues wartet an der Absturzstelle (0.1.2)
+- [x] Landeautomatik (L) und künstlicher Horizont (H) (*aus Oliversum*: Navball, Autopilot; Taste L wie in Benweltall) (0.1.2)
+- [x] Ton und Musik aus Web Audio, im Startbildschirm einzeln an- und ausschaltbar (vorgezogen aus Phase 3) (0.1.1)
 - [ ] Geomorphing: Kacheln gleiten in die feinere Form statt zu springen (*aus Oliversum*, sichtbar erst bei Fluggeschwindigkeit)
-- [ ] Alle Flugwerte im Debug-Panel einstellbar
+- [x] Alle Flugwerte im Debug-Panel einstellbar (0.1.0)
 - [ ] Notruf: Schiff und Spieler zurück zum Startplatz, falls man sich festgeflogen hat (*aus Oliversum* und Benweltall)
 - [ ] Messskript um Strecken mit dem Schiff erweitern (Start, Abstieg, Tiefflug mit dem echten Flugmodell)
 
 **Abnahme:** Starten, einmal um den Planeten fliegen, an einer gewählten Stelle landen und aussteigen.
 **Entscheidungspunkt:** Macht das nach zehn Minuten noch Spaß? Wenn nein, bleibt die Arbeit am Flugmodell, bis es so ist.
+
+**Stand 8. Dezember 2026 (0.1.0):** Das Schiff steht an der Absturzstelle und fliegt. Ein Modell für beide Modi: Die Schubstufe (W/S) bestimmt das Wunschtempo; unter 20 m/s schwebt das Schiff und hält die Höhe, darüber fliegt es, die Nase folgt der Maus mit Trägheit, die Flugbahn der Nase. Geprüft mit Tests (Höhe halten, Landen auf ebenem Grund, Ablehnen am steilen Hang, nie durch den Boden) und im Browser; die Messung zeigt keinen Rückschritt gegenüber 0.0.2. Das Wrack aus Phase 0 ist dafür ein heiles Schiff geworden, die Trümmer liegen noch; der kaputte Zustand kommt mit der Reparatur in Phase 5 zurück. 
+
+**Stand 0.1.1:** Pfeiltasten wirken wie W A S D. Ton und Musik entstehen im Browser (Web Audio, keine Dateien): Wind, Schritte, Triebwerk nach Schub, Aufsetzen, Hinweistöne, dazu eine ruhige Musik aus Flächenakkorden mit einem wiederkehrenden Signalmotiv; beides ist im Startbildschirm schaltbar und wird gespeichert. Der Himmel verblasst zwischen 1,2 und 7 km Höhe zu Schwarz, Sterne kommen heraus, Sonne, Esse, Dorn, Glas und Pip stehen auf ihren Kreisbahnen am Himmel (`src/data/system.ts`, `src/universe/orbits.ts`); von oben trägt Mira einen dünnen Atmosphärenrand mit orangem Saum an der Tag-Nacht-Grenze. Pip ist ein Platzhalter zum Ansehen, Landen kommt in Phase 2. 
+
+**Stand 0.1.2:** Wer schneller als 20 m/s in den Boden, ins Wasser, in einen Baum oder Felsen fliegt, verliert das Schiff: Feuerbälle, Rauch, Trümmer in den Farben des Rumpfs, ein Knall, die Kamera zeigt die Stelle von der Seite; nach vier Sekunden steht ein neues Schiff an der Absturzstelle. Die Landeautomatik (L) sucht einen trockenen, ebenen Platz ohne Bäume nahe dem Haltepunkt, fliegt hin und landet; geprüft aus vollem Flug und aus 1500 m Höhe. Der künstliche Horizont unten rechts zeigt Fluglage, Kurs, Neigung, Steigrate, Flugbahn und den Landeplatz. Offen: Geomorphing, Notruf, Messstrecken mit dem Schiff, und der Spieltest (Abnahme und Entscheidungspunkt).
 
 ## Phase 1b – Verstehens-Test (ca. 1–2 Wochen)
 
@@ -95,10 +105,10 @@ Ziel: Nahtlos von Mira nach Pip.
 
 - [ ] Sonnensystem als Daten, Kreisbahnen, Bezugssystem-Wechsel
 - [ ] Logarithmischer Tiefenpuffer oder Reversed-Z (entscheiden)
-- [ ] Atmosphären-Hülle mit Übergang zu Schwarz und Sternen (*aus Oliversum*: Atmosphärenrand aus `src/world/sky.ts`)
+- [ ] Atmosphären-Hülle mit Übergang zu Schwarz und Sternen (*aus Oliversum*: Atmosphärenrand aus `src/world/sky.ts`); erste Fassung seit 0.1.1, hier mit Streuung und für jeden Körper
 - [ ] Raummodus des Schiffs, Pulsantrieb mit automatischem Abbremsen
 - [ ] Pip mit 300 m Radius und niedriger Schwerkraft, **Mindestgriff der Füße** (*aus Oliversum*: Griff 25 m/s² × max(0,35; √(g / 9,81)))
-- [ ] Kreisbahnen von Pip und den Planeten als Funktion der Zeit (*aus Oliversum*: `src/systems/kepler.ts`, nur die Körper)
+- [ ] Kreisbahnen von Pip und den Planeten als Funktion der Zeit (*aus Oliversum*: `src/systems/kepler.ts`, nur die Körper); Kreisbahnen ohne Bezugssystem-Wechsel stehen seit 0.1.1
 - [ ] Fernbild der Körper nur, wenn die Messung zeigt, dass ferne Körper zu grob oder zu teuer sind (*aus Oliversum*: gebacken in Workern, im Browser behalten)
 - [x] Entscheidung WebGL oder WebGPU: WebGL bis mindestens v1.0 (vorgezogen, 8.12.2026)
 
@@ -114,8 +124,8 @@ Ziel: Nahtlos von Mira nach Pip.
 - [ ] Outlines, zuerst als Inverted Hull für nahe Objekte, Nachbearbeitung nur, wenn der Look sie braucht (Kosten messen)
 - [ ] Wasserfläche, Schatten im Nahbereich
 - [ ] 5–6 Pflanzenarten und Steine als Instanzen: Die Streuung pro Zelle steht seit Phase 0, hier kommen die endgültigen Formen und Biome dazu
-- [ ] Tag-Nacht-Zyklus, Sternenhimmel
-- [ ] Klangfläche für Mira, Schritte, Schiffsgeräusche (*aus Oliversum*: Ton und Musik mit Web Audio erzeugt, ohne Dateien)
+- [ ] Tag-Nacht-Zyklus (Sternenhimmel steht seit 0.1.1)
+- [ ] Klangfläche für Mira, Schritte, Schiffsgeräusche (*aus Oliversum*: Ton und Musik mit Web Audio erzeugt, ohne Dateien); eine erste Fassung mit Musik steht seit 0.1.1
 - [ ] Endgültiges Schiffsmodell
 
 **Abnahme:** Ein Bildschirmfoto von Mira wirkt wie ein Spiel mit eigenem Stil, das man nicht mit Benweltall verwechselt. 60 FPS mit voller Vegetation.
@@ -137,7 +147,7 @@ Baut auf dem Verstehens-Test aus Phase 1b auf.
 
 - [ ] Ressourcen-Objekte, Abbauwerkzeug, Inventar
 - [ ] Baupläne und Herstellung
-- [ ] Schiffsreparatur als erster Spielbogen: Schiff startet anfangs nicht
+- [ ] Schiffsreparatur als erster Spielbogen: Schiff startet anfangs nicht (seit Phase 1 fliegt es von Anfang an; dann bekommt es den kaputten Zustand des Wracks aus Phase 0 zurück)
 - [ ] 3–4 Tierarten mit prozeduraler Bewegung und einfachem Verhalten
 - [ ] Schiffscomputer-Texte, Startsequenz, Hauptmenü
 - [ ] Rätsel „Das erste Echo“ mit vereinfachtem Signal-Empfänger

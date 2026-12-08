@@ -1,18 +1,33 @@
-// Phase 0: stand at the crash site on Mira and walk around, in first, third or second person (V).
+// Phase 1: at the crash site on Mira, on foot (first, third or second person with V) or in the ship:
+// get in with E, take off and land with G, hover and fly (src/ship/).
 // Camera-relative rendering: the camera stays at the origin and the world is moved by minus the eye
 // position every frame, so the GPU only ever sees small numbers (TECHNICAL_ARCHITECTURE, 2.1).
 import {
-  Color, DirectionalLight, Fog, Group, HemisphereLight, PCFShadowMap, PerspectiveCamera, Quaternion, Scene,
+  Color, DirectionalLight, Fog, Group, HemisphereLight, Matrix4, PCFShadowMap, PerspectiveCamera, Quaternion, Scene,
   SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three';
+import { Sound, type Tone } from './audio/sound';
 import { Input } from './core/input';
 import { MIRA } from './data/planets/mira';
+import { EXPEDITION } from './data/ships/expedition';
 import { MIRA_SITES } from './data/sites/mira';
+import { HOME_SYSTEM } from './data/system';
 import { GENERATOR_VERSION } from './gen/height';
+import { smooth } from './gen/noise';
 import { Avatar } from './player/avatar';
 import { VIEW_LABEL, Views } from './player/views';
 import { eyePos, latLon, newWalker, noWalkInput, stepWalker, WALK, type Walker } from './player/walker';
+import { SHIP_VIEW_LABEL, ShipCamera } from './ship/camera';
+import { CENTRE_Y, gearClearance, MODE_LABEL, newShip, noShipInput, shipColliders, shipPoint, stepShip, type Ship } from './ship/flight';
+import { Explosion } from './ship/explosion';
+import { ShipModel } from './ship/model';
+import { Sky } from './render/sky';
+import { loadSettings, saveSettings } from './settings';
+import { orbitFrame } from './universe/orbits';
 import { DebugPanel } from './ui/debug';
+import { Horizon } from './ui/horizon';
+import { Moon } from './world/moon';
+import { startFacing } from './world/props';
 import { Body } from './world/world';
 
 const query = new URLSearchParams(location.search);
@@ -21,6 +36,12 @@ const AUTOSTART = query.has('autostart');
 const AUTOWALK = query.has('autowalk');
 /** ?terrain=main builds the terrain on the main thread instead of in workers (for comparing) */
 const TERRAIN_WORKERS = query.get('terrain') !== 'main';
+/** ?ship starts in the ship (for automated checks and screenshots) */
+const START_IN_SHIP = query.has('ship');
+/** W A S D and the arrow keys */
+const FWD = ['KeyW', 'ArrowUp'], BACK = ['KeyS', 'ArrowDown'], LEFT = ['KeyA', 'ArrowLeft'], RIGHT = ['KeyD', 'ArrowRight'];
+/** walking up to the ship this close (m from its centre) lets one get in */
+const BOARD_REACH = 9;
 const STEP = 1 / 120;
 const version = `${__APP_VERSION__} · ${__APP_COMMIT__ || 'ohne Commit'} · ${__APP_BUILT__}`;
 
@@ -34,15 +55,19 @@ renderer.shadowMap.type = PCFShadowMap;
 document.body.prepend(renderer.domElement);
 
 const scene = new Scene();
-const camera = new PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 80000);
+// far plane: the sky sits at 60 km, and from high up the whole planet is in view (logarithmic depth)
+const camera = new PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 200000);
 scene.add(camera);
 const root = new Group(); // the planet frame, moved so the eye sits at the origin
 scene.add(root);
 
 const sky = MIRA.sky;
-scene.background = new Color(sky.horizon);
-scene.fog = new Fog(sky.horizon, sky.fogNear, sky.fogFar);
-scene.add(new HemisphereLight(sky.zenith, 0x6b5a45, 1.1));
+// the sky dome (render/sky.ts) covers the background; black only shows if it is missing
+scene.background = new Color(0x000000);
+const fog = new Fog(sky.horizon, sky.fogNear, sky.fogFar);
+scene.fog = fog;
+const hemi = new HemisphereLight(sky.zenith, 0x6b5a45, 1.1);
+scene.add(hemi);
 const sun = new DirectionalLight(0xfff1dc, 2.6);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -72,31 +97,86 @@ const side = new Vector3().crossVectors(toStele, startUp);
 // the sun stands still in the planet frame for now (day and night come in phase 3): afternoon light
 // at the crash site, from the side of the stele
 const sunDir = startUp.clone().multiplyScalar(0.75).addScaledVector(toStele, 0.45).addScaledVector(side, -0.5).normalize();
+// the home system around it: the sun in that direction, the other planets on their circles (data/system.ts)
+const orbits = orbitFrame(HOME_SYSTEM, sunDir, side);
+/** game time, seconds: moves the planets and Pip */
+let gameTime = 0;
+let skyView: Sky;
+let moon: Moon;
 
 let body: Body;
 let walker: Walker;
+let ship: Ship;
+let inShip = START_IN_SHIP;
 /** the ground around the player is built: the game can be played (and measured) */
 let ready = false;
 
 function spawnAtStart() {
-  // behind and beside the wreck, so it lies ahead on the left, looking towards the stele on its hill
+  // behind and beside the ship, so it stands ahead on the left, looking towards the stele on its hill
   const dir = startUp.clone().addScaledVector(side, 7 / body.planet.radius).addScaledVector(toStele, -14 / body.planet.radius).normalize();
   walker = newWalker(body.walk, dir, toStele);
+}
+
+/** the ship back on its feet at the crash site */
+function shipAtStart() {
+  ship = newShip(shipWorld(), startUp, startFacing(startUp));
+  wreckTimer = 0;
+  shipModel.root.visible = true;
+}
+
+/** after a crash: the explosion, and a few seconds later a new ship at the crash site */
+let explosion: Explosion | null = null;
+let wreckTimer = 0;
+let shake = 0;
+function boom() {
+  explosion?.dispose();
+  explosion = new Explosion(shipPoint(ship, 0, CENTRE_Y, 0, new Vector3()), ship.vel, body.walk);
+  root.add(explosion.root);
+  ship.vel.set(0, 0, 0);
+  shipModel.root.visible = false;
+  sound.explode(atm);
+  wreckTimer = 4;
+  shake = 1;
+}
+
+/** the world as the ship sees it: trees and rocks, not its own hull */
+function shipWorld() {
+  return { ...body.walk, colliders: [...body.fixedColliders, moon.collider] };
 }
 
 async function buildBody(radius: number) {
   const keep = walker ? walker.pos.clone().normalize() : null;
   const fwd = walker?.fwd.clone();
+  const keepShip = ship ? { dir: ship.pos.clone().normalize(), fwd: new Vector3(0, 0, 1).applyQuaternion(ship.q) } : null;
   ready = false;
   body?.dispose();
   const b = (body = new Body({ ...MIRA, radius }, MIRA_SITES, TERRAIN_WORKERS));
   root.add(body.group);
+  // sky and Pip belong to this size of Mira: Pip's circle grows with the planet
+  skyView?.dispose();
+  skyView = new Sky(HOME_SYSTEM, body.planet, orbits, sunDir);
+  scene.add(skyView.group);
+  root.add(skyView.rim);
+  moon?.dispose();
+  const pip = HOME_SYSTEM.bodies.find((x) => x.parent === HOME_SYSTEM.home)!;
+  moon = new Moon({ ...pip, orbit: pip.orbit * (radius / MIRA.refRadius) }, orbits, MIRA.seed + 900);
+  moon.update(gameTime);
+  root.add(moon.mesh);
   if (keep) walker = newWalker(body.walk, keep, fwd);
   else spawnAtStart();
-  await body.prebuild(eyePos(walker, new Vector3()));
+  // a new size puts the ship down where it was, landed
+  if (keepShip) ship = newShip(shipWorld(), keepShip.dir, keepShip.fwd);
+  else shipAtStart();
+  shipCam.reset();
+  await body.prebuild(inShip ? shipPoint(ship, 0, CENTRE_Y, 0, new Vector3()) : eyePos(walker, new Vector3()));
   // a newer size may have been chosen meanwhile
   if (b === body) ready = true;
 }
+const shipModel = new ShipModel();
+root.add(shipModel.root);
+const shipCam = new ShipCamera();
+// (the sound is made before the body: a crash needs it)
+const sound = new Sound();
 void buildBody(MIRA.radius);
 
 const avatar = new Avatar();
@@ -118,10 +198,34 @@ let running = AUTOSTART;
 let started = AUTOSTART;
 startEl.classList.toggle('hidden', running);
 
+// ---------- sound and music: start with the first click (browser rule), switched in the menu ----------
+const settings = loadSettings();
+const soundBtn = document.getElementById('opt-sound')!, musicBtn = document.getElementById('opt-music')!;
+function showSettings() {
+  soundBtn.textContent = `Geräusche: ${settings.sound ? 'an' : 'aus'}`;
+  musicBtn.textContent = `Musik: ${settings.music ? 'an' : 'aus'}`;
+  soundBtn.classList.toggle('off', !settings.sound);
+  musicBtn.classList.toggle('off', !settings.music);
+  sound.configure(settings.sound, settings.music);
+}
+for (const [btn, key] of [[soundBtn, 'sound'], [musicBtn, 'music']] as const) {
+  btn.addEventListener('click', (e) => {
+    // a click on a switch must not start the game
+    e.stopPropagation();
+    sound.init();
+    settings[key] = !settings[key];
+    saveSettings(settings);
+    showSettings();
+  });
+}
+showSettings();
+
 startEl.addEventListener('click', () => {
+  sound.init();
   renderer.domElement.requestPointerLock()?.catch?.(() => undefined);
 });
 renderer.domElement.addEventListener('click', () => {
+  sound.init();
   if (!document.pointerLockElement) renderer.domElement.requestPointerLock()?.catch?.(() => undefined);
 });
 // Esc always ends the pointer lock and cannot be caught, so the pause follows the lock
@@ -129,6 +233,7 @@ document.addEventListener('pointerlockchange', () => {
   const locked = document.pointerLockElement === renderer.domElement;
   running = locked || AUTOSTART;
   if (locked) started = true;
+  sound.setPaused(!running);
   startEl.classList.toggle('hidden', running);
   document.getElementById('start-go')!.textContent = started ? 'Pausiert · klicken zum Weiterspielen' : 'Klicken zum Starten';
 });
@@ -147,8 +252,19 @@ debug.choice({
   get: () => body.planet.radius,
   set: (r) => buildBody(r),
 });
+debug.slider({ label: 'Schiff max m/s', get: () => EXPEDITION.maxSpeed, set: (v) => (EXPEDITION.maxSpeed = v), min: 40, max: 400, step: 10 });
+debug.slider({ label: 'Schweben bis m/s', get: () => EXPEDITION.hoverMax, set: (v) => (EXPEDITION.hoverMax = v), min: 5, max: 60, step: 1 });
+debug.slider({ label: 'Beschleunigung', get: () => EXPEDITION.flightAccel, set: (v) => (EXPEDITION.flightAccel = v), min: 4, max: 60, step: 1 });
+debug.slider({ label: 'Schweben Beschl.', get: () => EXPEDITION.hoverAccel, set: (v) => (EXPEDITION.hoverAccel = v), min: 2, max: 40, step: 1 });
+debug.slider({ label: 'Drehrate rad/s', get: () => EXPEDITION.turnRate, set: (v) => (EXPEDITION.turnRate = v), min: 0.3, max: 4, step: 0.1 });
+debug.slider({ label: 'Griff 1/s', get: () => EXPEDITION.grip, set: (v) => (EXPEDITION.grip = v), min: 0.3, max: 10, step: 0.1 });
+debug.slider({ label: 'Steigen m/s', get: () => EXPEDITION.liftSpeed, set: (v) => (EXPEDITION.liftSpeed = v), min: 2, max: 40, step: 1 });
+debug.slider({ label: 'Boost ×', get: () => EXPEDITION.boost, set: (v) => (EXPEDITION.boost = v), min: 1, max: 3, step: 0.1 });
+debug.slider({ label: 'Kamera m', get: () => shipCam.dist, set: (v) => (shipCam.dist = v), min: 10, max: 80, step: 1 });
 debug.button('Zurück zur Absturzstelle', () => {
   spawnAtStart();
+  shipAtStart();
+  inShip = false;
   void body.prebuild(eyePos(walker, new Vector3()));
 });
 
@@ -156,17 +272,67 @@ debug.button('Zurück zur Absturzstelle', () => {
 Object.assign(window, {
   frontier: {
     get walker() { return walker; },
+    get ship() { return ship; },
+    get inShip() { return inShip; },
     get body() { return body; },
     get ready() { return ready; },
     debug,
   },
 });
 
+// ---------- messages, getting out ----------
+const toastEl = document.getElementById('toast')!;
+const prompt = document.getElementById('prompt')!;
+let toastUntil = 0;
+/** the tone that goes with a message */
+const TONE: Record<string, Tone> = {
+  Gelandet: 'land', 'Zu steil zum Landen': 'warn', 'Kein Landeplatz: Wasser': 'warn', 'Erst landen (G)': 'warn',
+  'Landeautomatik: kein Landeplatz in der Nähe': 'warn', 'Schon gelandet': 'warn',
+};
+function toast(msg: string) {
+  if (msg === 'Bodenberührung') sound.thump(0.7);
+  else if (msg === 'Absturz') boom();
+  else sound.tone(TONE[msg] ?? (msg.startsWith('Zum Landen') ? 'warn' : 'info'));
+  toastEl.textContent = msg;
+  toastEl.classList.remove('off');
+  toastUntil = performance.now() + 2600;
+}
+
+/** the camera after a crash: 32 m back along the way the ship came, 12 m up, looking at the place */
+const wreckEye = new Vector3(), lookM = new Matrix4();
+function wreckView(cam: Vector3, q: Quaternion) {
+  const at = shipPoint(ship, 0, CENTRE_Y, 0, new Vector3());
+  const up = at.clone().normalize();
+  const back = ship.aim.clone().addScaledVector(up, -ship.aim.dot(up)).normalize().negate();
+  wreckEye.copy(at).addScaledVector(back, 32).addScaledVector(up, 12);
+  // keep the eye over the ground
+  const dir = wreckEye.clone().normalize();
+  const floor = body.walk.radius + Math.max(body.walk.height(dir), body.walk.seaLevel ?? -Infinity) + 4;
+  if (wreckEye.length() < floor) wreckEye.copy(dir).multiplyScalar(floor);
+  cam.copy(wreckEye);
+  lookM.lookAt(wreckEye, at, up);
+  q.setFromRotationMatrix(lookM);
+}
+
+/** out of the landed ship: beside its left wing, looking along the ship */
+function getOut() {
+  const at = shipPoint(ship, 9, 0, 1, new Vector3()).normalize();
+  walker = newWalker(body.walk, at, new Vector3(0, 0, 1).applyQuaternion(ship.q));
+  inShip = false;
+  toast('Ausgestiegen');
+}
+
 // ---------- loop ----------
-const eye = new Vector3(), cam = new Vector3(), q = new Quaternion();
+const eye = new Vector3(), cam = new Vector3(), q = new Quaternion(), tmp = new Vector3();
+
 const crosshair = document.getElementById('crosshair')!;
+const horizon = new Horizon(document.body);
 let last = performance.now();
 let acc = 0;
+let stride = 0;
+/** how much air is around the camera: 1 on the ground, 0 in space */
+let atm = 1;
+let wasSpace = false;
 
 function frame(now: number) {
   const ms = now - last;
@@ -175,48 +341,189 @@ function frame(now: number) {
   const t0 = performance.now();
 
   if (input.hit('F2')) debug.toggle();
+  // H: the artificial horizon in the ship on or off (remembered)
+  if (running && inShip && input.hit('KeyH')) {
+    settings.horizon = !settings.horizon;
+    saveSettings(settings);
+    toast(settings.horizon ? 'Künstlicher Horizont an' : 'Künstlicher Horizont aus');
+  }
   const m = input.mouse();
-  views.zoom(input.wheel());
-  if (running && input.hit('KeyV')) views.next();
+  const near = !inShip && shipPoint(ship, 0, CENTRE_Y, 0, tmp).distanceTo(walker.pos) < BOARD_REACH;
+  if (inShip) shipCam.zoom(input.wheel());
+  else views.zoom(input.wheel());
+  if (running && ready && input.hit('KeyV')) {
+    if (inShip) shipCam.toggle();
+    else views.next();
+  }
+  // E: get in when close, get out once landed (in flight E rolls)
+  if (running && ready && input.hit('KeyE')) {
+    if (!inShip && near) {
+      inShip = true;
+      ship.aim.copy(walker.fwd);
+      ship.aimPitch = 0;
+      shipCam.reset();
+      toast('Eingestiegen · G starten');
+    } else if (inShip && ship.mode === 'landed') {
+      getOut();
+    } else if (inShip && ship.mode === 'hover') {
+      toast('Erst landen (G)');
+    }
+  }
   if (running && ready) {
+    const shipIn = noShipInput();
     const wi = noWalkInput();
-    wi.z = (input.held('KeyW') ? 1 : 0) - (input.held('KeyS') ? 1 : 0) || (AUTOWALK ? 1 : 0);
-    wi.x = (input.held('KeyD') ? 1 : 0) - (input.held('KeyA') ? 1 : 0);
-    wi.run = input.held('ShiftLeft') || input.held('ShiftRight');
-    wi.jump = input.held('Space');
-    wi.yaw = m.dx * look.sensitivity;
-    wi.pitch = -m.dy * look.sensitivity;
+    if (inShip) {
+      // the arrow keys work like W A S D
+      shipIn.throttle = input.axis(BACK, FWD);
+      shipIn.strafe = input.axis(LEFT, RIGHT);
+      shipIn.lift = (input.held('Space') ? 1 : 0) - (input.held('KeyC') ? 1 : 0);
+      shipIn.roll = ship.mode === 'flight' ? (input.held('KeyE') ? 1 : 0) - (input.held('KeyQ') ? 1 : 0) : 0;
+      shipIn.boost = input.held('ShiftLeft') || input.held('ShiftRight');
+      shipIn.brake = input.held('KeyX');
+      shipIn.land = input.hit('KeyG');
+      shipIn.autoLand = input.hit('KeyL');
+      shipIn.yaw = m.dx * look.sensitivity;
+      shipIn.pitch = -m.dy * look.sensitivity;
+    } else {
+      wi.z = input.axis(BACK, FWD) || (AUTOWALK ? 1 : 0);
+      wi.x = input.axis(LEFT, RIGHT);
+      wi.run = input.held('ShiftLeft') || input.held('ShiftRight');
+      wi.jump = input.held('Space');
+      wi.yaw = m.dx * look.sensitivity;
+      wi.pitch = -m.dy * look.sensitivity;
+    }
+    const sw = shipWorld();
     acc += dt;
     while (acc >= STEP) {
-      stepWalker(walker, wi, body.walk, STEP);
+      gameTime += STEP;
+      // the ship steps also when empty (one can only leave it landed, where it stays put)
+      for (const msg of stepShip(ship, shipIn, sw, EXPEDITION, STEP)) toast(msg);
+      if (!inShip) {
+        const wasOnGround = walker.onGround, fall = -walker.vel.dot(tmp.copy(walker.pos).normalize());
+        stepWalker(walker, wi, body.walk, STEP);
+        if (!wasOnGround && walker.onGround && fall > 3) sound.thump(Math.min(1, fall / 12));
+        if (walker.onGround) {
+          // a step every 0.8 m walked, a little longer when running
+          stride += walker.vel.length() * STEP;
+          if (stride > (wi.run ? 1.1 : 0.8)) {
+            stride = 0;
+            sound.step(atm);
+          }
+        }
+      }
+      shipIn.yaw = shipIn.pitch = 0;
+      shipIn.land = shipIn.autoLand = false;
       wi.yaw = wi.pitch = 0;
       acc -= STEP;
     }
   }
   input.endFrame();
 
-  const up = walker.pos.clone().normalize();
-  const speed = walker.vel.clone().addScaledVector(up, -walker.vel.dot(up)).length();
-  avatar.update(walker, speed, running ? dt : 0);
-  avatar.root.visible = views.view !== 'first';
-  crosshair.classList.toggle('hidden', views.view !== 'first');
-  eyePos(walker, eye);
-  views.place(walker, body.walk, cam, q);
+  // a crash: the explosion plays, then a new ship waits at the crash site
+  if (explosion && running) {
+    explosion.update(dt);
+    if (!explosion.alive) {
+      explosion.dispose();
+      explosion = null;
+    }
+  }
+  if (wreckTimer > 0 && running) {
+    wreckTimer -= dt;
+    if (wreckTimer <= 0) {
+      shipAtStart();
+      shipCam.reset();
+      toast('Neues Schiff an der Absturzstelle');
+      void body.prebuild(shipPoint(ship, 0, CENTRE_Y, 0, new Vector3()));
+    }
+  }
+
+  body.setMoving(inShip ? [] : shipColliders(ship));
+  shipModel.update(ship, dt);
+  const up = (inShip ? ship.pos : walker.pos).clone().normalize();
+  const speed = inShip ? ship.vel.length() : walker.vel.clone().addScaledVector(up, -walker.vel.dot(up)).length();
+  avatar.update(walker, speed, running && !inShip ? dt : 0);
+  avatar.root.visible = !inShip && views.view !== 'first';
+  crosshair.classList.toggle('hidden', inShip || views.view !== 'first');
+  if (inShip) {
+    shipCam.place(ship, body.walk, dt, cam, q);
+    // after a crash: look at the place from the side and a little above
+    if (ship.mode === 'wrecked') wreckView(cam, q);
+    // the blast shakes the camera for a moment
+    if (shake > 0) {
+      const a = shake * shake * 1.2;
+      cam.add(tmp.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(a));
+      shake = Math.max(0, shake - dt * 1.2);
+    }
+    eye.copy(cam);
+  } else {
+    eyePos(walker, eye);
+    views.place(walker, body.walk, cam, q);
+  }
   root.position.copy(cam).negate();
   camera.quaternion.copy(q);
-  body.update(eye);
-  // the shadow box follows the player
+  body.update(inShip ? cam : eye);
+
+  // the air thins with height: less haze, a darker sky, stars and planets come out
+  const p = body.planet, k = p.radius / p.refRadius;
+  const camAlt = cam.length() - p.radius - (p.seaLevel ?? 0);
+  atm = 1 - smooth(p.sky.fadeStart * k, p.sky.top * k, camAlt);
+  const thin = Math.max(atm, 0.001) ** 2;
+  fog.near = p.sky.fogNear / thin;
+  fog.far = p.sky.fogFar / thin;
+  hemi.intensity = 1.1 * (0.3 + 0.7 * atm);
+  moon.update(gameTime);
+  skyView.update(cam, gameTime, atm);
+  const space = atm < 0.02;
+  if (space !== wasSpace) {
+    toast(space ? 'Weltraum' : 'Zurück in der Atmosphäre');
+    wasSpace = space;
+  }
+  sound.update({
+    engine: ship.mode === 'landed' || ship.mode === 'wrecked' ? 0 : ship.mode === 'hover' ? 0.35 + Math.min(0.3, ship.vel.length() / 40) : 0.35 + ship.throttle * 0.65,
+    hover: ship.mode !== 'flight',
+    airSpeed: inShip ? ship.vel.length() : walker.vel.length(),
+    air: atm,
+    inShip,
+  });
+  // the shadow box follows the camera
   sun.position.copy(sunDir).multiplyScalar(300);
   sun.target.position.set(0, 0, 0);
+
+  prompt.textContent = 'E einsteigen';
+  prompt.classList.toggle('hidden', !(near && running && ready));
+  if (toastUntil && now > toastUntil) {
+    toastEl.classList.add('off');
+    toastUntil = 0;
+  }
+
+  const showHorizon = inShip && settings.horizon && ship.mode !== 'wrecked' && started;
+  horizon.visible = showHorizon;
+  if (showHorizon) horizon.update(ship, body.planet.radius, ship.auto?.spot ?? null);
 
   renderer.render(scene, camera);
   const work = performance.now() - t0;
   debug.frame(ms);
 
-  const overSea = walker.pos.length() - body.planet.radius - (body.planet.seaLevel ?? 0);
-  const ll = latLon(walker.pos);
+  const who = inShip ? ship.pos : walker.pos;
+  const overSea = who.length() - body.planet.radius - (body.planet.seaLevel ?? 0);
+  const ll = latLon(who);
   const toStart = up.distanceTo(startUp) * body.planet.radius;
-  hud.innerHTML = `<div class="place">${body.planet.name}</div><div class="dim">${VIEW_LABEL[views.view]} · ${overSea.toFixed(0)} m über dem Meer · ${toStart < 60 ? 'an der Absturzstelle' : `${toStart.toFixed(0)} m bis zur Absturzstelle`}</div>`;
+  const where = toStart < 60 ? 'an der Absturzstelle' : `${toStart.toFixed(0)} m bis zur Absturzstelle`;
+  if (inShip) {
+    const overGround = Math.max(0, gearClearance(ship, body.walk));
+    const keys = ship.mode === 'wrecked' ? 'Ein neues Schiff steht gleich an der Absturzstelle bereit'
+      : ship.mode === 'landed' ? 'G starten · E aussteigen · V Cockpit'
+      : ship.auto ? 'Die Landeautomatik fliegt · L, Schub oder Steigen übernimmt wieder'
+      : ship.landing ? 'sinkt zur Landung · G abbrechen'
+      : ship.mode === 'hover' ? 'W/S Schub · Leertaste/C steigen/sinken · G landen · L Landeautomatik · X bremsen'
+      : 'Maus lenken · W/S Schub · Shift Boost · Q/E rollen · X bremsen · L Landeautomatik';
+    const label = ship.auto ? 'Landeautomatik' : MODE_LABEL[ship.mode];
+    hud.innerHTML = `<div class="place">${body.planet.name} · ${label}${ship.landing ? ' · Landeanflug' : ''}${atm < 0.02 ? ' · Weltraum' : ''}</div>`
+      + `<div class="dim">${overGround.toFixed(0)} m über Grund · ${ship.vel.length().toFixed(0)} m/s · Schub ${(ship.throttle * 100).toFixed(0)} % · ${SHIP_VIEW_LABEL[shipCam.view]} · ${where}</div>`
+      + `<div class="keys-hint">${keys}</div>`;
+  } else {
+    hud.innerHTML = `<div class="place">${body.planet.name}</div><div class="dim">${VIEW_LABEL[views.view]} · ${overSea.toFixed(0)} m über dem Meer · ${where}</div>`;
+  }
 
   const f = debug.frameStats(), st = body.terrain.stats(), info = renderer.info.render;
   debug.show([
@@ -224,7 +531,9 @@ function frame(now: number) {
     `Arbeit ${work.toFixed(1)} ms · Draw Calls ${info.calls} · Dreiecke ${(info.triangles / 1000).toFixed(0)} k`,
     `Chunks ${st.visible}/${st.meshes} · Stufe ${st.finest}/${body.terrain.maxLevel} · Warteschlange ${st.queued} · ${body.terrain.inWorkers ? 'Worker' : 'Hauptfaden'}`,
     `Breite ${ll.lat.toFixed(4)}° · Länge ${ll.lon.toFixed(4)}°`,
-    `Höhe ${overSea.toFixed(1)} m · ${walker.onGround ? 'am Boden' : 'in der Luft'} · ${speed.toFixed(1)} m/s`,
+    inShip
+      ? `Schiff ${MODE_LABEL[ship.mode]} · ${speed.toFixed(1)} m/s · Schub ${(ship.throttle * 100).toFixed(0)} % · Querneigung ${(ship.bank * 57.3).toFixed(0)}°`
+      : `Höhe ${overSea.toFixed(1)} m · ${walker.onGround ? 'am Boden' : 'in der Luft'} · ${speed.toFixed(1)} m/s`,
   ]);
   requestAnimationFrame(frame);
 }

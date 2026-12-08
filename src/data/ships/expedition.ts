@@ -1,0 +1,29 @@
+import type { ShipSpec } from '../types';
+
+/** the explorer's compact VTOL expedition ship (GDD, section 7); start values for the prototype */
+export const EXPEDITION: ShipSpec = {
+  id: 'expedition',
+  name: 'Expeditionsschiff',
+  maxSpeed: 150,
+  boost: 1.6,
+  hoverMax: 20,
+  throttleRate: 0.45,
+  hoverAccel: 10,
+  flightAccel: 18,
+  grip: 2.5,
+  turnRate: 1.4,
+  liftSpeed: 12,
+  strafeSpeed: 12,
+  bankPerTurn: 0.6,
+  maxBank: 0.7,
+  rollRate: 1.6,
+  landSpeed: 4,
+  landMaxHeight: 40,
+  landMaxSpeed: 10,
+  landMaxSpread: 1.2,
+  crashSpeed: 20,
+  autoSpeed: 70,
+  autoSink: 60,
+  autoClearance: 25,
+  bounce: 0.3,
+};

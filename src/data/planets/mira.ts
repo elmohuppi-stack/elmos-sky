@@ -38,5 +38,8 @@ export const MIRA: PlanetData = {
     fogNear: 600,
     fogFar: 6500,
     sea: 0x3f8fb8,
+    // the highest peaks reach about 500 m; the sky turns dark between 1.2 and 7 km
+    fadeStart: 1200,
+    top: 7000,
   },
 };

@@ -12,7 +12,8 @@ export class Input {
     addEventListener('keydown', (e) => {
       // keys with a default action in the browser are kept from it while playing; Cmd combinations never
       if (e.metaKey) return;
-      if (e.code === 'Tab' || e.code === 'Space' || e.code === 'F2') e.preventDefault();
+      // (arrow keys would scroll the page)
+      if (e.code === 'Tab' || e.code === 'Space' || e.code === 'F2' || e.code.startsWith('Arrow')) e.preventDefault();
       if (!e.repeat) this.hits.add(e.code);
       this.down.add(e.code);
     });
@@ -30,6 +31,16 @@ export class Input {
 
   held(code: string): boolean {
     return this.down.has(code);
+  }
+
+  /** any of these keys held */
+  any(...codes: string[]): boolean {
+    return codes.some((c) => this.down.has(c));
+  }
+
+  /** -1, 0 or 1 from two groups of keys, e.g. axis(['KeyS', 'ArrowDown'], ['KeyW', 'ArrowUp']) */
+  axis(minus: string[], plus: string[]): number {
+    return (this.any(...plus) ? 1 : 0) - (this.any(...minus) ? 1 : 0);
   }
 
   /** pressed since the last call to endFrame */

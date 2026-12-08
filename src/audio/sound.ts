@@ -1,0 +1,221 @@
+// Sounds, synthesised with Web Audio (no files, nothing from other servers): the ship's engines, wind,
+// footsteps, thumps and short tones for messages, plus the music (music.ts). Sounds that need air fade out
+// with the atmosphere; in space only the engines are heard, softly, through the hull (GDD, section 11).
+// After Oliversum's sound (src/audio/sound.ts), simplified. Starts only after a click (browser rule).
+import { Music } from './music';
+
+export interface SoundFrame {
+  /** engines 0..1, and whether they point down (hovering) or back (flying) */
+  engine: number;
+  hover: boolean;
+  /** speed through the air, m/s */
+  airSpeed: number;
+  /** how much air there is around the camera, 0 (space) .. 1 (ground) */
+  air: number;
+  /** in the ship (the engines are near) */
+  inShip: boolean;
+}
+
+export type Tone = 'info' | 'warn' | 'land';
+
+export class Sound {
+  private ctx: AudioContext | null = null;
+  private sfx!: GainNode;
+  private musicBus!: GainNode;
+  private noise!: AudioBuffer;
+  private engine!: { gain: GainNode; filter: BiquadFilterNode; hum: OscillatorNode; humGain: GainNode; whine: OscillatorNode; whineGain: GainNode };
+  private wind!: { gain: GainNode; filter: BiquadFilterNode };
+  private music: Music | null = null;
+  private soundOn = true;
+  private musicOn = true;
+
+  /** must run from a user gesture (a click) */
+  init() {
+    if (this.ctx) {
+      void this.ctx.resume();
+      return;
+    }
+    const AC = window.AudioContext;
+    if (!AC) return;
+    const ctx = (this.ctx = new AC({ latencyHint: 'interactive' }));
+    const master = ctx.createGain();
+    master.gain.value = 0.8;
+    master.connect(ctx.destination);
+    this.sfx = ctx.createGain();
+    this.sfx.connect(master);
+    this.musicBus = ctx.createGain();
+    this.musicBus.connect(master);
+
+    // two seconds of white noise, shared by all noisy sounds
+    this.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const d = this.noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+
+    const loop = (type: BiquadFilterType, freq: number, q = 0.7) => {
+      const src = ctx.createBufferSource();
+      src.buffer = this.noise;
+      src.loop = true;
+      src.playbackRate.value = 0.7 + Math.random() * 0.6;
+      const filter = ctx.createBiquadFilter();
+      filter.type = type;
+      filter.frequency.value = freq;
+      filter.Q.value = q;
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      src.connect(filter).connect(gain).connect(this.sfx);
+      src.start();
+      return { gain, filter };
+    };
+    // engines: a rushing noise, a low hum and a soft turbine whine
+    const rush = loop('lowpass', 300, 1.1);
+    const osc = (type: OscillatorType, hz: number, cut: number) => {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.value = hz;
+      const f = ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = cut;
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      o.connect(f).connect(g).connect(this.sfx);
+      o.start();
+      return { o, g };
+    };
+    const hum = osc('sawtooth', 48, 240), whine = osc('triangle', 600, 3000);
+    this.engine = { ...rush, hum: hum.o, humGain: hum.g, whine: whine.o, whineGain: whine.g };
+    this.wind = loop('bandpass', 400, 0.6);
+
+    this.music = new Music(ctx, this.musicBus);
+    this.apply();
+  }
+
+  configure(sound: boolean, music: boolean) {
+    this.soundOn = sound;
+    this.musicOn = music;
+    this.apply();
+  }
+
+  private apply() {
+    if (!this.ctx) return;
+    this.sfx.gain.setTargetAtTime(this.soundOn ? 1 : 0, this.ctx.currentTime, 0.05);
+    this.music?.setVolume(this.musicOn ? 1 : 0);
+    if (this.musicOn) this.music?.start();
+    else this.music?.stop();
+  }
+
+  /** pause or resume everything */
+  setPaused(paused: boolean) {
+    if (!this.ctx) return;
+    void (paused ? this.ctx.suspend() : this.ctx.resume());
+  }
+
+  /** every frame */
+  update(f: SoundFrame) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime, k = 0.1;
+    // in the ship the engines are near; outside they are heard through the air only
+    const carry = f.inShip ? 0.35 + 0.65 * f.air : f.air * 0.6;
+    const e = f.engine;
+    this.engine.gain.gain.setTargetAtTime(e * 0.35 * carry, t, k);
+    this.engine.filter.frequency.setTargetAtTime((f.hover ? 200 : 300) + e * 1400, t, k);
+    this.engine.hum.frequency.setTargetAtTime((f.hover ? 52 : 42) + e * 50, t, k);
+    this.engine.humGain.gain.setTargetAtTime(e * 0.09 * carry, t, k);
+    this.engine.whine.frequency.setTargetAtTime(500 + e * 900, t, 0.3);
+    this.engine.whineGain.gain.setTargetAtTime(e * 0.018 * carry, t, k);
+    // wind needs air
+    const w = Math.min(1, f.airSpeed / 60);
+    this.wind.gain.gain.setTargetAtTime(w * w * 0.35 * f.air, t, 0.2);
+    this.wind.filter.frequency.setTargetAtTime(250 + f.airSpeed * 12, t, 0.2);
+  }
+
+  /** a short burst of filtered noise with a low thump: steps, bumps, touchdown */
+  thump(strength: number, bright = 600) {
+    if (!this.ctx || !this.soundOn) return;
+    const ctx = this.ctx, t = ctx.currentTime, s = Math.min(1, strength);
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.playbackRate.value = 0.6 + Math.random() * 0.5;
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = bright + s * 1500;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.05 + s * 0.5, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08 + s * 0.35);
+    src.connect(f).connect(g).connect(this.sfx);
+    src.start(t, Math.random());
+    src.stop(t + 0.6);
+    const o = ctx.createOscillator();
+    o.frequency.setValueAtTime(90 + s * 40, t);
+    o.frequency.exponentialRampToValueAtTime(35, t + 0.25);
+    const og = ctx.createGain();
+    og.gain.setValueAtTime(0.0001, t);
+    og.gain.exponentialRampToValueAtTime(0.04 + s * 0.5, t + 0.01);
+    og.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+    o.connect(og).connect(this.sfx);
+    o.start(t);
+    o.stop(t + 0.35);
+  }
+
+  /** the ship breaking up: a crack, a long rumbling roar that sinks, a deep boom */
+  explode(air: number) {
+    if (!this.ctx || !this.soundOn) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    // in space only the part through the hull is heard
+    const loud = 0.25 + 0.75 * air;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.loop = true;
+    src.playbackRate.value = 0.5;
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(4000, t);
+    f.frequency.exponentialRampToValueAtTime(500, t + 0.4);
+    f.frequency.exponentialRampToValueAtTime(70, t + 3.5);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.9 * loud, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.35 * loud, t + 0.5);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 4);
+    src.connect(f).connect(g).connect(this.sfx);
+    src.start(t);
+    src.stop(t + 4.1);
+    const o = ctx.createOscillator();
+    o.frequency.setValueAtTime(70, t);
+    o.frequency.exponentialRampToValueAtTime(24, t + 1.2);
+    const og = ctx.createGain();
+    og.gain.setValueAtTime(0.0001, t);
+    og.gain.exponentialRampToValueAtTime(0.8 * loud, t + 0.02);
+    og.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+    o.connect(og).connect(this.sfx);
+    o.start(t);
+    o.stop(t + 1.6);
+    // a few late cracks, pieces landing
+    for (let i = 0; i < 4; i++) setTimeout(() => this.thump(0.25 + Math.random() * 0.3, 1200), 500 + i * 350 + Math.random() * 300);
+  }
+
+  /** one footstep on grass: soft and a little different each time */
+  step(air: number) {
+    if (air > 0.05) this.thump(0.06 + Math.random() * 0.05, 900 + Math.random() * 500);
+  }
+
+  /** short tones for messages */
+  tone(kind: Tone) {
+    if (!this.ctx || !this.soundOn) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const notes = kind === 'info' ? [988, 1319] : kind === 'land' ? [659, 880, 1319] : [494, 370];
+    notes.forEach((hz, i) => {
+      const o = ctx.createOscillator();
+      o.type = kind === 'warn' ? 'triangle' : 'sine';
+      o.frequency.value = hz;
+      const g = ctx.createGain();
+      const s = t + i * 0.1;
+      g.gain.setValueAtTime(0.0001, s);
+      g.gain.exponentialRampToValueAtTime(0.08, s + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, s + 0.18);
+      o.connect(g).connect(this.sfx);
+      o.start(s);
+      o.stop(s + 0.2);
+    });
+  }
+}

@@ -3,7 +3,7 @@
 import { Group, Mesh, SphereGeometry, type Vector3 } from 'three';
 import type { PlanetData, SiteData } from '../data/types';
 import { makeGround, type Ground } from '../gen/height';
-import type { WalkWorld } from '../player/walker';
+import type { Collider, WalkWorld } from '../player/walker';
 import { groundColor } from '../render/palette';
 import { toon } from '../render/toon';
 import { workerSource } from '../terrain/pool';
@@ -19,6 +19,8 @@ export class Body {
   readonly scatter: Scatter;
   readonly walk: WalkWorld;
   private sea: Mesh | null = null;
+  /** obstacles that move, like the ship's hull; set every frame */
+  private moving: Collider[] = [];
 
   /** workers: build the terrain chunks in web workers (false: on the main thread, for comparison) */
   constructor(readonly planet: PlanetData, sites: SiteData[], workers = true) {
@@ -46,7 +48,7 @@ export class Body {
   /** builds everything around the eye, for the start: plants and rocks at once, the ground when the workers are done */
   async prebuild(eye: Vector3) {
     this.scatter.prebuild(eye);
-    this.walk.colliders = [...this.props.colliders, ...this.scatter.colliders];
+    this.refreshColliders();
     await this.terrain.prebuild(eye);
     this.walk.colliders = [...this.props.colliders, ...this.scatter.colliders];
   }
@@ -55,7 +57,22 @@ export class Body {
   update(eye: Vector3) {
     // with workers only turning finished arrays into meshes is left here: 2 ms (TECHNICAL_ARCHITECTURE, 2.3)
     this.terrain.update(eye, this.terrain.inWorkers ? 2 : 4);
-    if (this.scatter.update(eye, 3)) this.walk.colliders = [...this.props.colliders, ...this.scatter.colliders];
+    if (this.scatter.update(eye, 3)) this.refreshColliders();
+  }
+
+  /** obstacles that move (the ship's hull): they join the fixed ones for walking */
+  setMoving(c: Collider[]) {
+    this.moving = c;
+    this.refreshColliders();
+  }
+
+  /** only the fixed obstacles: trees and rocks, for the ship */
+  get fixedColliders(): Collider[] {
+    return [...this.props.colliders, ...this.scatter.colliders];
+  }
+
+  private refreshColliders() {
+    this.walk.colliders = [...this.props.colliders, ...this.scatter.colliders, ...this.moving];
   }
 
   dispose() {

@@ -1,6 +1,6 @@
 # Game Design Document
 
-Stand: 2026-12-07 · gehört zu [VISION.md](VISION.md)
+Stand: 2026-12-08 · gehört zu [VISION.md](VISION.md)
 
 Alle Namen sind Arbeitsnamen. Zahlen sind Startwerte für den Prototyp und werden beim Spielen justiert.
 
@@ -39,7 +39,7 @@ Reihenfolge der Erschließung: Mira → Pip → Dorn → Glas → Esse.
 | Schiff in der Atmosphäre | bis 150 m/s |
 | Schiff im All | bis 2 km/s |
 | Pulsantrieb | bis 30 km/s |
-| Atmosphärenhöhe | ca. 10 % des Planetenradius |
+| Atmosphärenhöhe | Mira: der Himmel verblasst zwischen 1,2 und 7 km über Grund zu Schwarz (Daten des Planeten, `sky.fadeStart` und `sky.top`) |
 | Abstand Mira – Pip | 15 km |
 | Abstand benachbarter Planeten | 300–800 km |
 
@@ -111,11 +111,14 @@ Ein kompaktes VTOL-Expeditionsschiff. Es ist Fahrzeug, Lager, Rücksetzpunkt und
 
 ### Flugmodell (Arcade)
 - Maus bestimmt die Richtung, das Schiff folgt mit leichter Trägheit.
-- **Schwebemodus** nahe am Boden: hält Höhe automatisch, Landen mit G auf jeder ausreichend flachen Fläche.
-- **Flugmodus** in der Atmosphäre: schnelles Vorwärtsfliegen, automatische Stabilisierung zum Horizont.
+- **Die Schubstufe wählt den Modus** (gebaut in Phase 1): W und S stellen das Wunschtempo ein. Unter 20 m/s schwebt das Schiff, darüber fliegt es. Der Übergang ist fließend, eine eigene Taste dafür gibt es nicht.
+- **Schwebemodus** nahe am Boden: hält Höhe automatisch, bleibt waagerecht, treibt langsam in Blickrichtung. Landen mit G auf jeder ausreichend flachen Fläche: Die vier Füße dürfen höchstens 1,2 m Höhenunterschied haben, Wasser ist kein Landeplatz. Landen geht unter 40 m über Grund und langsamer als 10 m/s.
+- **Flugmodus** in der Atmosphäre: schnelles Vorwärtsfliegen, die Flugbahn folgt der Nase, Querneigung in Kurven, automatische Stabilisierung zum Horizont.
 - **Raummodus** im All: kein Horizont, freies Rollen, X bremst auf Stillstand.
 - **Pulsantrieb**: nur im All, Ziel anvisieren und halten; bremst vor dem Planeten automatisch ab.
-- Kollisionen beschädigen das Schiff nicht (v1), es prallt nur ab.
+- Leichte Berührungen mit Boden, Wasser, Bäumen oder Felsen lassen das Schiff abprallen. **Wer schneller als 20 m/s in eine Fläche hineinfliegt (gemessen quer zum Hang), zerstört das Schiff:** Explosion, ein paar Sekunden später steht ein neues Schiff an der Absturzstelle, der Spieler sitzt darin. Es geht nichts verloren (Designregel 5); sobald es Fracht gibt, bleibt sie erhalten.
+- **Landeautomatik (L):** sucht nahe dem Punkt, an dem das Schiff zum Stehen käme, einen trockenen, ebenen Platz ohne Bäume, fliegt dorthin, sinkt über einen Trichter ab und landet. Jede eigene Steuerung (Schub, Steigen, Seitwärts, Bremsen, G, L) übernimmt wieder.
+- **Künstlicher Horizont (H):** eine Kugel mit Himmel und Boden um das Schiff, Querneigungsskala, Himmelsrichtungen, Flugbahnmarke und Landeplatz der Automatik; darunter Kurs, Neigung und Steig- oder Sinkrate (nach Oliversums Navball).
 - **Notruf:** Hat man sich festgeflogen oder steht das Schiff unerreichbar, bringt ein Notruf Schiff und Spieler zurück zum Startplatz bzw. zum Habitat. Nichts geht verloren (Designregel 5).
 
 ### Signal-Empfänger
@@ -178,13 +181,13 @@ Weitere Orte (je 2–3 pro Planet, ohne Rätselpflicht): Wracks, Kartografen-Ste
 
 | Taste | Funktion |
 | --- | --- |
-| W / A / S / D | Bewegung |
+| W / A / S / D oder Pfeiltasten | Bewegung |
 | Maus | Umsehen |
 | Leertaste | Springen (auf Pip: Schweben mit Jetpack; die Füße greifen dort mit einem Mindestgriff, sonst wird Gehen bei wenig Schwerkraft zäh) |
 | V | Ansicht: 3. Person (Start), 1. Person, 2. Person |
 | Mausrad | Abstand der Kamera in der 3. und 2. Person |
 | Shift | Rennen |
-| E | Interagieren, Analyse (halten) |
+| E | Interagieren, Analyse (halten), ins Schiff einsteigen |
 | F | Scan-Puls |
 | R | Kamera |
 | Linke Maustaste | Werkzeug (Abbau) |
@@ -197,17 +200,23 @@ Weitere Orte (je 2–3 pro Planet, ohne Rätselpflicht): Wracks, Kartografen-Ste
 
 | Taste | Funktion |
 | --- | --- |
-| W / S | Schub erhöhen / verringern |
+| W / S oder ↑ / ↓ | Schub erhöhen / verringern (wenig Schub: schweben, mehr: fliegen) |
 | Maus | Flugrichtung |
-| A / D | Seitwärts |
-| Q / E | Rollen |
-| Leertaste / C | Steigen / Sinken |
+| A / D oder ← / → | Seitwärts |
+| Q / E | Rollen (nur im Flug) |
+| Leertaste / C | Steigen / Sinken; Leertaste gelandet: starten |
 | Shift | Boost; im All halten: Pulsantrieb |
-| X | Stabilisieren, Stillstand |
+| X | Stabilisieren, Stillstand (halten) |
 | G | Landen / Starten |
+| L | Landeautomatik an / aus |
+| H | Künstlicher Horizont an / aus |
+| E | Aussteigen (nur gelandet) |
 | V | Cockpit / Third Person |
+| Mausrad | Abstand der Kamera |
 | F | Scan-Puls |
 | T | Signal-Empfänger |
+
+Ton und Musik sind im Startbildschirm (auch in der Pause) einzeln an- und ausschaltbar; die Wahl wird im Browser gespeichert.
 
 Sinken liegt auf C statt Ctrl, weil Ctrl-Kombinationen im Browser Tastenkürzel auslösen können. Tasten sind später frei belegbar.
 
