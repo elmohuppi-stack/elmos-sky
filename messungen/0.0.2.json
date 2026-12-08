@@ -1,0 +1,45 @@
+{
+  "version": "0.0.2",
+  "commit": "cce5f56+",
+  "date": "2026-12-08T18:13:42.202Z",
+  "machine": "Apple M2 · 8 Kerne · darwin",
+  "query": "",
+  "start": {
+    "median_s": 1.42,
+    "all_s": [
+      1.41,
+      1.42,
+      1.47
+    ]
+  },
+  "startplatz": {
+    "mittel_ms": 3.1,
+    "p95_ms": 4.2,
+    "laengstes_ms": 9,
+    "haenger_ueber_50ms": 0,
+    "kacheln_wartend_erste_s": 0,
+    "kacheln_wartend_danach_max": 0,
+    "fertig_nach_s": 0
+  },
+  "abstieg": {
+    "mittel_ms": 2,
+    "p95_ms": 3.9,
+    "laengstes_ms": 54,
+    "haenger_ueber_50ms": 1,
+    "kacheln_wartend_erste_s": 0,
+    "kacheln_wartend_danach_max": 8,
+    "fertig_nach_s": 0
+  },
+  "tiefflug": {
+    "mittel_ms": 2.7,
+    "p95_ms": 4.6,
+    "laengstes_ms": 8,
+    "haenger_ueber_50ms": 0,
+    "kacheln_wartend_erste_s": 40,
+    "kacheln_wartend_danach_max": 12,
+    "fertig_nach_s": 0
+  },
+  "fehler": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ]
+}

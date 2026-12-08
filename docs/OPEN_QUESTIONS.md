@@ -1,6 +1,6 @@
 # Offene Fragen
 
-Stand: 2026-12-07
+Stand: 2026-12-08
 
 Die Dokumente treffen an diesen Stellen eine Annahme. Jede Annahme lässt sich ändern, solange die genannte Phase noch nicht begonnen hat.
 
@@ -17,7 +17,6 @@ Die Dokumente treffen an diesen Stellen eine Annahme. Jede Annahme lässt sich �
 
 | # | Frage | Aktuelle Annahme | Fällig vor |
 | --- | --- | --- | --- |
-| 5 | WebGL oder WebGPU? | Start mit WebGL und eingebauten Materialien. Empfehlung: `WebGPURenderer` mit TSL, weil TSL-Shader auf WebGPU und WebGL2 laufen; dann wird die Frage zu einer Einstellung. Risiko: jüngerer Teil von Three.js, Version pinnen | Erster eigener Shader, spätestens Ende Phase 2 |
 | 6 | Woher kommen 3D-Modelle (Schiff, Module, Ruinen)? | Aus Grundformen im Code erzeugt; Schiff eventuell als Blender-Modell | Phase 3 |
 | 7 | Woher kommen Klänge und Musik? | Klangflächen im Code erzeugt, einzelne freie Aufnahmen | Phase 3 |
 | 8 | Wie fremd sollen die Kartografen wirken – Symbole, eigene Schrift, Stimme? | Nur Symbole und Töne, keine lesbare Schrift | Phase 5 |
@@ -34,6 +33,7 @@ Die Dokumente treffen an diesen Stellen eine Annahme. Jede Annahme lässt sich �
 | Frage | Entscheidung | Datum |
 | --- | --- | --- |
 | Code aus Oliversum übernehmen oder neu schreiben? | Teile kopieren und vereinfachen (siehe [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md), Abschnitt 11), kein gemeinsames Paket | 2026-12-07 |
+| WebGL oder WebGPU? (früher Frage 5) | **WebGL bis mindestens v1.0**, mit `WebGLRenderer` und Shadern in GLSL. Geomorphing, Himmel und Atmosphärenrand lassen sich so fast unverändert aus Oliversum übernehmen; mit `WebGPURenderer` und TSL müsste jedes dieser Teile neu geschrieben werden. Neu prüfen erst, wenn eine Messung zeigt, dass WebGL nicht reicht | 2026-12-08 |
 | Treibstoff und Bahnmechanik wie in Oliversum? | Nein. Sie dienen dem Können beim Fliegen, nicht dem Verstehen, und widersprächen der Regel „kein Grind“ | 2026-12-07 |
 
 ## Bewusst vertagt

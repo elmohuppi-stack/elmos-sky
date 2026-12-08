@@ -1,6 +1,6 @@
 # FRONTIER – Beyond the Known (Arbeitstitel)
 
-Stand: 2026-12-07 · Status: Phase 0, erster spielbarer Stand
+Stand: 2026-12-08 · Status: Phase 0 abgeschlossen, als Nächstes Phase 1 (das Schiff)
 
 Dieses Dokument ist die Leitplanke. Wenn eine Idee hier nicht hineinpasst, gehört sie nicht in Version 1.
 Details stehen in [GDD.md](GDD.md), [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md) und [ROADMAP.md](ROADMAP.md).
@@ -47,6 +47,7 @@ Daraus folgt:
 | Fortschritt | **Wissen + Ressourcen**: Verstehen schaltet Baupläne frei, Ressourcen bauen sie | Der Codex wird zum Forschungssystem |
 | Basenbau | **Fertige Funktionsmodule**, als Ganzes platziert | Klarer Nutzen, wenig Aufwand, später erweiterbar |
 | Plattform | Desktop-Browser, Referenzgerät MacBook Air M2 | Ziel: stabile 60 FPS |
+| Rendering | WebGL bis mindestens v1.0 (entschieden 8.12.2026) | Shader aus Oliversum lassen sich so übernehmen; WebGPU erst, wenn eine Messung es verlangt |
 | Backend | Erst nach v1 (Laravel + PostgreSQL), Spiel bleibt offlinefähig | Kein Server als Voraussetzung zum Spielen |
 | Zeitbudget | Bis 5 Stunden pro Woche | Roadmap in sehr kleinen, einzeln abschließbaren Schritten |
 | Codebasis | **Startpunkt aus Oliversum kopiert und vereinfacht** (Terrain, Rauschen, Messmethode, später Spielstand und Tastenbelegung), kein gemeinsames Paket | Oliversum hat die Grundlagen schon gebaut und gemessen; ein gemeinsames Paket lohnt sich erst, wenn beide Spiele lange nebeneinander wachsen |

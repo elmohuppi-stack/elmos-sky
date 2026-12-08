@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: 2026-12-07 · gehört zu [VISION.md](VISION.md), [GDD.md](GDD.md), [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md)
+Stand: 2026-12-08 · gehört zu [VISION.md](VISION.md), [GDD.md](GDD.md), [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md)
 
 ## Grundlage der Planung
 
@@ -14,11 +14,13 @@ Stand: 2026-12-07 · gehört zu [VISION.md](VISION.md), [GDD.md](GDD.md), [TECHN
 - Die gewonnene Zeit geht in das, was nur FRONTIER hat: Scannen, Codex, Rätsel. Ein kleiner Verstehens-Test kommt deshalb direkt nach dem Schiff (Phase 1b).
 - Die Dauer der späteren Phasen wird nach Phase 2 anhand des tatsächlichen Tempos neu geschätzt.
 
+**Erneut abgeglichen am 8. Dezember 2026** mit Oliversum 0.6.40: In jeder Phase steht jetzt, welche Teile von dort kommen (markiert mit *aus Oliversum*). Die vollständige Liste mit Herkunft steht in [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md), Abschnitt 11. Entschieden: WebGL bis mindestens v1.0, damit Shader aus Oliversum übernommen werden können.
+
 ## Überblick
 
 | Phase | Ergebnis | Dauer ca. | Veröffentlichung |
 | --- | --- | --- | --- |
-| 0 | Projektgerüst, Mira mit Startplatz, zu Fuß | 1–2 Wochen | |
+| 0 | Projektgerüst, Mira mit Startplatz, zu Fuß | 1–2 Wochen, **fertig am 8.12.2026** | |
 | 1 | Schiff: Starten, Fliegen, Landen | 2–3 Wochen | |
 | 1b | **Verstehens-Test:** ein Scan, ein Codex-Eintrag, ein Schluss | 1–2 Wochen | |
 | 2 | Weltraum, Mond Pip, nahtloser Übergang | 2–3 Wochen | **Flug-Demo** in der Spielesammlung |
@@ -50,10 +52,10 @@ Ziel: Auf Mira am Startplatz stehen und loslaufen.
 - [x] Pflanzen und Felsen pro Zelle um den Spieler gestreut, mit Kollision für Stämme und große Felsen (vorgezogen aus Phase 3, nur Platzhalter-Formen)
 - [x] Debug-Panel: FPS, Zeit pro Bild, Chunk-Anzahl, Position, einstellbare Werte, **Planetengröße umschaltbar** (Maßstab ausprobieren, Lehre aus Oliversum)
 - [x] `?autostart` für automatische Prüfungen
-- [ ] Chunk-Erzeugung in Web Worker verlagern
-- [ ] Leistung messen nach der Methode aus der Architektur, Abschnitt 10
+- [x] Chunk-Erzeugung in Web Worker verlagern (*aus Oliversum*, 0.0.2)
+- [x] Leistung messen nach der Methode aus der Architektur, Abschnitt 10: `npm run messung` (*aus Oliversum*, 0.0.2)
 
-**Stand 7. Dezember 2026:** Erster spielbarer Stand an der Absturzstelle. Offen: Worker und Messung auf dem M2. Ein Test läuft fünf Minuten in vier Richtungen über Mira, ohne durch den Boden zu fallen.
+**Stand 8. Dezember 2026: Phase 0 abgeschlossen.** Ein Test läuft fünf Minuten in vier Richtungen über Mira, ohne durch den Boden zu fallen. Gemessen auf dem M2: die langsamsten 5 % der Bilder unter 5 ms am Startplatz, im Abstieg aus 20 km und im Tiefflug mit 150 m/s; spielbereit nach 1,4 s (Zahlen in [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md), Abschnitt 10).
 
 **Abnahme:** Man läuft fünf Minuten in beliebige Richtung über Mira, ohne Zittern, ohne Löcher im Boden, mit 60 FPS auf dem M2 (Zeit pro Bild der langsamsten 5 % unter 16,7 ms).
 
@@ -64,10 +66,12 @@ Ziel: Fliegen macht Spaß.
 - [ ] Platzhalter-Schiffsmodell aus Grundformen, Ein- und Aussteigen
 - [ ] Schwebemodus und Landen/Starten mit G, Landeprüfung über vier Punkte
 - [ ] Flugmodus mit Trägheit, Boost, Stabilisierung
-- [ ] Third-Person-Kamera mit weichem Nachziehen, Cockpit-Ansicht
-- [ ] Einfacher Himmel mit Sonne, Distanznebel
+- [ ] Third-Person-Kamera mit weichem Nachziehen, Cockpit-Ansicht (*aus Oliversum*: Folgekamera aus `src/view/camera.ts`)
+- [ ] Einfacher Himmel mit Sonne, Distanznebel (*aus Oliversum*: `src/world/sky.ts`)
+- [ ] Geomorphing: Kacheln gleiten in die feinere Form statt zu springen (*aus Oliversum*, sichtbar erst bei Fluggeschwindigkeit)
 - [ ] Alle Flugwerte im Debug-Panel einstellbar
-- [ ] Notruf: Schiff und Spieler zurück zum Startplatz, falls man sich festgeflogen hat (aus Oliversum und Benweltall)
+- [ ] Notruf: Schiff und Spieler zurück zum Startplatz, falls man sich festgeflogen hat (*aus Oliversum* und Benweltall)
+- [ ] Messskript um Strecken mit dem Schiff erweitern (Start, Abstieg, Tiefflug mit dem echten Flugmodell)
 
 **Abnahme:** Starten, einmal um den Planeten fliegen, an einer gewählten Stelle landen und aussteigen.
 **Entscheidungspunkt:** Macht das nach zehn Minuten noch Spaß? Wenn nein, bleibt die Arbeit am Flugmodell, bis es so ist.
@@ -76,6 +80,7 @@ Ziel: Fliegen macht Spaß.
 
 Ziel: Herausfinden, ob Scannen und Schließen Spaß machen, bevor viel Inhalt darauf aufbaut. Vorbild ist der „frühe, kleine Test“ aus Oliversums Erkundungskonzept.
 
+- [ ] Anregung aus Oliversums `stufen/erkundung.md` (dort derselbe frühe Test mit einem Instrument): Ein Scan darf auch bei etwas anschlagen, wofür er nicht gedacht ist, und so auf Unerwartetes zeigen. Gelernt wird eine Regel, keine feste Antwort.
 - [ ] Scan-Puls (F) mit sichtbarem Ring, ein Objekt reagiert darauf
 - [ ] Analyse aus der Nähe (E halten), ein schlichter Codex-Eintrag (TAB)
 - [ ] **Eine einzige Kette:** zwei Beobachtungen auf Mira ergeben einen Schluss, der Schluss zeigt auf einen Ort
@@ -90,23 +95,27 @@ Ziel: Nahtlos von Mira nach Pip.
 
 - [ ] Sonnensystem als Daten, Kreisbahnen, Bezugssystem-Wechsel
 - [ ] Logarithmischer Tiefenpuffer oder Reversed-Z (entscheiden)
-- [ ] Atmosphären-Hülle mit Übergang zu Schwarz und Sternen
+- [ ] Atmosphären-Hülle mit Übergang zu Schwarz und Sternen (*aus Oliversum*: Atmosphärenrand aus `src/world/sky.ts`)
 - [ ] Raummodus des Schiffs, Pulsantrieb mit automatischem Abbremsen
-- [ ] Pip mit 300 m Radius und niedriger Schwerkraft, **Mindestgriff der Füße** (auf Oliversums Kiesel fühlt sich Gehen bei wenig Schwerkraft zäh an)
-- [ ] Entscheidung WebGL oder WebGPU festhalten
+- [ ] Pip mit 300 m Radius und niedriger Schwerkraft, **Mindestgriff der Füße** (*aus Oliversum*: Griff 25 m/s² × max(0,35; √(g / 9,81)))
+- [ ] Kreisbahnen von Pip und den Planeten als Funktion der Zeit (*aus Oliversum*: `src/systems/kepler.ts`, nur die Körper)
+- [ ] Fernbild der Körper nur, wenn die Messung zeigt, dass ferne Körper zu grob oder zu teuer sind (*aus Oliversum*: gebacken in Workern, im Browser behalten)
+- [x] Entscheidung WebGL oder WebGPU: WebGL bis mindestens v1.0 (vorgezogen, 8.12.2026)
 
 **Abnahme:** Von Mira starten, ins All steigen, auf Pip landen, einmal zu Fuß um den Mond laufen, zurückfliegen – ohne Ladebildschirm und ohne Ruckler über 50 ms.
-**Veröffentlichung:** Flug-Demo in der Spielesammlung online stellen (wie Oliversum und Benweltall: nichts von fremden Servern, Rücklink, Impressum, Datenschutz) und Rückmeldungen sammeln.
+**Veröffentlichung:** Flug-Demo in der Spielesammlung online stellen (wie Oliversum und Benweltall: nichts von fremden Servern, Rücklink, Impressum, Datenschutz; Ablauf *aus Oliversum*: `scripts/to-games.sh`) und Rückmeldungen sammeln.
 
 ## Phase 3 – Mira wird schön (ca. 6–10 Wochen)
 
 - [ ] **Stil-Mockup zuerst:** zwei bis drei Varianten des Toon-Looks nebeneinander, bewusst mit Abstand zu Benweltall (wie Oliversums Stil-Mockups A/B/C)
+- [ ] Planetenwerkstatt: Mira allein aus festen Blicken, Regler, Falschfarben für Höhe und Steilheit, Bildschirmfoto per Skript (*aus Oliversum*)
+- [ ] Detail pro Bildpunkt aus der Nähe nur, wenn es zum Toon-Look passt (*aus Oliversum*, im Stil-Mockup entscheiden)
 - [ ] Toon-Material, Farbpalette, Biome nach Höhe und Feuchte
 - [ ] Outlines, zuerst als Inverted Hull für nahe Objekte, Nachbearbeitung nur, wenn der Look sie braucht (Kosten messen)
 - [ ] Wasserfläche, Schatten im Nahbereich
 - [ ] 5–6 Pflanzenarten und Steine als Instanzen: Die Streuung pro Zelle steht seit Phase 0, hier kommen die endgültigen Formen und Biome dazu
 - [ ] Tag-Nacht-Zyklus, Sternenhimmel
-- [ ] Klangfläche für Mira, Schritte, Schiffsgeräusche
+- [ ] Klangfläche für Mira, Schritte, Schiffsgeräusche (*aus Oliversum*: Ton und Musik mit Web Audio erzeugt, ohne Dateien)
 - [ ] Endgültiges Schiffsmodell
 
 **Abnahme:** Ein Bildschirmfoto von Mira wirkt wie ein Spiel mit eigenem Stil, das man nicht mit Benweltall verwechselt. 60 FPS mit voller Vegetation.
@@ -119,7 +128,7 @@ Baut auf dem Verstehens-Test aus Phase 1b auf.
 - [ ] Analyse aus der Nähe, Kamera mit Bewertung
 - [ ] Codex-Oberfläche mit Einträgen, Umbenennen, Fotos
 - [ ] Erkenntnisse und offene Fragen als Daten; jede offene Frage verweist auf einen Ort
-- [ ] Spielstand in IndexedDB, automatisches Speichern, Export/Import (Ablauf aus Oliversum)
+- [ ] Spielstand in IndexedDB, automatisches Speichern, Export/Import (Ablauf *aus Oliversum*)
 - [ ] Ortsadressen als Link mit Betrachter-Modus
 
 **Abnahme:** Zehn verschiedene Objekte scannen, fotografieren und nach einem Neuladen der Seite im Codex wiederfinden.
@@ -144,7 +153,7 @@ Baut auf dem Verstehens-Test aus Phase 1b auf.
 - [ ] Rätsel „Das Observatorium“ (Pip) und „Die wandernden Schatten“ (Dorn)
 - [ ] Signal-Empfänger vollständig
 - [ ] Abschluss von Kapitel 1: Die Fragmente verraten die Lage von Glas
-- [ ] Feinschliff, Einstellungen (Tastenbelegung mit Konfliktprüfung aus Oliversum, Lautstärke, Grafik)
+- [ ] Feinschliff, Einstellungen (*aus Oliversum*: Tastenbelegung mit Konfliktprüfung, Grafikstufen Hoch/Mittel/Niedrig; dazu Lautstärke)
 
 **Abnahme:** Durchspielbar von der Bruchlandung bis zum Ende von Kapitel 1 in 3–5 Stunden.
 **Veröffentlichung:** v1.0.

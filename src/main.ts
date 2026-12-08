@@ -19,6 +19,8 @@ const query = new URLSearchParams(location.search);
 /** ?autostart skips the start screen (for automated checks), &autowalk walks straight ahead */
 const AUTOSTART = query.has('autostart');
 const AUTOWALK = query.has('autowalk');
+/** ?terrain=main builds the terrain on the main thread instead of in workers (for comparing) */
+const TERRAIN_WORKERS = query.get('terrain') !== 'main';
 const STEP = 1 / 120;
 const version = `${__APP_VERSION__} · ${__APP_COMMIT__ || 'ohne Commit'} · ${__APP_BUILT__}`;
 
@@ -73,6 +75,8 @@ const sunDir = startUp.clone().multiplyScalar(0.75).addScaledVector(toStele, 0.4
 
 let body: Body;
 let walker: Walker;
+/** the ground around the player is built: the game can be played (and measured) */
+let ready = false;
 
 function spawnAtStart() {
   // behind and beside the wreck, so it lies ahead on the left, looking towards the stele on its hill
@@ -80,17 +84,20 @@ function spawnAtStart() {
   walker = newWalker(body.walk, dir, toStele);
 }
 
-function buildBody(radius: number) {
+async function buildBody(radius: number) {
   const keep = walker ? walker.pos.clone().normalize() : null;
   const fwd = walker?.fwd.clone();
+  ready = false;
   body?.dispose();
-  body = new Body({ ...MIRA, radius }, MIRA_SITES);
+  const b = (body = new Body({ ...MIRA, radius }, MIRA_SITES, TERRAIN_WORKERS));
   root.add(body.group);
   if (keep) walker = newWalker(body.walk, keep, fwd);
   else spawnAtStart();
-  body.prebuild(eyePos(walker, new Vector3()));
+  await body.prebuild(eyePos(walker, new Vector3()));
+  // a newer size may have been chosen meanwhile
+  if (b === body) ready = true;
 }
-buildBody(MIRA.radius);
+void buildBody(MIRA.radius);
 
 const avatar = new Avatar();
 root.add(avatar.root);
@@ -142,11 +149,18 @@ debug.choice({
 });
 debug.button('Zurück zur Absturzstelle', () => {
   spawnAtStart();
-  body.prebuild(eyePos(walker, new Vector3()));
+  void body.prebuild(eyePos(walker, new Vector3()));
 });
 
-// for automated checks with a headless browser
-Object.assign(window, { frontier: { get walker() { return walker; }, get body() { return body; }, debug } });
+// for automated checks with a headless browser (scripts/messung.mjs)
+Object.assign(window, {
+  frontier: {
+    get walker() { return walker; },
+    get body() { return body; },
+    get ready() { return ready; },
+    debug,
+  },
+});
 
 // ---------- loop ----------
 const eye = new Vector3(), cam = new Vector3(), q = new Quaternion();
@@ -164,7 +178,7 @@ function frame(now: number) {
   const m = input.mouse();
   views.zoom(input.wheel());
   if (running && input.hit('KeyV')) views.next();
-  if (running) {
+  if (running && ready) {
     const wi = noWalkInput();
     wi.z = (input.held('KeyW') ? 1 : 0) - (input.held('KeyS') ? 1 : 0) || (AUTOWALK ? 1 : 0);
     wi.x = (input.held('KeyD') ? 1 : 0) - (input.held('KeyA') ? 1 : 0);
@@ -208,7 +222,7 @@ function frame(now: number) {
   debug.show([
     `${f.fps.toFixed(0)} fps · Bild ${f.median.toFixed(1)} ms · 5 % ${f.p95.toFixed(1)} ms`,
     `Arbeit ${work.toFixed(1)} ms · Draw Calls ${info.calls} · Dreiecke ${(info.triangles / 1000).toFixed(0)} k`,
-    `Chunks ${st.visible}/${st.meshes} · Stufe ${st.finest}/${body.terrain.maxLevel} · Warteschlange ${st.queued}`,
+    `Chunks ${st.visible}/${st.meshes} · Stufe ${st.finest}/${body.terrain.maxLevel} · Warteschlange ${st.queued} · ${body.terrain.inWorkers ? 'Worker' : 'Hauptfaden'}`,
     `Breite ${ll.lat.toFixed(4)}° · Länge ${ll.lon.toFixed(4)}°`,
     `Höhe ${overSea.toFixed(1)} m · ${walker.onGround ? 'am Boden' : 'in der Luft'} · ${speed.toFixed(1)} m/s`,
   ]);

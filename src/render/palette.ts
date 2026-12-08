@@ -4,7 +4,7 @@
 import type { PlanetData } from '../data/types';
 import { fbm, simplex3, smooth } from '../gen/noise';
 import type { Dir } from '../gen/vec';
-import type { RGB } from '../terrain/terrain';
+import type { RGB } from '../terrain/chunkData';
 
 const hex = (h: number): RGB => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
 const lerp = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];

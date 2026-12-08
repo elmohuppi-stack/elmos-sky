@@ -11,9 +11,12 @@ npm run dev        # Entwicklungsserver
 npm test           # Vitest: Golden Tests, Laufen, Terrain
 npm run typecheck  # tsc --noEmit
 npm run build      # Typprüfung und Build nach dist/
+npm run messung    # Leistung im Chrome messen, Ergebnis in messungen/<version>.json, Vergleich mit der vorigen Version
 ```
 
-`?autostart` an der Adresse überspringt den Startbildschirm, `&autowalk` läuft geradeaus, `&view=first|second` wählt die Ansicht (für automatische Prüfungen und Bildschirmfotos mit Headless Chrome).
+`?autostart` an der Adresse überspringt den Startbildschirm, `&autowalk` läuft geradeaus, `&view=first|second` wählt die Ansicht, `&terrain=main` baut das Gelände im Hauptthread statt in Workern (für automatische Prüfungen, Bildschirmfotos und Vergleiche). `window.frontier.ready` meldet, wann der Boden steht.
+
+Vor jeder Messung, die verglichen werden soll, die Version in `package.json` erhöhen. Übernahmen aus Oliversum stehen in der Architektur, Abschnitt 11.
 
 ## Regeln (Architektur, Abschnitt 6)
 

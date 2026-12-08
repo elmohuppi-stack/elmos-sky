@@ -1,6 +1,6 @@
 # Technische Architektur
 
-Stand: 2026-12-07 · gehört zu [VISION.md](VISION.md) und [GDD.md](GDD.md)
+Stand: 2026-12-08 · gehört zu [VISION.md](VISION.md) und [GDD.md](GDD.md)
 
 Punkte mit **[Spike]** sind Annahmen, die der Tech-Spike (Phase 0–2 der [Roadmap](ROADMAP.md)) bestätigen oder widerlegen muss.
 
@@ -10,7 +10,7 @@ Punkte mit **[Spike]** sind Annahmen, die der Tech-Spike (Phase 0–2 der [Roadm
 | --- | --- | --- |
 | Sprache | TypeScript (strict) | |
 | Build | Vite | |
-| Rendering | Three.js 0.187 aus npm, `WebGLRenderer` (WebGL2) | Start mit den eingebauten Materialien (`MeshToonMaterial`), noch ohne eigene Shader. **[Spike]** `WebGPURenderer` + TSL: TSL-Shader laufen auf WebGPU und WebGL2, damit entfällt die eigene Schicht um die Shader (Empfehlung, siehe [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) Nr. 5) |
+| Rendering | Three.js 0.187 aus npm, `WebGLRenderer` (WebGL2) | Eingebaute Materialien (`MeshToonMaterial`); eigene Shader in GLSL. **Entschieden am 8.12.2026: WebGL bis mindestens v1.0**, damit Shader aus Oliversum übernommen werden können (siehe [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md), Entschieden) |
 | Physik | Keine Engine; eigene Kollision gegen die Höhenfunktion | Rapier (WASM) nur, falls Innenräume es später brauchen |
 | Ton | Web Audio API direkt | Kein Framework |
 | UI | HTML/CSS über dem Canvas, ohne Framework | Codex und Inventar sind normale DOM-Elemente |
@@ -39,7 +39,7 @@ Punkte mit **[Spike]** sind Annahmen, die der Tech-Spike (Phase 0–2 der [Roadm
 - Ein Knoten wird geteilt, wenn die Kamera näher ist als ein Vielfaches seiner Größe. Jeder Chunk hat 33 × 33 Punkte.
 - Nahtstellen zwischen Detailstufen werden durch **Skirts** verdeckt (nach unten gezogene Ränder). Einfacher als echtes Stitching.
 - Bei 5 km Radius genügen etwa 8 Stufen für ca. 0,5 m Punktabstand am Boden.
-- Chunks entstehen in **Web Workers** und werden als übertragbare Puffer an den Hauptthread gereicht. Ziel: nie mehr als 2 ms Chunk-Arbeit pro Frame im Hauptthread.
+- Chunks entstehen in **Web Workers** und werden als übertragbare Puffer an den Hauptthread gereicht. Ziel: nie mehr als 2 ms Chunk-Arbeit pro Frame im Hauptthread. **Umgesetzt seit 0.0.2** nach Oliversum: `terrain/chunkData.ts` berechnet eine Kachel als reine Funktion, `terrain/terrain.worker.ts` baut Höhe und Farbe aus den Planetendaten selbst (Funktionen lassen sich nicht an einen Worker schicken), `terrain/pool.ts` verteilt auf zwei bis vier Worker, die nächste Kachel zuerst, nicht mehr gebrauchte fallen weg. Der Hauptthread macht aus fertigen Daten nur noch Meshes, höchstens 2 ms pro Bild. `?terrain=main` baut zum Vergleich wie früher im Hauptthread.
 - Der Planet aus dem All ist dieselbe Struktur in grober Stufe – kein separates Fernmodell, kein Umschalten.
 
 ### 2.4 Determinismus
@@ -144,35 +144,64 @@ Methode aus Oliversum (`plan.md`, Abschnitt 11):
 
 **Anhaltspunkt aus Oliversum** (gleiches Terrain-Verfahren, M2, Chrome): Bei 2,6 km Planetenradius kostet der Boden 4,7 ms typisch und 8,8 ms bei den langsamsten 5 %. Bei 26 km Radius sind es 8,6 ms und 18–28 ms, also leichtes Ruckeln. Mira mit 5 km liegt dazwischen; die Chunk-Erzeugung im Worker gehört deshalb in Phase 0.
 
-**Prüfen ohne Hand:** `?autostart` an der Adresse überspringt den Startbildschirm. Damit lassen sich Bildschirmfotos und Messungen mit Headless Chrome (Puppeteer) automatisieren.
+**Messskript** (seit 0.0.2, nach Oliversums `scripts/messung.mjs`): `npm run messung` baut das Spiel, startet es in Chrome mit Fenster und ohne 60-Hz-Bremse (über `playwright-core`) und misst die Zeit bis spielbereit, 10 s Stehen am Startplatz, einen Abstieg aus 20 km auf 200 m über Grund und einen Tiefflug in 120 m Höhe mit 150 m/s. Das Ergebnis landet in `messungen/<version>.json` und wird mit der vorigen Version verglichen. `--query "&terrain=main"` misst eine Variante unter eigenem Namen. Das Spiel meldet über `window.frontier.ready`, wann der Boden um den Spieler steht.
+
+**Erste Messung (0.0.2, M2, 8.12.2026):**
+
+| | Worker | Hauptthread |
+| --- | --- | --- |
+| Start bis spielbereit | 1,42 s | 1,51 s |
+| Startplatz: Mittel / 5 % / längstes | 3,1 / 4,2 / 9 ms | 3,0 / 4,2 / 11 ms |
+| Abstieg | 2,0 / 3,9 / 54 ms | 2,0 / 4,1 / 53 ms |
+| Tiefflug 150 m/s | 2,7 / 4,6 / 8 ms | 2,7 / 6,6 / 13 ms |
+
+Auf Mira mit 5 km Radius hält schon der Hauptthread das Budget; die Worker glätten vor allem die langsamsten Bilder im Tiefflug. Gebraucht werden sie mit schnellerem Schiff, Pip und weiteren Körpern. Der eine Hänger um 54 ms im Abstieg kommt in beiden Varianten vor, liegt also nicht am Gelände (vermutlich der Sprung von der Absturzstelle in 20 km Höhe).
+
+**Prüfen ohne Hand:** `?autostart` an der Adresse überspringt den Startbildschirm, für Bildschirmfotos und Messungen mit Chrome ohne Fenster.
 
 ## 11. Übernahme aus Oliversum
 
 [Oliversum](https://github.com/elmohuppi-stack/oliversum) ist ein Schwesterprojekt mit demselben Stack. Teile werden **kopiert und vereinfacht**, nicht als gemeinsames Paket geteilt.
 
-| Teil | Herkunft in Oliversum | Stand in FRONTIER | Änderungen |
-| --- | --- | --- | --- |
-| Würfelkugel mit Quadtree, 32 × 32 Zellen, Skirts, Zeitbudget pro Frame | `src/world/terrain.ts` | `src/terrain/terrain.ts`, Phase 0 | Höhenfunktion aus `gen/`, Toon-Material, Worker folgt |
-| Seed-Zufall (mulberry32), Simplex-Rauschen, fBm, Grate | `src/world/noise.ts` | `src/gen/noise.ts`, Phase 0 | ohne `Math.pow`, `Math.cos`, `Math.acos` |
-| Version mit Commit und Baudatum | `vite.config.ts` | Phase 0 | – |
-| Messmethode, `?autostart` | `plan.md` Abschnitt 11, `src/main.ts` | Phase 0 | – |
-| Spielstand mit Versionsnummer, Autosave, Export/Import | `src/save.ts` | Phase 4 | IndexedDB statt localStorage; nur Abweichungen vom Seed speichern |
-| Tastenbelegung mit Konfliktprüfung je Lage | `src/input/bindings.ts` | Phase 6 | – |
-| Kreisbahnen der Körper als Funktion der Zeit | `src/systems/kepler.ts` | Phase 2 | nur die Bahnen der Körper, **keine** Bahnmechanik für das Schiff |
+Stand der Übersicht: Oliversum 0.6.40 vom 8. Dezember 2026. Die Spalte „Phase“ sagt, wann ein Teil übernommen wird.
 
-**Bewusst nicht übernommen:** Einflusssphären und Kepler-Vorhersage für das Schiff, Navball, Manöverknoten, Treibstoff, Starrkörper-Physik für Schiff und Astronaut, Multiversum-Generator. Sie dienen Oliversums Kern (Können beim Fliegen), nicht FRONTIERs (Verstehen). Code aus Benweltall wird nicht übernommen (eine Datei, Three.js r128); von dort stammt nur die Bestätigung, dass das mitdrehende Bezugssystem aus Abschnitt 2.2 sich gut anfühlt.
+| Teil | Herkunft in Oliversum | Phase | Stand und Änderungen |
+| --- | --- | --- | --- |
+| Würfelkugel mit Quadtree, 32 × 32 Zellen, Skirts, Zeitbudget pro Frame | `src/world/terrain.ts` | 0 | übernommen: `src/terrain/terrain.ts`, Höhenfunktion aus `gen/`, Toon-Material |
+| Seed-Zufall (mulberry32), Simplex-Rauschen, fBm, Grate | `src/world/noise.ts` | 0 | übernommen: `src/gen/noise.ts`, ohne `Math.pow`, `Math.cos`, `Math.acos` |
+| Version mit Commit und Baudatum | `vite.config.ts` | 0 | übernommen |
+| Gelände in Web Workern, nächste Kachel zuerst | `src/world/chunkData.ts`, `terrain.worker.ts`, `terrainPool.ts` | 0 | übernommen in 0.0.2: ein Körper je Quelle, Worker baut Höhe und Farbe aus den Daten |
+| Messskript mit Vergleich zur vorigen Version | `scripts/messung.mjs` | 0 | übernommen in 0.0.2: eigene Messstrecken (Startplatz, Abstieg, Tiefflug) |
+| Geomorphing: Kacheln gleiten in die Form der feineren Stufe statt zu springen | `src/world/terrain.ts` (seit 0.6.10) | 1 | Shader-Einschub in GLSL; erledigt das Risiko „Detailsprünge“ aus Abschnitt 12 |
+| Folgekamera mit Nachziehen, festgebunden und frei | `src/view/camera.ts` | 1 | nur Folgekamera und Cockpit, ohne Navball-Bezug |
+| Himmel mit Sonne und Sternen, Atmosphärenrand aus dem All | `src/world/sky.ts` | 1 (Himmel), 2 (Rand) | Farben aus der Palette des Planeten, Toon-Look |
+| Notruf: Schiff und Spieler zurück zum Startplatz | `src/main.ts` | 1 | ohne Mannschaft und Weltraumcenter, nur zurück zu Startplatz oder Habitat |
+| Griff der Füße bei wenig Schwerkraft: 25 m/s² × max(0,35; √(g / 9,81)) | `src/astro/astronaut.ts` (seit 0.6.14) | 2 | für Pip; Stolpern ab 7 m/s nur, wenn es sich gut anfühlt |
+| Kreisbahnen der Körper als Funktion der Zeit | `src/systems/kepler.ts` | 2 | nur die Bahnen der Körper, **keine** Bahnmechanik für das Schiff |
+| Veröffentlichen in der Spielesammlung | `scripts/to-games.sh` | 2 | Rücklink, Impressum, Datenschutz, relative Pfade (`base: './'` ist schon gesetzt) |
+| Fernbild der Körper in Workern backen, im Browser behalten | `src/world/bake.ts`, `bakePool.ts`, `farCache.worker.ts` | 2, nur bei Bedarf | erst wenn die Messung zeigt, dass ferne Körper zu grob oder zu teuer sind |
+| Planetenwerkstatt: ein Körper aus festen Blicken, Regler, Falschfarben, Bildschirmfoto per Skript | `werkstatt.html`, `src/tools/werkstatt.ts`, `scripts/werkstatt.mjs` | 3 | für Biome, Palette und Stil-Mockup |
+| Ton und Musik im Browser erzeugt (Web Audio), ohne Dateien | `src/audio/sound.ts`, `music.ts` | 3 | als Grundlage für Klangflächen; beantwortet Frage 7 |
+| Detail pro Bildpunkt aus der Nähe (Körnung, kleine Unebenheiten) | `src/world/terrain.ts` (seit 0.6.13) | 3 | erst nach dem Stil-Mockup: passt es zum Toon-Look? |
+| Spielstand mit Versionsnummer, Autosave, Export/Import | `src/save.ts` | 4 | IndexedDB statt localStorage; nur Abweichungen vom Seed speichern |
+| Tastenbelegung mit Konfliktprüfung je Lage | `src/input/bindings.ts` | 6 | – |
+| Grafikstufen Hoch, Mittel, Niedrig (Pixeldichte, Schatten, Geländedetail) | `src/settings.ts`, `src/main.ts` (seit 0.6.37) | 6 | ohne Touch-Vorauswahl |
+
+**Bewusst nicht übernommen:** Einflusssphären und Kepler-Vorhersage für das Schiff, Navball, Manöverknoten, Treibstoff, Starrkörper-Physik für Schiff und Astronaut, Multiversum-Generator, Weltraumcenter, Mannschaft und mehrere Flugkörper, Ringe und Asteroidengürtel, Touch-Steuerung (Mobilgeräte sind laut VISION nicht in v1). Auch die Drehung der Körper mit Scheinkräften (`src/physics/spin.ts`) entfällt: Im mitdrehenden System aus Abschnitt 2.2 steht der Boden still. Sie dienen Oliversums Kern (Können beim Fliegen), nicht FRONTIERs (Verstehen). Code aus Benweltall wird nicht übernommen (eine Datei, Three.js r128); von dort stammt nur die Bestätigung, dass das mitdrehende Bezugssystem aus Abschnitt 2.2 sich gut anfühlt.
 
 **Lehren aus Oliversum:**
 - Spielstände dürfen keine Kopie der kuratierten Daten enthalten, nur Abweichungen. Oliversum hatte eine veraltete Kopie seines Standard-Systems im Browser, in der der neue Mond fehlte.
 - Bei wenig Schwerkraft greifen die Füße schlecht, Gehen wird zäh. Für Pip einen Mindestgriff vorsehen.
 - `Strg` als Taste vermeiden: Unter Windows schließt Strg+W den Tab. FRONTIER nutzt dafür C.
+- Pole, Gelände und Orte von Anfang an im Körpersystem auf die Drehachse legen. Oliversum hat die Drehung nachträglich eingebaut und musste dafür Gelände, Basis und Spielstände umstellen.
+- Oliversum zieht wahrscheinlich nach Godot um, sobald es Module bekommt; die Browserversion wird danach kaum noch verbessert. Übernommen wird deshalb vom Stand 0.6.40 an, ohne auf spätere Verbesserungen zu warten.
 
 ## 12. Bekannte Risiken
 
 | Risiko | Gegenmaßnahme |
 | --- | --- |
-| Ruckler beim Nachladen von Chunks | Worker, Budget pro Frame, Vorladen in Flugrichtung |
-| Sichtbare Detailsprünge im Gelände | Skirts, weiches Überblenden der Höhen zwischen Stufen **[Spike]** |
+| Ruckler beim Nachladen von Chunks | Worker (seit 0.0.2), Budget pro Frame, Vorladen in Flugrichtung; mit `npm run messung` prüfen |
+| Sichtbare Detailsprünge im Gelände | Skirts, Geomorphing aus Oliversum in Phase 1 (dort seit 0.6.10 erprobt) |
 | Outlines zu teuer oder flimmernd | Nur Nahbereich, sonst weglassen |
 | Flugmodell fühlt sich schwammig an | Früh testen, Werte zur Laufzeit über ein Debug-Panel einstellbar |
 | Generator ändert sich und verschiebt handplatzierte Orte | Golden Tests, Orte über Breite/Länge statt Höhe definieren |

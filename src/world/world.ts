@@ -6,6 +6,7 @@ import { makeGround, type Ground } from '../gen/height';
 import type { WalkWorld } from '../player/walker';
 import { groundColor } from '../render/palette';
 import { toon } from '../render/toon';
+import { workerSource } from '../terrain/pool';
 import { Terrain } from '../terrain/terrain';
 import { buildProps, disposeProps, type Props } from './props';
 import { Scatter } from './scatter';
@@ -19,10 +20,15 @@ export class Body {
   readonly walk: WalkWorld;
   private sea: Mesh | null = null;
 
-  constructor(readonly planet: PlanetData, sites: SiteData[]) {
+  /** workers: build the terrain chunks in web workers (false: on the main thread, for comparison) */
+  constructor(readonly planet: PlanetData, sites: SiteData[], workers = true) {
     const p = planet;
     this.ground = makeGround(p, sites);
-    this.terrain = new Terrain({ radius: p.radius, height: this.ground.height, color: groundColor(p) }, toon({ vertexColors: true }));
+    this.terrain = new Terrain(
+      { radius: p.radius, height: this.ground.height, color: groundColor(p) },
+      toon({ vertexColors: true }),
+      workers ? workerSource(p, sites) : null,
+    );
     this.group.add(this.terrain.group);
     if (p.seaLevel !== null) {
       // a plain sphere shell: no swimming, no underwater world (GDD); deep water is a wall for the walker
@@ -37,16 +43,18 @@ export class Body {
     this.walk = { radius: p.radius, g: p.g, seaLevel: p.seaLevel, height: this.ground.height, colliders: this.props.colliders };
   }
 
-  /** builds everything around the eye at once, for the start */
-  prebuild(eye: Vector3) {
-    this.terrain.prebuild(eye);
+  /** builds everything around the eye, for the start: plants and rocks at once, the ground when the workers are done */
+  async prebuild(eye: Vector3) {
     this.scatter.prebuild(eye);
+    this.walk.colliders = [...this.props.colliders, ...this.scatter.colliders];
+    await this.terrain.prebuild(eye);
     this.walk.colliders = [...this.props.colliders, ...this.scatter.colliders];
   }
 
   /** every frame, with the camera position in the planet frame */
   update(eye: Vector3) {
-    this.terrain.update(eye, 4);
+    // with workers only turning finished arrays into meshes is left here: 2 ms (TECHNICAL_ARCHITECTURE, 2.3)
+    this.terrain.update(eye, this.terrain.inWorkers ? 2 : 4);
     if (this.scatter.update(eye, 3)) this.walk.colliders = [...this.props.colliders, ...this.scatter.colliders];
   }
 
