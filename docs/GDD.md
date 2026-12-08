@@ -1,6 +1,6 @@
 # Game Design Document
 
-Stand: 2026-12-06 · gehört zu [VISION.md](VISION.md)
+Stand: 2026-12-07 · gehört zu [VISION.md](VISION.md)
 
 Alle Namen sind Arbeitsnamen. Zahlen sind Startwerte für den Prototyp und werden beim Spielen justiert.
 
@@ -73,6 +73,7 @@ Ein Durchlauf soll 20–40 Minuten dauern. Jeder Durchlauf endet mit etwas, das 
 - Einträge: Name (umbenennbar), Fundort als Adresse, Eigenschaften, Foto, Datum.
 - **Erkenntnisse:** Der Codex verknüpft Einträge zu Schlüssen. Beispiel: Wärmekristall auf Dorn + Eiskristall auf Glas gescannt → Erkenntnis „Kristalle speichern Temperaturunterschiede“ → Bauplan Energiespeicher.
 - **Offene Fragen:** Statt Quests zeigt der Codex, was noch unverstanden ist („Wozu dient die Maschine in der Ruine?“). Keine Marker in der Welt.
+- **Jede offene Frage nennt einen Ort** (eine Region, einen sichtbaren Orientierungspunkt, eine Adresse), an dem man weiterkommt. Man weiß immer, wohin, nur nicht wie.
 
 ## 5. Fortschritt: Tore und Schlüssel
 
@@ -115,6 +116,7 @@ Ein kompaktes VTOL-Expeditionsschiff. Es ist Fahrzeug, Lager, Rücksetzpunkt und
 - **Raummodus** im All: kein Horizont, freies Rollen, X bremst auf Stillstand.
 - **Pulsantrieb**: nur im All, Ziel anvisieren und halten; bremst vor dem Planeten automatisch ab.
 - Kollisionen beschädigen das Schiff nicht (v1), es prallt nur ab.
+- **Notruf:** Hat man sich festgeflogen oder steht das Schiff unerreichbar, bringt ein Notruf Schiff und Spieler zurück zum Startplatz bzw. zum Habitat. Nichts geht verloren (Designregel 5).
 
 ### Signal-Empfänger
 - Im Cockpit lässt sich eine Frequenz einstellen. Ein Fragment in Reichweite wird lauter und klarer, je genauer Richtung und Frequenz stimmen.
@@ -143,6 +145,7 @@ Kein Stromnetz mit Leitungen: Eine Energieanlage versorgt alles im Umkreis von 5
 - **Bauweise:** Kreaturen entstehen aus wenigen Grundformen mit prozeduraler Bewegung – Schweber, Kriecher, Hüpfer, Läufer mit IK-Beinen, Schwärme. Keine Skelett-Animationen.
 - **Verhalten:** einfache Zustände – ruhen, wandern, fressen, fliehen oder neugierig nähern. Tag- oder nachtaktiv.
 - **Umfang:** 3–4 Tierarten und 5–6 Pflanzenarten pro Planet, auf Pip und Esse weniger.
+- **Mira, erste Pflanzen (Platzhalter, 7.12.2026):** Schirmbäume mit flachen Kronen, Kugelbüsche, Grasbüschel. Bewusst keine Kegel- oder Kugelbäume wie in Benweltall.
 - **Tiere als Hinweis:** Auf jedem Planeten zeigt ein Tierverhalten etwas Nützliches (z. B. graben Dorn-Kriecher nach Wasseradern, die zu einer Ruine führen).
 - Keine feindlichen Tiere in v1.
 
@@ -171,13 +174,15 @@ Weitere Orte (je 2–3 pro Planet, ohne Rätselpflicht): Wracks, Kartografen-Ste
 
 ## 12. Steuerung
 
-### Zu Fuß (First Person)
+### Zu Fuß (1., 2. oder 3. Person)
 
 | Taste | Funktion |
 | --- | --- |
 | W / A / S / D | Bewegung |
 | Maus | Umsehen |
-| Leertaste | Springen (auf Pip: Schweben mit Jetpack) |
+| Leertaste | Springen (auf Pip: Schweben mit Jetpack; die Füße greifen dort mit einem Mindestgriff, sonst wird Gehen bei wenig Schwerkraft zäh) |
+| V | Ansicht: 3. Person (Start), 1. Person, 2. Person |
+| Mausrad | Abstand der Kamera in der 3. und 2. Person |
 | Shift | Rennen |
 | E | Interagieren, Analyse (halten) |
 | F | Scan-Puls |

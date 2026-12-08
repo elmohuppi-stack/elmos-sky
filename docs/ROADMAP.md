@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: 2026-12-06 · gehört zu [VISION.md](VISION.md), [GDD.md](GDD.md), [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md)
+Stand: 2026-12-07 · gehört zu [VISION.md](VISION.md), [GDD.md](GDD.md), [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md)
 
 ## Grundlage der Planung
 
@@ -9,40 +9,55 @@ Stand: 2026-12-06 · gehört zu [VISION.md](VISION.md), [GDD.md](GDD.md), [TECHN
 - Jede Phase endet mit etwas, das man starten und ausprobieren kann.
 - Jede Aufgabe ist so geschnitten, dass sie in ein bis zwei Sitzungen passt.
 
+**Neu eingeschätzt am 7. Dezember 2026:** [Oliversum](https://github.com/elmohuppi-stack/oliversum) hat in zwei Tagen gebaut, wofür diese Roadmap ursprünglich 22 Wochen (Phase 0–2) angesetzt hatte: Würfelkugel mit Quadtree und Skirts, Laufen auf der Kugel, Schiff, Übergang ins All, Mond, Debug-Panel, Schnappschuss-Tests, Messungen auf dem M2. Der Code ist nicht der Engpass. Engpässe sind **Designentscheidungen und Ausprobieren**. Deshalb:
+- Die Technik der Phasen 0–2 wird aus Oliversum übernommen und vereinfacht, nicht neu erfunden (siehe [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md), Abschnitt 11).
+- Die gewonnene Zeit geht in das, was nur FRONTIER hat: Scannen, Codex, Rätsel. Ein kleiner Verstehens-Test kommt deshalb direkt nach dem Schiff (Phase 1b).
+- Die Dauer der späteren Phasen wird nach Phase 2 anhand des tatsächlichen Tempos neu geschätzt.
+
 ## Überblick
 
 | Phase | Ergebnis | Dauer ca. | Veröffentlichung |
 | --- | --- | --- | --- |
-| 0 | Projektgerüst, grauer Kugelplanet, zu Fuß | 6 Wochen | |
-| 1 | Schiff: Starten, Fliegen, Landen | 8 Wochen | |
-| 2 | Weltraum, Mond Pip, nahtloser Übergang | 8 Wochen | **Flug-Demo** (nach ca. 5 Monaten) |
-| 3 | Mira sieht nach Spiel aus: Toon-Look, Biome, Pflanzen, Tag/Nacht, Ton | 10 Wochen | |
-| 4 | Scanner, Analyse, Kamera, Codex, Speichern | 8 Wochen | |
-| 5 | Ressourcen, Inventar, Baupläne, Schiffsreparatur, erste Tiere | 10 Wochen | **v0.5: „Gestrandet auf Mira“** (nach ca. 12 Monaten) |
-| 6 | Dorn, Gefahren-Tore, Module, Rätsel auf Mira/Pip/Dorn, Signal-Empfänger | 14 Wochen | **v1.0: Kapitel 1** (nach ca. 15–16 Monaten) |
-| 7 | Glas mit Resonanz-Rätsel | 10 Wochen | v1.1 |
-| 8 | Esse, Relais, Ende der Geschichte | 10 Wochen | **v1.2: Geschichte abgeschlossen** (nach ca. 20–24 Monaten) |
+| 0 | Projektgerüst, Mira mit Startplatz, zu Fuß | 1–2 Wochen | |
+| 1 | Schiff: Starten, Fliegen, Landen | 2–3 Wochen | |
+| 1b | **Verstehens-Test:** ein Scan, ein Codex-Eintrag, ein Schluss | 1–2 Wochen | |
+| 2 | Weltraum, Mond Pip, nahtloser Übergang | 2–3 Wochen | **Flug-Demo** in der Spielesammlung |
+| 3 | Mira sieht nach Spiel aus: Stil-Mockup, Toon-Look, Biome, Pflanzen, Tag/Nacht, Ton | 6–10 Wochen | |
+| 4 | Scanner, Analyse, Kamera, Codex, Speichern | 6–8 Wochen | |
+| 5 | Ressourcen, Inventar, Baupläne, Schiffsreparatur, erste Tiere | 8–10 Wochen | **v0.5: „Gestrandet auf Mira“** |
+| 6 | Dorn, Gefahren-Tore, Module, Rätsel auf Mira/Pip/Dorn, Signal-Empfänger | 10–14 Wochen | **v1.0: Kapitel 1** |
+| 7 | Glas mit Resonanz-Rätsel | 8–10 Wochen | v1.1 |
+| 8 | Esse, Relais, Ende der Geschichte | 8–10 Wochen | **v1.2: Geschichte abgeschlossen** |
 | 9 | Laravel-Backend: Bojen, geteilte Entdeckungen, Cloud-Spielstand | offen | v2 |
 | 10 | Sprungtor: prozedurale Systeme | offen | v2+ |
 
-**Wichtig:** Vier Planeten bei 5 Stunden pro Woche bedeuten rund zwei Jahre bis zum Ende der Geschichte. Deshalb ist v1.0 als abgeschlossenes Kapitel 1 mit Mira, Pip und Dorn geplant. Glas und Esse folgen als Erweiterungen.
+Ab Phase 3 bestimmt der Inhalt die Dauer (Planeten, Rätsel, Tiere, Ton), nicht die Technik. Diese Phasen bleiben deshalb vorsichtig geschätzt. v1.0 bleibt ein abgeschlossenes Kapitel 1 mit Mira, Pip und Dorn; Glas und Esse folgen als Erweiterungen.
 
-## Phase 0 – Fundament (ca. 6 Wochen)
+## Phase 0 – Fundament (ca. 1–2 Wochen)
 
-Ziel: Auf einer grauen Kugel herumlaufen.
+Ziel: Auf Mira am Startplatz stehen und loslaufen.
 
-- [ ] Vite + TypeScript + Three.js, Vitest, Ordnerstruktur aus der Architektur
-- [ ] Hauptschleife, Eingabe mit Pointer Lock, Pause über `pointerlockchange`
-- [ ] `gen/`: Hash, Rauschen, Höhenfunktion für einen Testplaneten, erste Golden Tests
-- [ ] Würfelkugel mit Quadtree und Skirts, zunächst ohne Worker
+- [x] Vite + TypeScript + Three.js, Vitest, Ordnerstruktur aus der Architektur
+- [x] Version mit Commit und Baudatum im Spiel (aus Oliversum)
+- [x] Hauptschleife, Eingabe mit Pointer Lock, Pause über `pointerlockchange`
+- [x] `gen/`: Hash, Rauschen, Höhenfunktion für Mira, eingeebneter Startplatz, erste Golden Tests
+- [x] Würfelkugel mit Quadtree und Skirts (aus Oliversum), zunächst ohne Worker
+- [x] Kamerarelatives Rendern
+- [x] First-Person-Bewegung mit Schwerkraft zum Mittelpunkt
+- [x] Platzhalter-Wrack am Startplatz, ein paar Felsen als Orientierung
+- [x] Spielfigur aus Grundformen mit prozeduraler Laufbewegung; Ansichten 1., 3. und 2. Person (V), Kameraabstand mit dem Mausrad (vorgezogen am 7.12.2026)
+- [x] Mehr Struktur im Gelände (Generator v2): Geländestufen, Felsrippen, trockene Rinnen, feinere Unebenheiten, mehr Farben (trockenes Gras, Erde, Fels)
+- [x] Pflanzen und Felsen pro Zelle um den Spieler gestreut, mit Kollision für Stämme und große Felsen (vorgezogen aus Phase 3, nur Platzhalter-Formen)
+- [x] Debug-Panel: FPS, Zeit pro Bild, Chunk-Anzahl, Position, einstellbare Werte, **Planetengröße umschaltbar** (Maßstab ausprobieren, Lehre aus Oliversum)
+- [x] `?autostart` für automatische Prüfungen
 - [ ] Chunk-Erzeugung in Web Worker verlagern
-- [ ] Kamerarelatives Rendern
-- [ ] First-Person-Bewegung mit Schwerkraft zum Mittelpunkt
-- [ ] Debug-Panel: FPS, Chunk-Anzahl, Position, einstellbare Werte
+- [ ] Leistung messen nach der Methode aus der Architektur, Abschnitt 10
 
-**Abnahme:** Man läuft fünf Minuten in beliebige Richtung über einen Planeten mit 5 km Radius, ohne Zittern, ohne Löcher im Boden, mit 60 FPS auf dem M2.
+**Stand 7. Dezember 2026:** Erster spielbarer Stand an der Absturzstelle. Offen: Worker und Messung auf dem M2. Ein Test läuft fünf Minuten in vier Richtungen über Mira, ohne durch den Boden zu fallen.
 
-## Phase 1 – Das Schiff (ca. 8 Wochen)
+**Abnahme:** Man läuft fünf Minuten in beliebige Richtung über Mira, ohne Zittern, ohne Löcher im Boden, mit 60 FPS auf dem M2 (Zeit pro Bild der langsamsten 5 % unter 16,7 ms).
+
+## Phase 1 – Das Schiff (ca. 2–3 Wochen)
 
 Ziel: Fliegen macht Spaß.
 
@@ -52,48 +67,64 @@ Ziel: Fliegen macht Spaß.
 - [ ] Third-Person-Kamera mit weichem Nachziehen, Cockpit-Ansicht
 - [ ] Einfacher Himmel mit Sonne, Distanznebel
 - [ ] Alle Flugwerte im Debug-Panel einstellbar
+- [ ] Notruf: Schiff und Spieler zurück zum Startplatz, falls man sich festgeflogen hat (aus Oliversum und Benweltall)
 
 **Abnahme:** Starten, einmal um den Planeten fliegen, an einer gewählten Stelle landen und aussteigen.
 **Entscheidungspunkt:** Macht das nach zehn Minuten noch Spaß? Wenn nein, bleibt die Arbeit am Flugmodell, bis es so ist.
 
-## Phase 2 – Weltraum (ca. 8 Wochen)
+## Phase 1b – Verstehens-Test (ca. 1–2 Wochen)
+
+Ziel: Herausfinden, ob Scannen und Schließen Spaß machen, bevor viel Inhalt darauf aufbaut. Vorbild ist der „frühe, kleine Test“ aus Oliversums Erkundungskonzept.
+
+- [ ] Scan-Puls (F) mit sichtbarem Ring, ein Objekt reagiert darauf
+- [ ] Analyse aus der Nähe (E halten), ein schlichter Codex-Eintrag (TAB)
+- [ ] **Eine einzige Kette:** zwei Beobachtungen auf Mira ergeben einen Schluss, der Schluss zeigt auf einen Ort
+- [ ] Ohne Baupläne, ohne Kamera, ohne Speichern
+
+**Abnahme:** Ein Testspieler findet den Ort, auf den der Schluss zeigt, ohne Erklärung.
+**Entscheidungspunkt:** Macht das Spaß? Wenn nein, wird das Konzept von Codex und Erkenntnissen überarbeitet, bevor Phase 4 beginnt.
+
+## Phase 2 – Weltraum (ca. 2–3 Wochen)
 
 Ziel: Nahtlos von Mira nach Pip.
 
 - [ ] Sonnensystem als Daten, Kreisbahnen, Bezugssystem-Wechsel
-- [ ] Logarithmischer Tiefenpuffer oder zwei Durchgänge (entscheiden)
+- [ ] Logarithmischer Tiefenpuffer oder Reversed-Z (entscheiden)
 - [ ] Atmosphären-Hülle mit Übergang zu Schwarz und Sternen
 - [ ] Raummodus des Schiffs, Pulsantrieb mit automatischem Abbremsen
-- [ ] Pip mit 300 m Radius und niedriger Schwerkraft
+- [ ] Pip mit 300 m Radius und niedriger Schwerkraft, **Mindestgriff der Füße** (auf Oliversums Kiesel fühlt sich Gehen bei wenig Schwerkraft zäh an)
 - [ ] Entscheidung WebGL oder WebGPU festhalten
 
 **Abnahme:** Von Mira starten, ins All steigen, auf Pip landen, einmal zu Fuß um den Mond laufen, zurückfliegen – ohne Ladebildschirm und ohne Ruckler über 50 ms.
-**Veröffentlichung:** Flug-Demo online stellen und Rückmeldungen sammeln.
+**Veröffentlichung:** Flug-Demo in der Spielesammlung online stellen (wie Oliversum und Benweltall: nichts von fremden Servern, Rücklink, Impressum, Datenschutz) und Rückmeldungen sammeln.
 
-## Phase 3 – Mira wird schön (ca. 10 Wochen)
+## Phase 3 – Mira wird schön (ca. 6–10 Wochen)
 
+- [ ] **Stil-Mockup zuerst:** zwei bis drei Varianten des Toon-Looks nebeneinander, bewusst mit Abstand zu Benweltall (wie Oliversums Stil-Mockups A/B/C)
 - [ ] Toon-Material, Farbpalette, Biome nach Höhe und Feuchte
-- [ ] Outlines als Nachbearbeitung (Kosten messen)
+- [ ] Outlines, zuerst als Inverted Hull für nahe Objekte, Nachbearbeitung nur, wenn der Look sie braucht (Kosten messen)
 - [ ] Wasserfläche, Schatten im Nahbereich
-- [ ] 5–6 Pflanzenarten und Steine als Instanzen, pro Chunk gestreut
+- [ ] 5–6 Pflanzenarten und Steine als Instanzen: Die Streuung pro Zelle steht seit Phase 0, hier kommen die endgültigen Formen und Biome dazu
 - [ ] Tag-Nacht-Zyklus, Sternenhimmel
 - [ ] Klangfläche für Mira, Schritte, Schiffsgeräusche
 - [ ] Endgültiges Schiffsmodell
 
-**Abnahme:** Ein Bildschirmfoto von Mira wirkt wie ein Spiel mit eigenem Stil. 60 FPS mit voller Vegetation.
+**Abnahme:** Ein Bildschirmfoto von Mira wirkt wie ein Spiel mit eigenem Stil, das man nicht mit Benweltall verwechselt. 60 FPS mit voller Vegetation.
 
-## Phase 4 – Entdecken (ca. 8 Wochen)
+## Phase 4 – Entdecken (ca. 6–8 Wochen)
 
-- [ ] Scan-Puls mit sichtbarem Ring und Markierungen
+Baut auf dem Verstehens-Test aus Phase 1b auf.
+
+- [ ] Scan-Puls mit Markierungen nach Kategorie
 - [ ] Analyse aus der Nähe, Kamera mit Bewertung
 - [ ] Codex-Oberfläche mit Einträgen, Umbenennen, Fotos
-- [ ] Erkenntnisse und offene Fragen als Daten
-- [ ] Spielstand in IndexedDB, automatisches Speichern, Export/Import
+- [ ] Erkenntnisse und offene Fragen als Daten; jede offene Frage verweist auf einen Ort
+- [ ] Spielstand in IndexedDB, automatisches Speichern, Export/Import (Ablauf aus Oliversum)
 - [ ] Ortsadressen als Link mit Betrachter-Modus
 
 **Abnahme:** Zehn verschiedene Objekte scannen, fotografieren und nach einem Neuladen der Seite im Codex wiederfinden.
 
-## Phase 5 – Gestrandet auf Mira (ca. 10 Wochen)
+## Phase 5 – Gestrandet auf Mira (ca. 8–10 Wochen)
 
 - [ ] Ressourcen-Objekte, Abbauwerkzeug, Inventar
 - [ ] Baupläne und Herstellung
@@ -105,7 +136,7 @@ Ziel: Nahtlos von Mira nach Pip.
 **Abnahme:** Ein Testspieler ohne Anleitung repariert das Schiff und erreicht Pip in unter 60 Minuten.
 **Veröffentlichung:** v0.5.
 
-## Phase 6 – Kapitel 1 (ca. 14 Wochen)
+## Phase 6 – Kapitel 1 (ca. 10–14 Wochen)
 
 - [ ] Dorn: Gelände, Palette, Pflanzen, Tiere, Sandsturm
 - [ ] Gefahrensystem mit Schutzbalken und Rücksetzen, Hitzeschutz I
@@ -113,7 +144,7 @@ Ziel: Nahtlos von Mira nach Pip.
 - [ ] Rätsel „Das Observatorium“ (Pip) und „Die wandernden Schatten“ (Dorn)
 - [ ] Signal-Empfänger vollständig
 - [ ] Abschluss von Kapitel 1: Die Fragmente verraten die Lage von Glas
-- [ ] Feinschliff, Einstellungen (Tastenbelegung, Lautstärke, Grafik)
+- [ ] Feinschliff, Einstellungen (Tastenbelegung mit Konfliktprüfung aus Oliversum, Lautstärke, Grafik)
 
 **Abnahme:** Durchspielbar von der Bruchlandung bis zum Ende von Kapitel 1 in 3–5 Stunden.
 **Veröffentlichung:** v1.0.
@@ -134,6 +165,7 @@ Nicht gekürzt werden: Flugmodell, nahtloser Übergang, Scanner und Codex, ein H
 
 ## Arbeitsweise mit Claude Code
 
-- Vor Phase 0 eine `CLAUDE.md` anlegen: Verweis auf diese vier Dokumente, Befehle (`dev`, `test`, `build`), die Regeln aus Abschnitt 6 der Architektur.
+- `CLAUDE.md` im Projekt verweist auf die fünf Dokumente in `docs/`, nennt die Befehle (`dev`, `test`, `build`) und die Regeln aus Abschnitt 6 der Architektur.
 - Pro Sitzung eine Aufgabe aus der Liste, mit der Abnahme der Phase als Maßstab.
 - Nach jeder Phase: Dokumente an das anpassen, was tatsächlich gebaut wurde.
+- Das Repository ist öffentlich: keine internen Namen, Zugangsdaten oder persönlichen Daten in Code, Commits und Dokumenten.

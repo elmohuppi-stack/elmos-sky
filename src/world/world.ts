@@ -1,0 +1,60 @@
+// One body with everything on it: ground function, terrain mesh, sea, props and the walking world.
+// Rebuilt as a whole when the planet size changes in the debug panel.
+import { Group, Mesh, SphereGeometry, type Vector3 } from 'three';
+import type { PlanetData, SiteData } from '../data/types';
+import { makeGround, type Ground } from '../gen/height';
+import type { WalkWorld } from '../player/walker';
+import { groundColor } from '../render/palette';
+import { toon } from '../render/toon';
+import { Terrain } from '../terrain/terrain';
+import { buildProps, disposeProps, type Props } from './props';
+import { Scatter } from './scatter';
+
+export class Body {
+  readonly group = new Group();
+  readonly ground: Ground;
+  readonly terrain: Terrain;
+  readonly props: Props;
+  readonly scatter: Scatter;
+  readonly walk: WalkWorld;
+  private sea: Mesh | null = null;
+
+  constructor(readonly planet: PlanetData, sites: SiteData[]) {
+    const p = planet;
+    this.ground = makeGround(p, sites);
+    this.terrain = new Terrain({ radius: p.radius, height: this.ground.height, color: groundColor(p) }, toon({ vertexColors: true }));
+    this.group.add(this.terrain.group);
+    if (p.seaLevel !== null) {
+      // a plain sphere shell: no swimming, no underwater world (GDD); deep water is a wall for the walker
+      this.sea = new Mesh(new SphereGeometry(p.radius + p.seaLevel, 384, 192), toon({ color: p.sky.sea, transparent: true, opacity: 0.88 }));
+      this.sea.receiveShadow = true;
+      this.group.add(this.sea);
+    }
+    this.props = buildProps(p, this.ground, sites);
+    this.group.add(this.props.group);
+    this.scatter = new Scatter(p, this.ground, sites);
+    this.group.add(this.scatter.group);
+    this.walk = { radius: p.radius, g: p.g, seaLevel: p.seaLevel, height: this.ground.height, colliders: this.props.colliders };
+  }
+
+  /** builds everything around the eye at once, for the start */
+  prebuild(eye: Vector3) {
+    this.terrain.prebuild(eye);
+    this.scatter.prebuild(eye);
+    this.walk.colliders = [...this.props.colliders, ...this.scatter.colliders];
+  }
+
+  /** every frame, with the camera position in the planet frame */
+  update(eye: Vector3) {
+    this.terrain.update(eye, 4);
+    if (this.scatter.update(eye, 3)) this.walk.colliders = [...this.props.colliders, ...this.scatter.colliders];
+  }
+
+  dispose() {
+    this.terrain.dispose();
+    this.sea?.geometry.dispose();
+    disposeProps(this.props);
+    this.scatter.dispose();
+    this.group.removeFromParent();
+  }
+}
