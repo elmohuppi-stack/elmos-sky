@@ -103,6 +103,15 @@ export function ridges(n: Noise3, x: number, y: number, z: number, oct: number, 
   return sum / norm;
 }
 
+/** a seeded hash of an integer cell, 0..1; n picks one of several independent values per cell */
+export function hash3(seed: number, i: number, j: number, k: number, n: number): number {
+  let h = Math.imul(i, 0x27d4eb2d) ^ Math.imul(j, 0x165667b1) ^ Math.imul(k, 0x1b873593) ^ Math.imul(seed * 31 + n, 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+  h ^= h >>> 15;
+  return (h >>> 0) / 4294967296;
+}
+
 export const smooth = (a: number, b: number, x: number): number => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);

@@ -1,11 +1,11 @@
 // The height of a body's ground as a pure function of the direction. The same function builds the terrain
 // mesh (in the browser, later in a worker) and decides collision and placement. No three.js, no DOM.
 // Changes that move places must raise GENERATOR_VERSION and update the golden tests.
-import type { PlanetData, SiteData } from '../data/types';
-import { fbm, mix, ridges, simplex3, smooth } from './noise';
+import type { Craters, PlanetData, SiteData } from '../data/types';
+import { fbm, hash3, mix, ridges, simplex3, smooth } from './noise';
 import { chord, type Dir } from './vec';
 
-export const GENERATOR_VERSION = 2;
+export const GENERATOR_VERSION = 3;
 
 export interface HeightFn {
   /** metres over the base radius in the unit direction d */
@@ -31,6 +31,7 @@ export function makeGround(p: PlanetData, sites: SiteData[]): Ground {
   // rocky ribs about 220 m apart, gullies on a 600 m pattern, both scaled with the planet
   const fRib = 5000 / 220, fGully = 5000 / 600;
   const step = T.terraceStep * k;
+  const craters = T.craters ? makeCraters(s + 13, T.craters, p.radius, p.refRadius) : null;
 
   const natural = (d: Dir) => {
     const c = fbm(n1, d.x, d.y, d.z, 5, 0.9, 0.45) + T.landBias;
@@ -60,7 +61,8 @@ export function makeGround(p: PlanetData, sites: SiteData[]): Ground {
     const gLine = Math.abs(fbm(ng, wx, wy, wz, 3, fGully, 0.45));
     const gully = (1 - smooth(0, 0.06, gLine)) * land * smooth(4 * k, 20 * k, base);
     const detail = (fbm(n4, d.x, d.y, d.z, 2, fDetail, 0.5) * T.detail + fbm(nf, d.x, d.y, d.z, 2, fFine, 0.5) * T.detail * 0.3) * land;
-    const h = base + k * (mountain + rib * T.ribs - gully * T.gully) + detail;
+    let h = base + k * (mountain + rib * T.ribs - gully * T.gully) + detail;
+    if (craters) h += craters(d);
     return { h, land, mountain: k * mountain, rib, gully };
   };
 
@@ -78,4 +80,41 @@ export function makeGround(p: PlanetData, sites: SiteData[]): Ground {
   };
 
   return { height, natural };
+}
+
+// a crater's radius is at most this share of its cell; with the centre at most SHELL off the sphere it then
+// lies within one cell of any place it reaches, so 3 × 3 × 3 cells are enough and nothing is cut off
+const CELL_SHARE = 0.45, SHELL = 0.25, RIM_OUT = 1.6;
+
+/** craters in layers: per layer a 3D grid of cells on the unit sphere, at most one crater per cell, its centre
+ * pulled onto the sphere. Bowl with a flat floor inside, a raised rim that runs out at 1.6 radii. Metres. */
+function makeCraters(seed: number, c: Craters, radius: number, refRadius: number): (d: Dir) => number {
+  const layers = c.sizes.map((size, n) => ({ f: (CELL_SHARE * refRadius) / size, share: c.share[n] ?? 0, seed: seed + n * 101 }));
+  return (d) => {
+    let sum = 0;
+    for (const L of layers) {
+      const f = L.f, x = d.x * f, y = d.y * f, z = d.z * f;
+      const ci = Math.floor(x), cj = Math.floor(y), ck = Math.floor(z);
+      for (let i = ci - 1; i <= ci + 1; i++) {
+        for (let j = cj - 1; j <= cj + 1; j++) {
+          for (let k = ck - 1; k <= ck + 1; k++) {
+            if (hash3(L.seed, i, j, k, 0) >= L.share) continue;
+            let cx = i + hash3(L.seed, i, j, k, 1), cy = j + hash3(L.seed, i, j, k, 2), cz = k + hash3(L.seed, i, j, k, 3);
+            const len = Math.sqrt(cx * cx + cy * cy + cz * cz);
+            if (Math.abs(len - f) > SHELL) continue;
+            cx *= f / len;
+            cy *= f / len;
+            cz *= f / len;
+            const rad = CELL_SHARE * (0.35 + 0.65 * hash3(L.seed, i, j, k, 4));
+            const dx = x - cx, dy = y - cy, dz = z - cz;
+            const r = Math.sqrt(dx * dx + dy * dy + dz * dz) / rad;
+            if (r >= RIM_OUT) continue;
+            const depth = c.depth * (rad * radius) / f, rim = depth * 0.3;
+            sum += r < 1 ? Math.max(-0.75, r * r - 1) * depth + rim * r * r * r * r : rim * (1 - smooth(1, RIM_OUT, r));
+          }
+        }
+      }
+    }
+    return sum;
+  };
 }

@@ -13,7 +13,9 @@ const shade = (a: RGB, f: number): RGB => [a[0] * f, a[1] * f, a[2] * f];
 export function groundColor(p: PlanetData): (d: Dir, h: number, slope: number) => RGB {
   const P = p.palette;
   const k = p.radius / p.refRadius;
-  const sea = p.seaLevel ?? -Infinity;
+  // without a sea (Pip) heights count from the base radius, and there is no sea floor and no beach
+  const wet = p.seaLevel !== null;
+  const sea = p.seaLevel ?? 0;
   const nv = simplex3(p.seed + 101), nd = simplex3(p.seed + 102), nfine = simplex3(p.seed + 103);
   const fFine = p.radius / 6;
   const c = {
@@ -22,7 +24,7 @@ export function groundColor(p: PlanetData): (d: Dir, h: number, slope: number) =
   };
   return (d, h, slope) => {
     const hs = h - sea;
-    if (hs < -0.5) return lerp(c.floor, c.beach, smooth(-40, -1, hs));
+    if (wet && hs < -0.5) return lerp(c.floor, c.beach, smooth(-40, -1, hs));
     // big patches of darker meadow and dry grass, so distances can be read on open land
     const v = fbm(nv, d.x, d.y, d.z, 3, 22);
     const dry = fbm(nd, d.x, d.y, d.z, 3, 9);
@@ -31,7 +33,7 @@ export function groundColor(p: PlanetData): (d: Dir, h: number, slope: number) =
     let col = lerp(c.grass, c.meadow, smooth(-0.1, 0.35, v));
     col = lerp(col, c.dry, smooth(0.15, 0.45, dry) * smooth(10 * k, 60 * k, hs) * 0.85);
     col = shade(col, 1 + fine * 0.09);
-    col = lerp(c.beach, col, smooth(1.5, 4, hs));
+    if (wet) col = lerp(c.beach, col, smooth(1.5, 4, hs));
     // bare earth where it gets steeper, rock where it is steep, more rock higher up
     col = lerp(col, c.dirt, smooth(0.1, 0.2, slope) * 0.85);
     const rock = shade(c.rock, 0.9 + fine * 0.15 + v * 0.08);

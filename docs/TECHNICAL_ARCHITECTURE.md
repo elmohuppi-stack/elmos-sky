@@ -54,6 +54,7 @@ Punkte mit **[Spike]** sind Annahmen, die der Tech-Spike (Phase 0–2 der [Roadm
 - Die Projektion Würfel → Kugel im Mesh darf `Math.tan` nutzen: Sie verschiebt nur Eckpunkte, nicht die Höhe an einer Adresse.
 - `GENERATOR_VERSION` steht in jeder Adresse und jedem Spielstand. Änderungen an der Generierung, die Orte verschieben, erhöhen die Version.
 - **Golden Tests:** Für jeden Planeten sind Höhen an festen Punkten als Testdaten hinterlegt. Ändert sich ein Wert unbeabsichtigt, schlägt der Test fehl.
+- **Krater** (seit 0.1.11, Generator v3, nur wo ein Körper `terrain.craters` hat): ein Gitter von Zellen pro Größe auf der Einheitskugel. Ein Hash der Zelle (`hash3` in `gen/noise.ts`) entscheidet, ob sie einen Krater hat, wo er liegt und wie groß er ist. Der Mittelpunkt wird auf die Kugel gezogen; Zellen, deren Punkt weiter als ¼ Zelle von ihr liegt, bleiben leer. Ein Krater reicht höchstens 0,72 Zellen weit. Deshalb genügen die 3 × 3 × 3 Nachbarzellen, und nichts wird an Zellgrenzen abgeschnitten.
 
 ## 3. Kuratierung statt reinem Zufall
 

@@ -164,7 +164,14 @@ Offen damals in Phase 2 (Raummodus, Pulsantrieb und die Messstrecke sind seit 0.
   - Mit Pulsgeschwindigkeit verweigert sie den Start („X bremst“).
 - Zwei volle Messungen unter Last (andere Programme, Last um 8) zeigten auf den alten Mira-Strecken vereinzelte Bilder mit 50–75 ms, jedes Mal an anderer Stelle. Die Abnahme-Strecken blieben beide Male sauber. Bei ruhigem Rechner nachmessen.
 
-Offen in Phase 2: Atmosphäre mit Streuung, Krater für Pip, die Wahl zwischen logarithmischem Tiefenpuffer und Reversed-Z, und das Fernbild nur, wenn eine Messung es verlangt.
+**Stand 0.1.11, Krater auf Pip (Generator v3):**
+- Pip trägt Krater in drei Größen, bis 54 m, 17 m und 5 m Radius. Jeder Krater ist eine Schüssel mit flachem Boden und einem Wall, der bis zum 1,6-fachen Radius ausläuft. Die Tiefe beträgt 0,22 des Radius. Die Hügel sind niedriger (3 statt 5), damit die Krater das Bild bestimmen.
+- Die Krater sind Daten am Körper (`terrain.craters` in `src/data/planets/pip.ts`). In der Höhenfunktion liegt pro Schicht ein Gitter auf der Kugel, mit höchstens einem Krater pro Zelle. Weil ein Krater nie über die Nachbarzellen hinausreicht, genügen 3 × 3 × 3 Zellen, und es gibt keine Nähte. Ein Test prüft das.
+- Mira hat keine Krater, ihre Höhen und Goldwerte bleiben gleich. Pips Höhen ändern sich, darum `GENERATOR_VERSION` 3 und neue Goldwerte für Pip.
+- 82 % von Pip sind unter den Füßen des Schiffs flacher als 20° (vorher 75 %). Eine Höhe auf Pip kostet jetzt etwa 6 statt 2,3 µs.
+- Behoben: Körper ohne Meer bekamen überall die Schneefarbe, weil ihre Höhe über dem Meer als unendlich galt. Jetzt zählt die Höhe vom Grundradius, Meeresboden und Strand gibt es dort nicht. Pip zeigt seitdem Erde und Fels an den Hängen, und die Wände der Krater werden dunkel.
+
+Offen in Phase 2: Atmosphäre mit Streuung, die Wahl zwischen logarithmischem Tiefenpuffer und Reversed-Z, und das Fernbild nur, wenn eine Messung es verlangt.
 
 **Veröffentlichung:** Flug-Demo in der Spielesammlung online stellen (wie Oliversum und Benweltall: nichts von fremden Servern, Rücklink, Impressum, Datenschutz; Ablauf *aus Oliversum*: `scripts/to-games.sh`) und Rückmeldungen sammeln.
 

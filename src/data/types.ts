@@ -22,6 +22,17 @@ export interface TerrainParams {
   ribs: number;
   /** depth of the dry gullies */
   gully: number;
+  /** bowl craters with a raised rim, for airless bodies; none when left out */
+  craters?: Craters;
+}
+
+export interface Craters {
+  /** one layer of craters per entry: the largest radius in it, metres (at refRadius) */
+  sizes: number[];
+  /** for each layer, the share of places that get a crater, 0..1 */
+  share: number[];
+  /** depth over radius */
+  depth: number;
 }
 
 export interface Palette {
