@@ -254,10 +254,17 @@ export class Scatter {
         }
       }
     }
+    // upload only the part in use: the buffers hold room for 23 000 things (1.5 MB), and sending all of it
+    // each time took up to 30 ms in one frame
     this.meshes.forEach((mesh, kind) => {
       mesh.count = counts[kind];
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      for (const attr of [mesh.instanceMatrix, mesh.instanceColor]) {
+        if (!attr) continue;
+        attr.clearUpdateRanges();
+        if (!counts[kind]) continue;
+        attr.addUpdateRange(0, counts[kind] * attr.itemSize);
+        attr.needsUpdate = true;
+      }
     });
   }
 }

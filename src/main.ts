@@ -3,7 +3,7 @@
 // Camera-relative rendering: the camera stays at the origin and the world is moved by minus the eye
 // position every frame, so the GPU only ever sees small numbers (TECHNICAL_ARCHITECTURE, 2.1).
 import {
-  Color, DirectionalLight, Fog, Group, HemisphereLight, Matrix4, PCFShadowMap, PerspectiveCamera, Quaternion, Scene,
+  Color, DirectionalLight, Fog, Group, HemisphereLight, type InstancedMesh, Matrix4, type Mesh, type Object3D, PCFShadowMap, PerspectiveCamera, Quaternion, Scene,
   SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three';
 import { Sound, type Tone } from './audio/sound';
@@ -18,7 +18,7 @@ import { Avatar } from './player/avatar';
 import { VIEW_LABEL, Views } from './player/views';
 import { eyePos, latLon, newWalker, noWalkInput, stepWalker, WALK, type Walker } from './player/walker';
 import { SHIP_VIEW_LABEL, ShipCamera } from './ship/camera';
-import { CENTRE_Y, gearClearance, MODE_LABEL, newShip, noShipInput, shipColliders, shipPoint, stepShip, type Ship } from './ship/flight';
+import { CENTRE_Y, gearClearance, MODE_LABEL, newShip, noShipInput, shipColliders, shipPoint, stepShip, type Ship, type ShipInput } from './ship/flight';
 import { Explosion } from './ship/explosion';
 import { ShipModel } from './ship/model';
 import { Sky } from './render/sky';
@@ -199,7 +199,50 @@ async function buildBody(radius: number) {
   shipCam.reset();
   await body.prebuild(inShip ? shipPoint(ship, 0, CENTRE_Y, 0, new Vector3()) : eyePos(walker, new Vector3()));
   // a newer size may have been chosen meanwhile
+  if (b !== body) return;
+  await warmUp();
   if (b === body) ready = true;
+}
+
+/** builds the shaders of everything in the scene now, hidden or out of view too (the engine flames, the
+ * stars, Pip), so that nothing stalls for 50 to 150 ms when it first shows up. Building them is not enough:
+ * the browser finishes a program only when it is first drawn. So after compileAsync one object of each
+ * material is drawn once, visible and not culled, everything else hidden; the frame is never shown. */
+async function warmUp() {
+  await renderer.compileAsync(scene, camera);
+  const saved: [Object3D, boolean, boolean][] = [];
+  const keep = (o: Object3D) => saved.push([o, o.visible, o.frustumCulled]);
+  const seen = new Set<string>();
+  const show = new Set<Object3D>();
+  scene.traverse((o) => {
+    const mat = (o as Mesh).material;
+    if (!mat) return;
+    keep(o);
+    o.visible = false;
+    // one object per material, and per kind of drawing (instanced or not), as that makes another program
+    const key = (Array.isArray(mat) ? mat : [mat]).map((m) => m.uuid).join() + ((o as InstancedMesh).isInstancedMesh ? 'i' : '');
+    if (seen.has(key)) return;
+    seen.add(key);
+    show.add(o);
+  });
+  for (const o of show) {
+    o.visible = true;
+    o.frustumCulled = false;
+    // its groups have to be visible too
+    for (let a = o.parent; a; a = a.parent) {
+      if (!a.visible) {
+        keep(a);
+        a.visible = true;
+      }
+    }
+  }
+  renderer.render(scene, camera);
+  // back as it was (the first entry of an object holds its own state)
+  for (let i = saved.length - 1; i >= 0; i--) {
+    const [o, visible, culled] = saved[i];
+    o.visible = visible;
+    o.frustumCulled = culled;
+  }
 }
 const shipModel = new ShipModel();
 root.add(shipModel.root);
@@ -294,6 +337,10 @@ debug.slider({ label: 'Boost ×', get: () => EXPEDITION.boost, set: (v) => (EXPE
 debug.slider({ label: 'Kamera m', get: () => shipCam.dist, set: (v) => (shipCam.dist = v), min: 10, max: 80, step: 1 });
 debug.button('Zurück zur Absturzstelle', () => void rescue());
 
+/** for automated checks (scripts/messung.mjs): when set, it fills in the ship's input before every physics
+ * step, after the keyboard, as a pilot would (per step, so no press is lost in a frame without one) */
+let drive: ((s: Ship, inp: ShipInput, dt: number) => void) | null = null;
+
 // for automated checks with a headless browser (scripts/messung.mjs)
 Object.assign(window, {
   frontier: {
@@ -303,6 +350,7 @@ Object.assign(window, {
     get body() { return body; },
     get ready() { return ready; },
     debug,
+    set drive(f: typeof drive) { drive = f; },
   },
 });
 
@@ -448,6 +496,7 @@ function frame(now: number) {
     acc += dt;
     while (acc >= STEP) {
       gameTime += STEP;
+      if (inShip && drive) drive(ship, shipIn, STEP);
       // the ship steps also when empty (one can only leave it landed, where it stays put)
       for (const msg of stepShip(ship, shipIn, sw, EXPEDITION, STEP)) toast(msg);
       if (!inShip) {

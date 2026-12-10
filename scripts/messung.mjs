@@ -1,6 +1,8 @@
 // Leistungsmessung nach der Methode aus Oliversum (TECHNICAL_ARCHITECTURE, Abschnitt 10): baut das Spiel,
 // startet es im Chrome (mit Fenster und echter Grafikkarte, ohne 60-Hz-Bremse) und misst auf Mira den
-// Start, das Stehen an der Absturzstelle, einen Abstieg aus 20 km auf 200 m über Grund und einen Tiefflug.
+// Start, das Stehen an der Absturzstelle, einen Abstieg aus 20 km auf 200 m über Grund und einen Tiefflug
+// (die Figur wird dabei auf einer festen Bahn versetzt), dann vier Strecken mit dem Schiff und dem echten
+// Flugmodell: Start und Steigflug, Sturzflug, Tiefflug mit Kurve, Landeautomatik bis zum Aufsetzen.
 // Das Ergebnis kommt nach messungen/<version>.json und wird mit der letzten früheren Messung verglichen.
 //
 //   npm run messung                              (oder: node scripts/messung.mjs [--query "&terrain=main"])
@@ -106,6 +108,15 @@ try {
     };
     requestAnimationFrame(tick);
   }), [seconds, path]);
+  const longFrames = (frames) => {
+    let t = 0;
+    const out = [];
+    for (const ms of frames) {
+      t += ms;
+      if (ms > 30 && out.length < 5) out.push(`${(t / 1000).toFixed(1)} s: ${Math.round(ms)} ms`);
+    }
+    return out.join(', ') || '–';
+  };
   const stats = (r) => {
     const f = [...r.frames].sort((a, b) => a - b), n = f.length;
     const q = (from, to) => Math.max(0, ...r.queue.filter(([t]) => t >= from && t < to).map(([, x]) => x));
@@ -114,6 +125,8 @@ try {
       p95_ms: +f[Math.floor(n * 0.95)].toFixed(1),
       laengstes_ms: +f[n - 1].toFixed(0),
       haenger_ueber_50ms: f.filter((x) => x > 50).length,
+      // wann in der Strecke Bilder über 30 ms kamen (Sekunde und Dauer), höchstens fünf: zum Wiederfinden
+      lange_bilder: longFrames(r.frames),
       kacheln_wartend_erste_s: q(0, 1),
       kacheln_wartend_danach_max: q(1, 1e9),
       fertig_nach_s: +r.settle.toFixed(1),
@@ -125,6 +138,102 @@ try {
   result.abstieg = stats(await fly(20, '[0, 200 + 19800 * Math.pow(1 - t / 20, 2)]'));
   console.log('Tiefflug 120 m über Grund, 150 m/s, 20 s …');
   result.tiefflug = stats(await fly(20, '[t * 150, 120]'));
+
+  // mit dem Schiff und dem echten Flugmodell: die Seite neu, im Schiff an der Absturzstelle; ein Pilot im
+  // Browser (frontier.drive) gibt jedes Bild die Eingaben, die Folgekamera bleibt dabei
+  await page.goto(url + '&ship');
+  await ready();
+  await page.waitForTimeout(3000);
+  const shipRoute = (name, seconds, until = false) => page.evaluate(([name, seconds, until]) => new Promise((done) => {
+    const o = window.frontier, b = o.body, p = b.planet, s = o.ship, V = s.pos.constructor;
+    const surface = (d) => p.radius + Math.max(b.ground.height(d), p.seaLevel ?? -1e9);
+    const tmp = new V();
+    /** height of the gear over the ground or sea, m, and the climb rate */
+    const alt = () => s.pos.length() - surface(tmp.copy(s.pos).normalize());
+    const climb = () => s.vel.dot(tmp.copy(s.pos).normalize());
+    /** pitch to follow the ground at want m: looks at the ground up to four seconds ahead */
+    const follow = (want) => {
+      let ground = surface(tmp.copy(s.pos).normalize());
+      for (const t of [1, 2, 3, 4]) ground = Math.max(ground, surface(tmp.copy(s.pos).addScaledVector(s.vel, t).normalize()));
+      const ahead = s.pos.length() - ground + climb() * 1.5;
+      return Math.min(0.45, Math.max(-0.5, (want - ahead) / Math.max(60, s.vel.length() * 2)));
+    };
+    const toSpeed = (v) => (s.throttle * 150 < v - 3 ? 1 : s.throttle * 150 > v + 3 ? -1 : 0);
+    let pressed = 0, lastPress = -1, t = 0;
+    const pilots = {
+      // abheben (G), auf 40 m steigen, dann Vollschub mit der Nase 0,3 rad über dem Horizont
+      start: (inp) => {
+        if (s.mode === 'landed') inp.land = true;
+        else if (s.mode === 'hover' && alt() < 40) inp.lift = 1;
+        else {
+          inp.throttle = 1;
+          inp.pitch = 0.3 - s.aimPitch;
+        }
+      },
+      // mit Boost hinunter auf 150 m über Grund, dann dem Gelände nach
+      sturzflug: (inp) => {
+        inp.throttle = 1;
+        inp.boost = true;
+        inp.pitch = (alt() + climb() * 3 > 600 ? -0.5 : follow(150)) - s.aimPitch;
+      },
+      // 150 m/s, 120 m über Grund, ab der Hälfte eine Kurve nach rechts (0,2 rad/s)
+      tiefflug: (inp, dt) => {
+        inp.throttle = toSpeed(150);
+        inp.pitch = follow(120) - s.aimPitch;
+        if (t > seconds / 2) inp.yaw = 0.2 * dt;
+      },
+      // L, dann nichts mehr: die Automatik sucht, fliegt hin und landet
+      landung: (inp) => {
+        if (!s.auto && s.mode !== 'landed' && pressed < 3 && t - lastPress > 0.5) {
+          inp.autoLand = true;
+          pressed++;
+          lastPress = t;
+        }
+      },
+    };
+    const pilot = pilots[name];
+    o.drive = (_ship, inp, dt) => pilot(inp, dt);
+    const frames = [], queue = [];
+    const t0 = performance.now();
+    let last = t0;
+    const finish = (settle) => {
+      o.drive = null;
+      done({ frames: frames.slice(1), queue, settle, dauer: t, zustand: s.mode, hoehe: alt(), tempo: s.vel.length() });
+    };
+    const tick = (now) => {
+      t = (now - t0) / 1000;
+      frames.push(now - last);
+      last = now;
+      queue.push([t, b.terrain.stats().queued]);
+      const over = until ? s.mode === 'landed' || s.mode === 'wrecked' || t >= seconds : t >= seconds;
+      if (!over) {
+        requestAnimationFrame(tick);
+        return;
+      }
+      const tEnd = performance.now();
+      const wait = () => {
+        if (b.terrain.stats().queued === 0 || performance.now() - tEnd > 20000) finish((performance.now() - tEnd) / 1000);
+        else requestAnimationFrame(wait);
+      };
+      requestAnimationFrame(wait);
+    };
+    requestAnimationFrame(tick);
+  }), [name, seconds, until]);
+  const shipStats = (r) => ({
+    ...stats(r),
+    dauer_s: +r.dauer.toFixed(1),
+    zustand: r.zustand,
+    hoehe_ueber_grund_m: Math.round(r.hoehe),
+    tempo_ms: Math.round(r.tempo),
+  });
+  console.log('Schiff: Start und Steigflug, 25 s …');
+  result.schiff_start = shipStats(await shipRoute('start', 25));
+  console.log('Schiff: Sturzflug mit Boost auf 150 m über Grund, 25 s …');
+  result.schiff_sturzflug = shipStats(await shipRoute('sturzflug', 25));
+  console.log('Schiff: Tiefflug 150 m/s, 120 m über Grund, mit Kurve, 20 s …');
+  result.schiff_tiefflug = shipStats(await shipRoute('tiefflug', 20));
+  console.log('Schiff: Landeautomatik bis zum Aufsetzen, höchstens 90 s …');
+  result.schiff_landung = shipStats(await shipRoute('landung', 90, true));
   result.fehler = errors.slice(0, 5);
 } finally {
   await browser.close();
@@ -142,14 +251,19 @@ const earlier = readdirSync('messungen').filter((n) => n.endsWith('.json'))
 writeFileSync(`messungen/${file}.json`, JSON.stringify(result, null, 2) + '\n');
 
 const row = (name, now, was) => {
-  const d = was === undefined ? '' : ` (vorher ${was}${now > was ? ', mehr' : now < was ? ', weniger' : ''})`;
+  const more = typeof now === 'number' && now > was, less = typeof now === 'number' && now < was;
+  const d = was === undefined ? '' : ` (vorher ${was}${more ? ', mehr' : less ? ', weniger' : ''})`;
   console.log(`  ${name.padEnd(28)} ${String(now).padStart(7)}${d}`);
 };
 console.log(`\nMessung ${version}${extra ? ` mit ${extra}` : ''} (${result.commit}) auf ${result.machine}${earlier ? `, verglichen mit ${earlier.version}` : ''}`);
 if (earlier?.hinweis) console.log(`  Hinweis zur früheren Messung: ${earlier.hinweis}`);
 if (earlier && earlier.machine !== result.machine) console.log('  Achtung: die frühere Messung kam von einem anderen Rechner.');
 row('Start bis spielbereit (s)', result.start.median_s, earlier?.start.median_s);
-for (const [part, name] of [['startplatz', 'Startplatz'], ['abstieg', 'Abstieg'], ['tiefflug', 'Tiefflug']]) {
+const PARTS = [['startplatz', 'Startplatz'], ['abstieg', 'Abstieg'], ['tiefflug', 'Tiefflug'],
+  ['schiff_start', 'Schiff: Start und Steigflug'], ['schiff_sturzflug', 'Schiff: Sturzflug'],
+  ['schiff_tiefflug', 'Schiff: Tiefflug mit Kurve'], ['schiff_landung', 'Schiff: Landeautomatik']];
+for (const [part, name] of PARTS) {
+  if (!result[part]) continue;
   console.log(` ${name}`);
   for (const [k, v] of Object.entries(result[part])) row(k, v, earlier?.[part]?.[k]);
 }

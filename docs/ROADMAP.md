@@ -75,7 +75,7 @@ Ziel: Fliegen macht Spaß.
 - [ ] Geomorphing: Kacheln gleiten in die feinere Form statt zu springen (*aus Oliversum*, sichtbar erst bei Fluggeschwindigkeit)
 - [x] Alle Flugwerte im Debug-Panel einstellbar (0.1.0)
 - [x] Notruf (N, zweimal): Schiff und Spieler zurück zum Startplatz, falls man sich festgeflogen hat (*aus Oliversum* und Benweltall) (0.1.3)
-- [ ] Messskript um Strecken mit dem Schiff erweitern (Start, Abstieg, Tiefflug mit dem echten Flugmodell)
+- [x] Messskript um Strecken mit dem Schiff erweitern: Start und Steigflug, Sturzflug, Tiefflug mit Kurve, Landeautomatik bis zum Aufsetzen, mit dem echten Flugmodell (0.1.4)
 
 **Abnahme:** Starten, einmal um den Planeten fliegen, an einer gewählten Stelle landen und aussteigen.
 **Entscheidungspunkt:** Macht das nach zehn Minuten noch Spaß? Wenn nein, bleibt die Arbeit am Flugmodell, bis es so ist.
@@ -87,6 +87,8 @@ Ziel: Fliegen macht Spaß.
 **Stand 0.1.2:** Wer schneller als 20 m/s in den Boden, ins Wasser, in einen Baum oder Felsen fliegt, verliert das Schiff: Feuerbälle, Rauch, Trümmer in den Farben des Rumpfs, ein Knall, die Kamera zeigt die Stelle von der Seite; nach vier Sekunden steht ein neues Schiff an der Absturzstelle. Die Landeautomatik (L) sucht einen trockenen, ebenen Platz ohne Bäume nahe dem Haltepunkt, fliegt hin und landet; geprüft aus vollem Flug und aus 1500 m Höhe. Der künstliche Horizont unten rechts zeigt Fluglage, Kurs, Neigung, Steigrate, Flugbahn und den Landeplatz. Offen: Geomorphing, Notruf, Messstrecken mit dem Schiff, und der Spieltest (Abnahme und Entscheidungspunkt).
 
 **Stand 0.1.3:** N fragt nach einem Notruf, ein zweites N innerhalb von vier Sekunden ruft ihn: Das Bild blendet kurz ab, Schiff und Spieler stehen an der Absturzstelle, im Schiff sitzt man im gelandeten Schiff, zu Fuß steht man daneben. Der Knopf im Debug-Panel tut dasselbe. Dabei behoben: Ein Bild, das kürzer war als ein Physikschritt, verlor Einzeldrücke (G, L) und die Mausbewegung. Das passierte bei Bildschirmen mit 120 Hz regelmäßig und sonst nach einem langen Bild. Geprüft im Chrome aus vollem Flug und zu Fuß; die Messung zeigt keinen Rückschritt gegenüber 0.1.2. Offen: Geomorphing, Messstrecken mit dem Schiff, und der Spieltest.
+
+**Stand 0.1.4:** `npm run messung` fliegt jetzt auch vier Strecken mit dem Schiff und dem echten Flugmodell: Start und Steigflug, Sturzflug mit Boost, Tiefflug mit Kurve und die Landeautomatik bis zum Aufsetzen. Ein Pilot im Browser gibt dafür die Eingaben. Die Strecken haben drei Ruckler gefunden, alle behoben: Pip und die Triebwerksflammen hielten beim ersten Zeichnen das Bild 50–165 ms an, weil der Browser ihre Shader erst dann fertig baut; das Spiel zeichnet jetzt beim Laden jedes Material einmal (der Start dauert dafür 0,1 s länger). Die Streuung lud bei jedem Neuaufbau ihre vollen Puffer hoch (bis 28 ms), jetzt nur den belegten Teil. Danach bleibt auf allen Schiffsstrecken jedes Bild unter 14 ms (M2). Die Messung nennt jetzt auch, wann lange Bilder kommen. Außerdem ist die Spielfigur niedlicher geworden: großer runder Helm, Gesicht als Anzeige mit blinzelnden Augen und rosa Wangen, eine wippende Antenne, ein watschelnder Gang. Offen: Geomorphing und der Spieltest.
 
 ## Phase 1b – Verstehens-Test (ca. 1–2 Wochen)
 
