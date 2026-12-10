@@ -12,6 +12,7 @@ npm test           # Vitest: Golden Tests, Laufen, Terrain
 npm run typecheck  # tsc --noEmit
 npm run build      # Typprüfung und Build nach dist/
 npm run messung    # Leistung im Chrome messen, Ergebnis in messungen/<version>.json, Vergleich mit der vorigen Version
+npm run to-games   # Build in die Spielesammlung kopieren (../games/games/elmos-sky), danach dort committen und deployen
 ```
 
 `?autostart` an der Adresse überspringt den Startbildschirm, `&autowalk` läuft geradeaus, `&view=first|second` wählt die Ansicht, `&ship` startet im Schiff, `&terrain=main` baut das Gelände im Hauptthread statt in Workern (für automatische Prüfungen, Bildschirmfotos und Vergleiche). `window.frontier.ready` meldet, wann der Boden steht.
