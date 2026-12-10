@@ -1,0 +1,140 @@
+{
+  "version": "0.1.10",
+  "commit": "36a3cca+",
+  "date": "2026-12-10T12:51:46.942Z",
+  "machine": "Apple M2 · 8 Kerne · darwin",
+  "query": "",
+  "start": {
+    "median_s": 1.46,
+    "all_s": [
+      1.4,
+      1.46,
+      1.68
+    ]
+  },
+  "startplatz": {
+    "mittel_ms": 3,
+    "p95_ms": 4.7,
+    "laengstes_ms": 14,
+    "haenger_ueber_50ms": 0,
+    "lange_bilder": "–",
+    "kacheln_wartend_erste_s": 0,
+    "kacheln_wartend_danach_max": 0,
+    "fertig_nach_s": 0
+  },
+  "abstieg": {
+    "mittel_ms": 1.8,
+    "p95_ms": 3.2,
+    "laengstes_ms": 39,
+    "haenger_ueber_50ms": 0,
+    "lange_bilder": "0.0 s: 39 ms",
+    "kacheln_wartend_erste_s": 0,
+    "kacheln_wartend_danach_max": 8,
+    "fertig_nach_s": 0
+  },
+  "tiefflug": {
+    "mittel_ms": 2.7,
+    "p95_ms": 5.3,
+    "laengstes_ms": 70,
+    "haenger_ueber_50ms": 1,
+    "lange_bilder": "9.9 s: 70 ms",
+    "kacheln_wartend_erste_s": 40,
+    "kacheln_wartend_danach_max": 12,
+    "fertig_nach_s": 0
+  },
+  "schiff_start": {
+    "mittel_ms": 2.4,
+    "p95_ms": 3.6,
+    "laengstes_ms": 57,
+    "haenger_ueber_50ms": 2,
+    "lange_bilder": "1.4 s: 53 ms, 1.4 s: 35 ms, 1.5 s: 49 ms, 1.5 s: 57 ms",
+    "kacheln_wartend_erste_s": 0,
+    "kacheln_wartend_danach_max": 8,
+    "fertig_nach_s": 0,
+    "dauer_s": 25,
+    "zustand": "flight",
+    "hoehe_ueber_grund_m": 883,
+    "tempo_ms": 150
+  },
+  "schiff_sturzflug": {
+    "mittel_ms": 2.4,
+    "p95_ms": 3.3,
+    "laengstes_ms": 17,
+    "haenger_ueber_50ms": 0,
+    "lange_bilder": "–",
+    "kacheln_wartend_erste_s": 4,
+    "kacheln_wartend_danach_max": 8,
+    "fertig_nach_s": 0,
+    "dauer_s": 25,
+    "zustand": "flight",
+    "hoehe_ueber_grund_m": 237,
+    "tempo_ms": 240
+  },
+  "schiff_tiefflug": {
+    "mittel_ms": 2.9,
+    "p95_ms": 4,
+    "laengstes_ms": 11,
+    "haenger_ueber_50ms": 0,
+    "lange_bilder": "–",
+    "kacheln_wartend_erste_s": 8,
+    "kacheln_wartend_danach_max": 8,
+    "fertig_nach_s": 0,
+    "dauer_s": 20,
+    "zustand": "flight",
+    "hoehe_ueber_grund_m": 137,
+    "tempo_ms": 150
+  },
+  "schiff_landung": {
+    "mittel_ms": 3.1,
+    "p95_ms": 4,
+    "laengstes_ms": 13,
+    "haenger_ueber_50ms": 0,
+    "lange_bilder": "–",
+    "kacheln_wartend_erste_s": 5,
+    "kacheln_wartend_danach_max": 8,
+    "fertig_nach_s": 0,
+    "dauer_s": 22.5,
+    "zustand": "landed",
+    "hoehe_ueber_grund_m": 0,
+    "tempo_ms": 0
+  },
+  "pip_hin": {
+    "mittel_ms": 2.1,
+    "p95_ms": 3.4,
+    "laengstes_ms": 15,
+    "haenger_ueber_50ms": 0,
+    "lange_bilder": "–",
+    "kacheln_wartend_erste_s": 0,
+    "kacheln_wartend_danach_max": 8,
+    "fertig_nach_s": 0,
+    "dauer_s": 65,
+    "zustand": "landed auf Pip",
+    "hoehe_ueber_grund_m": 0,
+    "tempo_ms": 0
+  },
+  "pip_laufen": {
+    "mittel_ms": 2.4,
+    "p95_ms": 3.9,
+    "laengstes_ms": 19,
+    "haenger_ueber_50ms": 0,
+    "lange_bilder": "–",
+    "kacheln_wartend_erste_s": 4,
+    "kacheln_wartend_danach_max": 8,
+    "fertig_nach_s": 0
+  },
+  "pip_zurueck": {
+    "mittel_ms": 2,
+    "p95_ms": 3,
+    "laengstes_ms": 19,
+    "haenger_ueber_50ms": 0,
+    "lange_bilder": "–",
+    "kacheln_wartend_erste_s": 0,
+    "kacheln_wartend_danach_max": 8,
+    "fertig_nach_s": 0,
+    "dauer_s": 68.4,
+    "zustand": "landed auf Mira",
+    "hoehe_ueber_grund_m": 0,
+    "tempo_ms": 0
+  },
+  "fehler": []
+}

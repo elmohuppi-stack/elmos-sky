@@ -3,6 +3,8 @@
 // Start, das Stehen an der Absturzstelle, einen Abstieg aus 20 km auf 200 m über Grund und einen Tiefflug
 // (die Figur wird dabei auf einer festen Bahn versetzt), dann vier Strecken mit dem Schiff und dem echten
 // Flugmodell: Start und Steigflug, Sturzflug, Tiefflug mit Kurve, Landeautomatik bis zum Aufsetzen.
+// Zuletzt die Abnahme von Phase 2 in drei Abschnitten: von Mira ins All und mit dem Pulsantrieb nach Pip,
+// dort landen; zu Fuß auf Pip und einmal um ihn herum; zurück nach Mira und landen.
 // Das Ergebnis kommt nach messungen/<version>.json und wird mit der letzten früheren Messung verglichen.
 //
 //   npm run messung                              (oder: node scripts/messung.mjs [--query "&terrain=main"])
@@ -24,8 +26,10 @@ const arg = (name, def) => {
   return i >= 0 ? process.argv[i + 1] : def;
 };
 const extra = arg('--query', '');
+/** --nur abnahme: only the acceptance route of phase 2 (own file name, compared only with its kind) */
+const only = arg('--nur', '');
 const version = JSON.parse(readFileSync('package.json', 'utf8')).version;
-const slug = extra.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
+const slug = (extra + (only ? ` nur ${only}` : '')).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
 const file = `${version}${slug ? '-' + slug : ''}`;
 const commit = execSync('git rev-parse --short HEAD').toString().trim();
 const dirty = execSync('git status --porcelain').toString().trim() !== '';
@@ -37,16 +41,19 @@ const url = server.resolvedUrls.local[0] + `?autostart${extra}`;
 const browser = await chromium.launch({ channel: 'chrome', headless: false, args: ['--window-size=1470,920', '--disable-gpu-vsync', '--disable-frame-rate-limit'] });
 const result = {
   version, commit: commit + (dirty ? '+' : ''), date: new Date().toISOString(),
-  machine: `${cpus()[0]?.model ?? '?'} · ${cpus().length} Kerne · ${platform()}`, query: extra,
+  machine: `${cpus()[0]?.model ?? '?'} · ${cpus().length} Kerne · ${platform()}`, query: extra + (only ? ` --nur ${only}` : ''),
 };
 try {
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 810 } })).newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  page.on('crash', () => console.log('  Die Seite ist abgestürzt.'));
+  page.on('close', () => console.log('  Die Seite wurde geschlossen.'));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   const ready = () => page.waitForFunction(() => window.frontier?.ready, null, { timeout: 120000 });
 
   // der erste Start füllt den Cache des Browsers; gezählt werden die drei danach
+  if (!only) {
   console.log('Start bis spielbereit, 1 + 3 Mal …');
   await page.goto(url);
   await ready();
@@ -60,6 +67,7 @@ try {
   result.start = { median_s: +(loads[1] / 1000).toFixed(2), all_s: loads.map((x) => +(x / 1000).toFixed(2)) };
   console.log(`  ${result.start.median_s} s`);
   await page.waitForTimeout(3000);
+  }
 
   // ein Weg über Mira: f(t) → [Strecke in m von der Absturzstelle in Blickrichtung, Höhe über Grund];
   // die Seite setzt die Figur jedes Bild dorthin, blickt in Flugrichtung und zählt
@@ -119,7 +127,8 @@ try {
   };
   const stats = (r) => {
     const f = [...r.frames].sort((a, b) => a - b), n = f.length;
-    const q = (from, to) => Math.max(0, ...r.queue.filter(([t]) => t >= from && t < to).map(([, x]) => x));
+    // (reduce, not a spread: a long route has more frames than a call may take arguments)
+    const q = (from, to) => r.queue.reduce((m, [t, x]) => (t >= from && t < to && x > m ? x : m), 0);
     return {
       mittel_ms: +(f.reduce((a, b) => a + b, 0) / n).toFixed(1),
       p95_ms: +f[Math.floor(n * 0.95)].toFixed(1),
@@ -132,12 +141,14 @@ try {
       fertig_nach_s: +r.settle.toFixed(1),
     };
   };
+  if (!only) {
   console.log('Startplatz: 10 s stehen …');
   result.startplatz = stats(await fly(10, '[0, 0]'));
   console.log('Abstieg 20 km → 200 m über Grund in 20 s …');
   result.abstieg = stats(await fly(20, '[0, 200 + 19800 * Math.pow(1 - t / 20, 2)]'));
   console.log('Tiefflug 120 m über Grund, 150 m/s, 20 s …');
   result.tiefflug = stats(await fly(20, '[t * 150, 120]'));
+  }
 
   // mit dem Schiff und dem echten Flugmodell: die Seite neu, im Schiff an der Absturzstelle; ein Pilot im
   // Browser (frontier.drive) gibt jedes Bild die Eingaben, die Folgekamera bleibt dabei
@@ -226,6 +237,7 @@ try {
     hoehe_ueber_grund_m: Math.round(r.hoehe),
     tempo_ms: Math.round(r.tempo),
   });
+  if (!only) {
   console.log('Schiff: Start und Steigflug, 25 s …');
   result.schiff_start = shipStats(await shipRoute('start', 25));
   console.log('Schiff: Sturzflug mit Boost auf 150 m über Grund, 25 s …');
@@ -234,6 +246,146 @@ try {
   result.schiff_tiefflug = shipStats(await shipRoute('tiefflug', 20));
   console.log('Schiff: Landeautomatik bis zum Aufsetzen, höchstens 90 s …');
   result.schiff_landung = shipStats(await shipRoute('landung', 90, true));
+  }
+
+  // ---------- Abnahme Phase 2: Mira → Pip → Mira (ein Pilot im Browser, das echte Flugmodell) ----------
+  await page.goto(url + '&ship');
+  await ready();
+  await page.waitForTimeout(3000);
+  /** zählt Bilder, bis until (Ausdruck mit o und t) gilt oder seconds um sind; pilot: Quelltext einer
+   * Funktion (o, V) => (ship, input, dt) => …, die vor jedem Physikschritt steuert */
+  const record = (seconds, until, pilot = null) => page.evaluate(([seconds, until, pilot]) => new Promise((done) => {
+    const o = window.frontier, V = o.ship.pos.constructor;
+    const stop = new Function('o', 't', 'return ' + until);
+    o.drive = pilot ? new Function('return ' + pilot)()(o, V) : null;
+    const frames = [], queue = [], trace = [];
+    const t0 = performance.now();
+    let last = t0, t = 0, nextTrace = 0, lastSaid = document.getElementById('toast')?.textContent ?? '';
+    const tick = (now) => {
+      t = (now - t0) / 1000;
+      frames.push(now - last);
+      last = now;
+      queue.push([t, o.body.terrain.stats().queued]);
+      const said = document.getElementById('toast')?.textContent ?? '';
+      if (said !== lastSaid) trace.push(`${t.toFixed(1)} s »${(lastSaid = said)}«`);
+      if (t >= nextTrace) {
+        const s = o.ship;
+        trace.push(`${t.toFixed(0)} s ${o.pilotPhase ?? ''} ${o.body.planet.id} ${s.mode} ${Math.round(s.pos.length() - o.body.planet.radius)} m ${Math.round(s.vel.length())} m/s${s.pulse ? ' Puls' : ''} bis Pip ${Math.round(o.centre('pip').distanceTo(s.pos))} m, Mira ${Math.round(o.centre('mira').distanceTo(s.pos))} m, Heap ${Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1e6)} MB`);
+        nextTrace = t + 2;
+      }
+      if (!stop(o, t) && t < seconds) {
+        requestAnimationFrame(tick);
+        return;
+      }
+      o.drive = null;
+      const s = o.ship, b = o.body, up = s.pos.clone().normalize();
+      done({ trace, frames: frames.slice(1), queue, settle: 0, dauer: t, zustand: `${s.mode} auf ${b.planet.name}`,
+        hoehe: s.pos.length() - b.planet.radius - Math.max(b.ground.height(up), b.planet.seaLevel ?? -1e9), tempo: s.vel.length() });
+    };
+    requestAnimationFrame(tick);
+  }), [seconds, until, pilot]);
+  /** hin oder zurück: abheben, steigen bis ins All, die Nase auf das Ziel, Pulsantrieb, dann die Landeautomatik */
+  const travel = (o, V) => {
+    const goal = o.body.planet.id === 'pip' ? 'mira' : 'pip';
+    let phase = 'start', t = 0, lastL = -9, presses = 0;
+    return (s, inp, dt) => {
+      t += dt;
+      o.pilotPhase = phase;
+      const b = o.body, up = s.pos.clone().normalize();
+      const alt = s.pos.length() - b.planet.radius - Math.max(b.ground.height(up), b.planet.seaLevel ?? -1e9);
+      if (phase === 'start') {
+        if (s.mode === 'landed') inp.land = true;
+        else if (s.mode === 'hover' && alt < 40) inp.lift = 1;
+        else if (s.mode === 'space') phase = 'aim';
+        else {
+          inp.throttle = 1;
+          inp.boost = s.mode === 'flight';
+          inp.pitch = 0.9 - s.aimPitch;
+        }
+        return;
+      }
+      if (phase === 'aim' || phase === 'pulse') {
+        // die Nase zum Ziel: Gieren und Nicken in den Achsen des Schiffs
+        const l = o.centre(goal).sub(s.pos).normalize().applyQuaternion(s.q.clone().invert());
+        const yaw = Math.atan2(-l.x, l.z), pitch = Math.atan2(l.y, Math.hypot(l.x, l.z));
+        if (phase === 'aim') {
+          inp.yaw = Math.max(-1, Math.min(1, yaw)) * 3 * dt;
+          inp.pitch = Math.max(-1, Math.min(1, pitch)) * 3 * dt;
+          inp.brake = true;
+          if (Math.acos(Math.min(1, l.z)) < 0.06) phase = 'pulse';
+          return;
+        }
+        inp.boost = true;
+        if (s.pulse) phase = 'pulsing';
+        return;
+      }
+      if (phase === 'pulsing') {
+        inp.boost = true;
+        if (!s.pulse) phase = 'land';
+        return;
+      }
+      if (!s.auto && s.mode !== 'landed' && t - lastL > 2 && presses < 4) {
+        inp.autoLand = true;
+        lastL = t;
+        presses++;
+      }
+    };
+  };
+  console.log('Abnahme: nach Pip (Start, Steigflug, Pulsantrieb, Landeautomatik), höchstens 240 s …');
+  const hin = await record(240, "o.ship.mode === 'wrecked' || (o.ship.mode === 'landed' && o.body.planet.id === 'pip')", travel.toString());
+  console.log('  ' + hin.trace.join('\n  '));
+  result.pip_hin = shipStats(hin);
+  console.log(`  ${result.pip_hin.dauer_s} s, ${result.pip_hin.zustand}, längstes Bild ${result.pip_hin.laengstes_ms} ms`);
+  // aussteigen, 15 s rennen, dann einmal um Pip (die Figur wird auf einem Großkreis versetzt, 30 s)
+  await page.keyboard.press('KeyE');
+  await page.waitForFunction(() => !window.frontier.inShip, null, { timeout: 30000 }).catch(() => undefined);
+  await page.waitForTimeout(2500);
+  console.log('Abnahme: auf Pip rennen (15 s) und einmal herum (30 s) …');
+  const walking = record(15, 'false');
+  await page.keyboard.down('ShiftLeft');
+  await page.keyboard.down('KeyW');
+  const run = await walking;
+  await page.keyboard.up('KeyW');
+  await page.keyboard.up('ShiftLeft');
+  const lap = await page.evaluate(() => new Promise((done) => {
+    const o = window.frontier, w = o.walker, b = o.body, p = b.planet, V = w.pos.constructor;
+    const up0 = w.pos.clone().normalize(), axis = new V().crossVectors(up0, w.fwd).normalize();
+    const frames = [], queue = [];
+    const t0 = performance.now();
+    let last = t0;
+    const tick = (now) => {
+      const t = (now - t0) / 1000;
+      frames.push(now - last);
+      last = now;
+      queue.push([t, b.terrain.stats().queued]);
+      const d = up0.clone().applyAxisAngle(axis, Math.min(1, t / 30) * Math.PI * 2);
+      w.pos.copy(d).multiplyScalar(p.radius + b.ground.height(d) + 2);
+      w.vel.set(0, 0, 0);
+      w.fwd.crossVectors(d, axis).negate().normalize();
+      w.onGround = false;
+      if (t < 30) requestAnimationFrame(tick);
+      else done({ frames: frames.slice(1), queue, settle: 0 });
+    };
+    requestAnimationFrame(tick);
+  }));
+  result.pip_laufen = stats({ frames: [...run.frames, ...lap.frames], queue: [...run.queue, ...lap.queue.map(([t, x]) => [t + 15, x])], settle: 0 });
+  // zurück ans Schiff und einsteigen
+  await page.evaluate(() => {
+    const o = window.frontier, w = o.walker, s = o.ship, b = o.body;
+    const up = s.pos.clone().normalize(), side = new up.constructor(1, 0, 0).applyQuaternion(s.q);
+    const d = s.pos.clone().addScaledVector(side, 6).normalize();
+    w.pos.copy(d).multiplyScalar(b.planet.radius + b.ground.height(d) + 0.05);
+    w.vel.set(0, 0, 0);
+    w.onGround = true;
+  });
+  await page.waitForTimeout(1000);
+  await page.keyboard.press('KeyE');
+  await page.waitForFunction(() => window.frontier.inShip, null, { timeout: 30000 }).catch(() => undefined);
+  await page.waitForTimeout(1500);
+  console.log(`Abnahme: zurück nach Mira (Start, Pulsantrieb, Landeautomatik), höchstens 300 s; im Schiff: ${await page.evaluate(() => window.frontier.inShip)} …`);
+  const back = await record(300, "o.ship.mode === 'wrecked' || (o.ship.mode === 'landed' && o.body.planet.id === 'mira')", travel.toString());
+  console.log('  ' + back.trace.join('\n  '));
+  result.pip_zurueck = shipStats(back);
   result.fehler = errors.slice(0, 5);
 } finally {
   await browser.close();
@@ -246,7 +398,7 @@ mkdirSync('messungen', { recursive: true });
 const num = (v) => v.split('.').reduce((a, x) => a * 1000 + Number(x), 0);
 const earlier = readdirSync('messungen').filter((n) => n.endsWith('.json'))
   .map((n) => JSON.parse(readFileSync(`messungen/${n}`, 'utf8')))
-  .filter((m) => m.query === extra && num(m.version) < num(version) && !m.ausgelassen_beim_vergleich)
+  .filter((m) => m.query === result.query && num(m.version) < num(version) && !m.ausgelassen_beim_vergleich)
   .sort((a, b) => num(a.version) - num(b.version)).pop();
 writeFileSync(`messungen/${file}.json`, JSON.stringify(result, null, 2) + '\n');
 
@@ -258,10 +410,11 @@ const row = (name, now, was) => {
 console.log(`\nMessung ${version}${extra ? ` mit ${extra}` : ''} (${result.commit}) auf ${result.machine}${earlier ? `, verglichen mit ${earlier.version}` : ''}`);
 if (earlier?.hinweis) console.log(`  Hinweis zur früheren Messung: ${earlier.hinweis}`);
 if (earlier && earlier.machine !== result.machine) console.log('  Achtung: die frühere Messung kam von einem anderen Rechner.');
-row('Start bis spielbereit (s)', result.start.median_s, earlier?.start.median_s);
+if (result.start) row('Start bis spielbereit (s)', result.start.median_s, earlier?.start?.median_s);
 const PARTS = [['startplatz', 'Startplatz'], ['abstieg', 'Abstieg'], ['tiefflug', 'Tiefflug'],
   ['schiff_start', 'Schiff: Start und Steigflug'], ['schiff_sturzflug', 'Schiff: Sturzflug'],
-  ['schiff_tiefflug', 'Schiff: Tiefflug mit Kurve'], ['schiff_landung', 'Schiff: Landeautomatik']];
+  ['schiff_tiefflug', 'Schiff: Tiefflug mit Kurve'], ['schiff_landung', 'Schiff: Landeautomatik'],
+  ['pip_hin', 'Abnahme: nach Pip'], ['pip_laufen', 'Abnahme: auf Pip zu Fuß'], ['pip_zurueck', 'Abnahme: zurück nach Mira']];
 for (const [part, name] of PARTS) {
   if (!result[part]) continue;
   console.log(` ${name}`);

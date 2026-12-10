@@ -143,11 +143,7 @@ Ziel: Nahtlos von Mira nach Pip.
 - Bei tiefer Sonne steht der Schatten weiter vom Boden ab (`normalBias` nach Sonnenhöhe), sonst zeigen sich auf Pip feine Streifen.
 - Die Attrappe `world/moon.ts` ist entfallen.
 
-Offen in Phase 2:
-- Raummodus und Pulsantrieb.
-- Atmosphäre mit Streuung.
-- Eine Messstrecke nach Pip für die Abnahme.
-- Krater für Pip.
+Offen damals in Phase 2 (Raummodus, Pulsantrieb und die Messstrecke sind seit 0.1.9 und 0.1.10 erledigt):
 - Beim Wechsel richtet sich das „Oben“ des Schiffs auf den neuen Körper aus, in etwa einer halben Sekunde. Prüfen, ob das stört.
 
 **Stand 0.1.9, Raumflug und Pulsantrieb:**
@@ -157,6 +153,19 @@ Offen in Phase 2:
 - Shift halten im All ist der Pulsantrieb: mit Mira oder Pip vor der Nase bis 30 km/s, er bremst selbst und hält über dem Ziel an (Pip: 500 m über Grund, Mira: über der Luft). Von Mira zu Pip dauert das etwa 5 Sekunden.
 - Laut GDD ist der Pulsantrieb anfangs kaputt und wird repariert (Abschnitt 5). Bis es Reparaturen gibt (Phase 5), ist er immer da und fliegt nur Mira und Pip an. Die fernen Planeten sind noch Scheiben am Himmel.
 - Im Browser geprüft: Raumflug über Mira, Pulsantrieb zu Pip mit Wechsel des Bezugssystems unterwegs, Ankunft, Landeautomatik auf Pip.
+
+**Stand 0.1.10, die Abnahme als Messstrecke:**
+- `npm run messung` fliegt die Abnahme jetzt selbst ab (allein mit `node scripts/messung.mjs --nur abnahme`). Ein Pilot im Browser startet auf Mira, steigt ins All, dreht die Nase zu Pip und landet dort mit Pulsantrieb und Landeautomatik. Die Spielfigur rennt 15 s und wird dann in 30 s einmal um Pip gesetzt. Danach steigt sie ein und fliegt auf demselben Weg zurück nach Mira. Unterwegs schreibt die Messung mit, was das Spiel meldet.
+- Ergebnis auf dem M2: hin 65 s, zurück 68 s, kein Bild über 50 ms (längstes 12–18 ms im Flug), kein Ladebildschirm. Damit ist die Abnahme von Phase 2 erfüllt. Die Runde um Pip ist versetzt, nicht gelaufen; ein echter Spieler braucht dafür etwa 6 Minuten.
+- Gefunden und behoben:
+  - Der Pulsantrieb zu Mira hielt bei 1,15-facher Lufthöhe an. Weil Pip so nah kreist, stand das Schiff dort noch in Pips System, und die Landeautomatik landete wieder auf Pip. Jetzt hält er 250 m über Miras Luft, und ein Puls zu Mira verlässt Pips System sofort.
+  - Die Landeautomatik suchte nur 400 m um das Schiff und fand aus 7 km über dem Meer keinen Platz. Jetzt sucht sie so weit, wie das Schiff hoch ist (bis 6 km).
+  - Hoch oben sinkt sie bis zu viermal so schnell (bis 240 m/s), das Bremsen bleibt rechtzeitig. Aus dem All dauert die Landung etwa eine Minute statt zwei.
+  - Mit Pulsgeschwindigkeit verweigert sie den Start („X bremst“).
+- Zwei volle Messungen unter Last (andere Programme, Last um 8) zeigten auf den alten Mira-Strecken vereinzelte Bilder mit 50–75 ms, jedes Mal an anderer Stelle. Die Abnahme-Strecken blieben beide Male sauber. Bei ruhigem Rechner nachmessen.
+
+Offen in Phase 2: Atmosphäre mit Streuung, Krater für Pip, die Wahl zwischen logarithmischem Tiefenpuffer und Reversed-Z, und das Fernbild nur, wenn eine Messung es verlangt.
+
 **Veröffentlichung:** Flug-Demo in der Spielesammlung online stellen (wie Oliversum und Benweltall: nichts von fremden Servern, Rücklink, Impressum, Datenschutz; Ablauf *aus Oliversum*: `scripts/to-games.sh`) und Rückmeldungen sammeln.
 
 ## Phase 3 – Mira wird schön (ca. 6–10 Wochen)

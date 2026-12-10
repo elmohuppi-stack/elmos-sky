@@ -245,7 +245,8 @@ function spaceInfo(): SpaceInfo {
     // over Mira where its air ends, over airless Pip a little above the ground
     ceiling: body === mira ? air : EXPEDITION.spaceClear,
     targets: [
-      { id: 'mira', name: 'Mira', pos: centreOf(mira, new Vector3()), stop: mira.planet.radius + air * 1.15 },
+      // just over Mira's air: further out the ship would stop still in Pip's frame (Pip orbits close to it)
+      { id: 'mira', name: 'Mira', pos: centreOf(mira, new Vector3()), stop: mira.planet.radius + air + EXPEDITION.spaceClear },
       { id: 'pip', name: 'Pip', pos: centreOf(pip, new Vector3()), stop: pip.planet.radius + EXPEDITION.spaceClear * 2 },
     ],
   };
@@ -551,6 +552,7 @@ const RESCUE_ASK = 'Notruf? N noch einmal: Schiff und du zurück zur Absturzstel
 const fmtSpeed = (v: number) => (v < 1000 ? `${v.toFixed(0)} m/s` : `${(v / 1000).toFixed(v < 10000 ? 2 : 1)} km/s`);
 const TONE: Record<string, Tone> = {
   'Pulsantrieb: Mira oder Pip vor die Nase nehmen': 'warn',
+  'Zu schnell für die Landeautomatik (X bremst)': 'warn',
   Gelandet: 'land', 'Zu steil zum Landen': 'warn', 'Kein Landeplatz: Wasser': 'warn', 'Erst landen (G)': 'warn',
   'Landeautomatik: kein Landeplatz in der Nähe': 'warn', 'Schon gelandet': 'warn', [RESCUE_ASK]: 'warn',
   'Notruf: zurück an der Absturzstelle': 'land',
@@ -796,7 +798,9 @@ function frame(now: number) {
   // near Pip the ship flies in Pip's frame, away from it in Mira's again (universe/frames.ts)
   if (inShip && ready && !boarding && !explosion && ship.mode !== 'wrecked') {
     const at = stateOf(body, fsA).pos.add(ship.pos);
-    const id = pickFrame(body === pip ? 'pip' : 'home', at, [{ id: 'pip', pos: stateOf(pip, fsB).pos, radius: pip.planet.radius }]);
+    // a pulse towards Mira leaves Pip's frame at once: where it arrives belongs to Mira
+    const id = ship.pulse?.target === 'mira' ? 'home'
+      : pickFrame(body === pip ? 'pip' : 'home', at, [{ id: 'pip', pos: stateOf(pip, fsB).pos, radius: pip.planet.radius }]);
     setFrame(id === 'pip' ? pip : mira);
   }
 

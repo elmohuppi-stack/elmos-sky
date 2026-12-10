@@ -303,9 +303,9 @@ export function findLandingSpot(world: WalkWorld, centre: Vector3, spec: ShipSpe
   t1.normalize();
   const t2 = new Vector3().crossVectors(u, t1);
   const c = new Vector3();
-  // ring by ring outwards; in the first ring with a good place, the flattest one
-  for (let r = 15; r <= reach; r += 15) {
-    const n = Math.max(8, Math.round((r / 15) * 3));
+  // ring by ring outwards (further out the rings lie further apart); in the first ring with a good place, the flattest one
+  for (let r = 15; r <= reach; r += Math.max(15, r * 0.06)) {
+    const n = Math.min(64, Math.max(8, Math.round((r / 15) * 3)));
     let best: Vector3 | null = null, bestSpread = Infinity;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + r * 0.37;
@@ -337,11 +337,18 @@ function landNear(s: Ship, world: WalkWorld, spec: ShipSpec, why: string, msgs: 
 
 /** switches the landing automatic on: aims for a place near where the ship would come to a stop */
 function startAuto(s: Ship, world: WalkWorld, spec: ShipSpec, msgs: string[]) {
+  // it flies at most like the ship in the air: faster (out of space, after a pulse) it would race off
+  if (s.vel.length() > spec.maxSpeed * spec.boost) {
+    msgs.push('Zu schnell für die Landeautomatik (X bremst)');
+    return;
+  }
   up.copy(s.pos).normalize();
   const hv = tmp.copy(s.vel).addScaledVector(up, -s.vel.dot(up));
   const stop = target.copy(s.pos).addScaledVector(hv, hv.length() / spec.flightAccel);
-  // near where it would stop, else around the place under it (when it would stop over the sea)
-  const spot = findLandingSpot(world, stop, spec) ?? findLandingSpot(world, s.pos, spec);
+  // near where it would stop, else around the place under it (when it would stop over the sea); from high up
+  // (out of space, after a pulse) it looks as far around as it is high
+  const reach = Math.max(400, Math.min(6000, s.pos.length() - world.radius));
+  const spot = findLandingSpot(world, stop, spec, reach) ?? findLandingSpot(world, s.pos, spec, reach);
   if (!spot) {
     msgs.push('Landeautomatik: kein Landeplatz in der Nähe');
     return;
@@ -387,7 +394,9 @@ function flyAuto(s: Ship, world: WalkWorld, spec: ShipSpec, dt: number, msgs: st
   const low = a.near
     ? (dist > 4 ? Math.min(spec.autoClearance, 12 + dist * 0.2) : 6)
     : (dist > 4 ? Math.max(spec.autoClearance, Math.min(50, dist * 0.25)) : 8);
-  const vz = alt < low ? Math.min(25, (low - alt) * 1.5) : -Math.min(spec.autoSink, Math.sqrt(spec.flightAccel * (alt - low)));
+  // high up (out of space) it sinks faster, up to four times as fast, the more the higher; braking in time limits it
+  const sink = Math.max(spec.autoSink, Math.min(spec.autoSink * 4, (alt - low) / 12));
+  const vz = alt < low ? Math.min(25, (low - alt) * 1.5) : -Math.min(sink, Math.sqrt(spec.flightAccel * (alt - low)));
   target.addScaledVector(up, vz);
   const dv = d.subVectors(target, s.vel), most = spec.flightAccel * dt;
   if (dv.lengthSq() > most * most) dv.setLength(most);
@@ -572,7 +581,8 @@ export function stepShip(s: Ship, inp: ShipInput, world: WalkWorld, spec: ShipSp
 
   const was = s.mode;
   // space above the ceiling (a little lower to leave it again, so it does not flicker at the border)
-  const space = !!info && !s.auto && !s.landing && clear > info.ceiling * (was === 'space' ? 0.95 : 1);
+  // while the pulse drive carries it, it stays in space: its straight way may dip into the upper air
+  const space = !!info && !s.auto && !s.landing && (clear > info.ceiling * (was === 'space' ? 0.95 : 1) || (was === 'space' && !!s.pulse));
   s.mode = space ? 'space' : !s.landing && speedT >= spec.hoverMax ? 'flight' : 'hover';
   if (was === 'space' && s.mode !== 'space') {
     leaveSpace(s);

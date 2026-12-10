@@ -12,6 +12,7 @@ npm test           # Vitest: Golden Tests, Laufen, Terrain
 npm run typecheck  # tsc --noEmit
 npm run build      # Typprüfung und Build nach dist/
 npm run messung    # Leistung im Chrome messen, Ergebnis in messungen/<version>.json, Vergleich mit der vorigen Version
+                   # (mit der Abnahme von Phase 2: Mira → Pip → Mira; nur sie: node scripts/messung.mjs --nur abnahme)
 npm run to-games   # Build in die Spielesammlung kopieren (../games/games/elmos-sky), danach dort committen und deployen
 ```
 

@@ -271,3 +271,48 @@ describe('ship in space', () => {
     expect(Math.abs(s.bank)).toBeLessThan(0.3);
   });
 });
+
+describe('ship in space, limits', () => {
+  const air = MIRA.sky.top;
+  it('the pulse drive keeps the ship in space even where its way dips into the upper air', () => {
+    const s = newShip(world, start, north);
+    s.pos.copy(start).multiplyScalar(MIRA.radius + air + 100);
+    s.mode = 'flight';
+    // a target low and far ahead: the straight way runs below where space begins
+    const goal = start.clone().applyAxisAngle(north.clone().cross(start).normalize(), 0.6).multiplyScalar(MIRA.radius + air * 0.6);
+    const info = (): SpaceInfo => ({ ceiling: air, targets: [{ id: 'x', name: 'X', pos: goal, stop: 400 }] });
+    stepShip(s, noShipInput(), world, EXPEDITION, STEP, info());
+    s.q.setFromUnitVectors(new Vector3(0, 0, 1), goal.clone().sub(s.pos).normalize());
+    const modes = new Set<string>();
+    const msgs: string[] = [];
+    for (let t = 0; t < 20 && !msgs.includes('Angekommen bei X'); t += STEP) {
+      msgs.push(...stepShip(s, { ...noShipInput(), boost: true }, world, EXPEDITION, STEP, info()));
+      if (s.pulse) modes.add(s.mode);
+    }
+    expect(msgs).toContain('Angekommen bei X');
+    expect([...modes]).toEqual(['space']);
+  });
+
+  it('the landing automatic refuses while the ship is faster than it flies in the air', () => {
+    const s = newShip(world, start, north);
+    s.pos.copy(start).multiplyScalar(MIRA.radius + 3000);
+    s.mode = 'flight';
+    s.vel.copy(north).multiplyScalar(1500);
+    const msgs = stepShip(s, { ...noShipInput(), autoLand: true }, world, EXPEDITION, STEP);
+    expect(msgs).toContain('Zu schnell für die Landeautomatik (X bremst)');
+    expect(s.auto).toBeNull();
+  });
+
+  it('from high over the sea (after a pulse) the landing automatic looks far around and lands in time', () => {
+    // north of the crash site lies the sea; the ship stands still just over the air, as the pulse drive leaves it
+    const over = start.clone().applyAxisAngle(start.clone().cross(north).normalize(), 1500 / MIRA.radius);
+    expect(world.height(over)).toBeLessThan(MIRA.seaLevel!);
+    const s = newShip(world, start, north);
+    s.pos.copy(over).multiplyScalar(MIRA.radius + air + 250);
+    s.mode = 'flight';
+    expect(press(s, { autoLand: true }).join()).toMatch(/Landeplatz in \d+ m/);
+    const msgs = run(s, 90);
+    expect(msgs).not.toContain('Absturz');
+    expect(msgs).toContain('Gelandet');
+  });
+});
