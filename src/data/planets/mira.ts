@@ -41,5 +41,9 @@ export const MIRA: PlanetData = {
     // the highest peaks reach about 500 m; the sky turns dark between 1.2 and 7 km
     fadeStart: 1200,
     top: 7000,
+    // a little thicker than Earth's air (1.6 times), squeezed to a scale height of 500 m: from space a thin
+    // glowing edge, from the ground the sky turns black on the way up between 1 and 3 km; low sunlight crosses
+    // it as over a planet twelve times larger, so evenings are golden even on a small planet
+    air: { rayleigh: [0.072, 0.168, 0.384], haze: 0.02, ozone: 0.03, height: 500, sun: 16, exposure: 2, sunset: 12, groundHaze: 0.4, multi: 0.5 },
   },
 };

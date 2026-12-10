@@ -82,6 +82,7 @@ scene.background = new Color(0x000000);
 const fog = new Fog(sky.horizon, sky.fogNear, sky.fogFar);
 scene.fog = fog;
 const hemi = new HemisphereLight(sky.zenith, 0x6b5a45, 1.1);
+const SUN_COLOR = new Color(0xfff1dc), SKY_LIGHT = new Color(sky.zenith), NIGHT_LIGHT = new Color(0x34406a);
 scene.add(hemi);
 const sun = new DirectionalLight(0xfff1dc, 2.6);
 sun.castShadow = true;
@@ -868,8 +869,16 @@ function frame(now: number) {
   const thin = Math.max(atm, 0.001) ** 2;
   fog.near = p.sky.fogNear / thin;
   fog.far = p.sky.fogFar / thin;
-  hemi.intensity = 1.1 * (0.3 + 0.7 * atm);
-  skyView.update(camHome, gameTime, atm);
+  skyView.update(camHome, fwdTmp.set(0, 0, -1).applyQuaternion(q), gameTime, atm);
+  if (skyView.air) {
+    // the air at the camera (render/scatter.ts): haze in the colour of the horizon where one looks, sunlight
+    // reddened by the air and gone on the night side, a sky light that turns dark blue at night
+    const L = skyView.light;
+    fog.color.copy(L.fog);
+    sun.color.copy(SUN_COLOR).multiply(L.sun);
+    hemi.color.copy(SKY_LIGHT).lerp(NIGHT_LIGHT, 1 - L.day);
+    hemi.intensity = 1.1 * (0.3 + 0.7 * atm * L.day);
+  } else hemi.intensity = 1.1 * (0.3 + 0.7 * atm);
   const space = atm < 0.02;
   if (space !== wasSpace) {
     toast(space ? 'Weltraum' : 'Zurück in der Atmosphäre');

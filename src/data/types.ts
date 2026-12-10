@@ -59,6 +59,26 @@ export interface Sky {
    *  it the sky is black with stars, and the haze of the fog is gone */
   fadeStart: number;
   top: number;
+  /** the air for the light scattered in it (render/scatter.ts); none for airless bodies */
+  air?: {
+    /** optical depth straight up from the ground, red, green, blue: how blue the sky is and how red low sun */
+    rayleigh: [number, number, number];
+    /** the same for haze, which glows round the sun */
+    haze: number;
+    /** absorption by ozone, optical depth straight up for green: keeps the sky blue away from a low sun */
+    ozone: number;
+    /** scale height, metres at the reference radius: the air thins by e every this many metres */
+    height: number;
+    /** brightness of the sun in the model, and how bright the result is shown */
+    sun: number;
+    exposure: number;
+    /** low sunlight crosses the air as over a planet this many times larger: red evenings on a small planet */
+    sunset: number;
+    /** how much of the haze shows over the ground from outside (0..1): the toon ground is not as bright as real sunlit ground */
+    groundHaze: number;
+    /** light scattered more than once, as a share of the sun: keeps the sky away from a low sun blue instead of brown */
+    multi: number;
+  };
 }
 
 export interface PlanetData {

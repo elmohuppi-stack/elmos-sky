@@ -127,7 +127,7 @@ Ziel: Nahtlos von Mira nach Pip.
 
 - [x] Sonnensystem als Daten, Kreisbahnen, Bezugssystem-Wechsel (0.1.8, `src/universe/frames.ts`)
 - [ ] Logarithmischer Tiefenpuffer oder Reversed-Z (entscheiden)
-- [ ] Atmosphären-Hülle mit Übergang zu Schwarz und Sternen (*aus Oliversum*: Atmosphärenrand aus `src/world/sky.ts`); erste Fassung seit 0.1.1, hier mit Streuung und für jeden Körper
+- [x] Atmosphären-Hülle mit Übergang zu Schwarz und Sternen (*aus Oliversum*: Atmosphärenrand aus `src/world/sky.ts`); erste Fassung seit 0.1.1, mit Streuung seit 0.1.12 (für Mira; Pip hat keine Luft, die fernen Planeten bleiben Scheiben mit Rand)
 - [x] Raummodus des Schiffs, Pulsantrieb mit automatischem Abbremsen (0.1.9)
 - [x] Pip mit 300 m Radius und niedriger Schwerkraft, **Mindestgriff der Füße** (*aus Oliversum*: Griff 25 m/s² × max(0,35; √(g / 9,81))). *Den Mindestgriff braucht FRONTIER nicht: Die Füße beschleunigen hier unabhängig von der Schwerkraft, Gehen auf Pip (1,6 m/s²) ist nicht zäh.*
 - [x] Kreisbahnen von Pip und den Planeten als Funktion der Zeit (*aus Oliversum*: `src/systems/kepler.ts`, nur die Körper); Kreisbahnen seit 0.1.1, die Bahngeschwindigkeit für den Wechsel seit 0.1.8
@@ -171,7 +171,16 @@ Offen damals in Phase 2 (Raummodus, Pulsantrieb und die Messstrecke sind seit 0.
 - 82 % von Pip sind unter den Füßen des Schiffs flacher als 20° (vorher 75 %). Eine Höhe auf Pip kostet jetzt etwa 6 statt 2,3 µs.
 - Behoben: Körper ohne Meer bekamen überall die Schneefarbe, weil ihre Höhe über dem Meer als unendlich galt. Jetzt zählt die Höhe vom Grundradius, Meeresboden und Strand gibt es dort nicht. Pip zeigt seitdem Erde und Fels an den Hängen, und die Wände der Krater werden dunkel.
 
-Offen in Phase 2: Atmosphäre mit Streuung, die Wahl zwischen logarithmischem Tiefenpuffer und Reversed-Z, und das Fernbild nur, wenn eine Messung es verlangt.
+**Stand 0.1.12, Atmosphäre mit Streuung:**
+- Miras Himmel kommt jetzt aus einem Streumodell (`src/render/scatter.ts`) statt aus zwei festen Farben. Mittags ist er tiefblau. Bei tiefer Sonne glüht er golden zur Sonne hin und violettgrau auf der anderen Seite. Nach Sonnenuntergang leuchtet der Horizont noch, dann kommen die Sterne.
+- Miras Nachtseite ist zum ersten Mal Nacht. Vorher war der Himmel dort so blau wie mittags, und die Hänge zur Sonne hin waren voll beleuchtet.
+- Nebel, Sonnenlicht und Himmelslicht folgen dem Modell: Bei tiefer Sonne wird das Licht warm, nachts gibt es kein Sonnenlicht, und das Himmelslicht wird dunkelblau.
+- Auf dem Weg nach oben wird der Himmel zwischen etwa 1 und 3 km schwarz. Aus dem All trägt Mira einen leuchtenden blauen Rand, und die Tag-Nacht-Grenze ist zu sehen. Der Raummodus beginnt weiter bei 7 km.
+- Gefunden und behoben: ein scharfer Bogen am Himmel. Der weiche Rand des Planetenschattens reichte auch in die Tagseite, darum sprang das Licht dort, wo die Sonne genau seitlich steht. Ein Test prüft jetzt, dass der Himmel von Grad zu Grad keine Sprünge macht.
+- Der Tiefenpuffer ist seit dem Anfang logarithmisch (`logarithmicDepthBuffer`). Damit ist die Frage „logarithmisch oder Reversed-Z“ praktisch beantwortet, solange keine Messung etwas anderes zeigt.
+- Messung: Die Bilder sind im Mittel 0,5 bis 1 ms langsamer als in 0.1.11. Die Lufthülle hat zwei Materialien, eines für innen und eines für außen. Ein einziges Material, dessen Seite wechselt, ließ three.js beim Durchfliegen des Randes das Programm neu bauen (60 bis 70 ms). Offen: Nur im vollen Messlauf baut ein Programm im Steigflug von Mira bei etwa 1 km noch einmal neu (ein Bild mit 58 bis 75 ms). Die Abnahmestrecke allein bleibt unter 25 ms.
+
+Offen in Phase 2: das Fernbild nur, wenn eine Messung es verlangt.
 
 **Veröffentlichung:** Flug-Demo in der Spielesammlung online stellen (wie Oliversum und Benweltall: nichts von fremden Servern, Rücklink, Impressum, Datenschutz; Ablauf *aus Oliversum*: `scripts/to-games.sh`) und Rückmeldungen sammeln.
 
