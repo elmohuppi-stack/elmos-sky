@@ -139,6 +139,35 @@ function boom() {
   shake = 1;
 }
 
+/** the emergency call (N twice, GDD 7): ship and player back to the crash site, nothing is lost.
+ * The picture fades to black, the jump happens, and the game goes on once the ground there stands. */
+const fadeEl = document.getElementById('fade')!;
+let rescuing = false;
+/** until when a second N makes the call (performance.now(), ms) */
+let rescueAsk = 0;
+async function rescue() {
+  if (rescuing) return;
+  rescuing = true;
+  ready = false;
+  fadeEl.classList.add('on');
+  await new Promise((r) => setTimeout(r, 350));
+  // a crash in progress ends here too: the new ship is the one at the crash site
+  explosion?.dispose();
+  explosion = null;
+  shake = 0;
+  shipAtStart();
+  spawnAtStart();
+  shipCam.reset();
+  // in the ship one stays in it (landed, ready to take off), on foot one stands beside it
+  const b = body;
+  await b.prebuild(inShip ? shipPoint(ship, 0, CENTRE_Y, 0, new Vector3()) : eyePos(walker, new Vector3()));
+  // a new planet size chosen meanwhile sets ready itself
+  if (b === body) ready = true;
+  fadeEl.classList.remove('on');
+  rescuing = false;
+  toast('Notruf: zurück an der Absturzstelle');
+}
+
 /** the world as the ship sees it: trees and rocks, not its own hull */
 function shipWorld() {
   return { ...body.walk, colliders: [...body.fixedColliders, moon.collider] };
@@ -261,12 +290,7 @@ debug.slider({ label: 'Griff 1/s', get: () => EXPEDITION.grip, set: (v) => (EXPE
 debug.slider({ label: 'Steigen m/s', get: () => EXPEDITION.liftSpeed, set: (v) => (EXPEDITION.liftSpeed = v), min: 2, max: 40, step: 1 });
 debug.slider({ label: 'Boost ×', get: () => EXPEDITION.boost, set: (v) => (EXPEDITION.boost = v), min: 1, max: 3, step: 0.1 });
 debug.slider({ label: 'Kamera m', get: () => shipCam.dist, set: (v) => (shipCam.dist = v), min: 10, max: 80, step: 1 });
-debug.button('Zurück zur Absturzstelle', () => {
-  spawnAtStart();
-  shipAtStart();
-  inShip = false;
-  void body.prebuild(eyePos(walker, new Vector3()));
-});
+debug.button('Zurück zur Absturzstelle', () => void rescue());
 
 // for automated checks with a headless browser (scripts/messung.mjs)
 Object.assign(window, {
@@ -284,10 +308,12 @@ Object.assign(window, {
 const toastEl = document.getElementById('toast')!;
 const prompt = document.getElementById('prompt')!;
 let toastUntil = 0;
+const RESCUE_ASK = 'Notruf? N noch einmal: Schiff und du zurück zur Absturzstelle';
 /** the tone that goes with a message */
 const TONE: Record<string, Tone> = {
   Gelandet: 'land', 'Zu steil zum Landen': 'warn', 'Kein Landeplatz: Wasser': 'warn', 'Erst landen (G)': 'warn',
-  'Landeautomatik: kein Landeplatz in der Nähe': 'warn', 'Schon gelandet': 'warn',
+  'Landeautomatik: kein Landeplatz in der Nähe': 'warn', 'Schon gelandet': 'warn', [RESCUE_ASK]: 'warn',
+  'Notruf: zurück an der Absturzstelle': 'land',
 };
 function toast(msg: string) {
   if (msg === 'Bodenberührung') sound.thump(0.7);
@@ -333,6 +359,9 @@ let stride = 0;
 /** how much air is around the camera: 1 on the ground, 0 in space */
 let atm = 1;
 let wasSpace = false;
+/** single presses and mouse movement wait here for the next physics step: a frame shorter than one step
+ * (120 Hz screens, a short frame after a long one) runs no step, and they would be lost at its end */
+const pend = { land: false, autoLand: false, yaw: 0, pitch: 0 };
 
 function frame(now: number) {
   const ms = now - last;
@@ -346,6 +375,16 @@ function frame(now: number) {
     settings.horizon = !settings.horizon;
     saveSettings(settings);
     toast(settings.horizon ? 'Künstlicher Horizont an' : 'Künstlicher Horizont aus');
+  }
+  // N twice: the emergency call; the first press only asks
+  if (running && ready && input.hit('KeyN')) {
+    if (now < rescueAsk) {
+      rescueAsk = 0;
+      void rescue();
+    } else {
+      rescueAsk = now + 4000;
+      toast(RESCUE_ASK);
+    }
   }
   const m = input.mouse();
   const near = !inShip && shipPoint(ship, 0, CENTRE_Y, 0, tmp).distanceTo(walker.pos) < BOARD_REACH;
@@ -369,7 +408,18 @@ function frame(now: number) {
       toast('Erst landen (G)');
     }
   }
+  if (!running || !ready) {
+    // paused or waiting for the ground: nothing carries over
+    pend.land = pend.autoLand = false;
+    pend.yaw = pend.pitch = 0;
+  }
   if (running && ready) {
+    pend.yaw += m.dx * look.sensitivity;
+    pend.pitch -= m.dy * look.sensitivity;
+    if (inShip) {
+      pend.land ||= input.hit('KeyG');
+      pend.autoLand ||= input.hit('KeyL');
+    }
     const shipIn = noShipInput();
     const wi = noWalkInput();
     if (inShip) {
@@ -380,17 +430,17 @@ function frame(now: number) {
       shipIn.roll = ship.mode === 'flight' ? (input.held('KeyE') ? 1 : 0) - (input.held('KeyQ') ? 1 : 0) : 0;
       shipIn.boost = input.held('ShiftLeft') || input.held('ShiftRight');
       shipIn.brake = input.held('KeyX');
-      shipIn.land = input.hit('KeyG');
-      shipIn.autoLand = input.hit('KeyL');
-      shipIn.yaw = m.dx * look.sensitivity;
-      shipIn.pitch = -m.dy * look.sensitivity;
+      shipIn.land = pend.land;
+      shipIn.autoLand = pend.autoLand;
+      shipIn.yaw = pend.yaw;
+      shipIn.pitch = pend.pitch;
     } else {
       wi.z = input.axis(BACK, FWD) || (AUTOWALK ? 1 : 0);
       wi.x = input.axis(LEFT, RIGHT);
       wi.run = input.held('ShiftLeft') || input.held('ShiftRight');
       wi.jump = input.held('Space');
-      wi.yaw = m.dx * look.sensitivity;
-      wi.pitch = -m.dy * look.sensitivity;
+      wi.yaw = pend.yaw;
+      wi.pitch = pend.pitch;
     }
     const sw = shipWorld();
     acc += dt;
@@ -414,6 +464,8 @@ function frame(now: number) {
       shipIn.yaw = shipIn.pitch = 0;
       shipIn.land = shipIn.autoLand = false;
       wi.yaw = wi.pitch = 0;
+      pend.land = pend.autoLand = false;
+      pend.yaw = pend.pitch = 0;
       acc -= STEP;
     }
   }

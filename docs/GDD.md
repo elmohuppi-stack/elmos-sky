@@ -1,6 +1,6 @@
 # Game Design Document
 
-Stand: 2026-12-08 · gehört zu [VISION.md](VISION.md)
+Stand: 2026-12-10 · gehört zu [VISION.md](VISION.md)
 
 Alle Namen sind Arbeitsnamen. Zahlen sind Startwerte für den Prototyp und werden beim Spielen justiert.
 
@@ -119,7 +119,7 @@ Ein kompaktes VTOL-Expeditionsschiff. Es ist Fahrzeug, Lager, Rücksetzpunkt und
 - Leichte Berührungen mit Boden, Wasser, Bäumen oder Felsen lassen das Schiff abprallen. **Wer schneller als 20 m/s in eine Fläche hineinfliegt (gemessen quer zum Hang), zerstört das Schiff:** Explosion, ein paar Sekunden später steht ein neues Schiff an der Absturzstelle, der Spieler sitzt darin. Es geht nichts verloren (Designregel 5); sobald es Fracht gibt, bleibt sie erhalten.
 - **Landeautomatik (L):** sucht nahe dem Punkt, an dem das Schiff zum Stehen käme, einen trockenen, ebenen Platz ohne Bäume, fliegt dorthin, sinkt über einen Trichter ab und landet. Jede eigene Steuerung (Schub, Steigen, Seitwärts, Bremsen, G, L) übernimmt wieder.
 - **Künstlicher Horizont (H):** eine Kugel mit Himmel und Boden um das Schiff, Querneigungsskala, Himmelsrichtungen, Flugbahnmarke und Landeplatz der Automatik; darunter Kurs, Neigung und Steig- oder Sinkrate (nach Oliversums Navball).
-- **Notruf:** Hat man sich festgeflogen oder steht das Schiff unerreichbar, bringt ein Notruf Schiff und Spieler zurück zum Startplatz bzw. zum Habitat. Nichts geht verloren (Designregel 5).
+- **Notruf (N, zweimal):** Hat man sich festgeflogen oder steht das Schiff unerreichbar, bringt ein Notruf Schiff und Spieler zurück zum Startplatz bzw. zum Habitat. Nichts geht verloren (Designregel 5). Der erste Druck fragt nur nach, erst ein zweiter innerhalb von vier Sekunden ruft. Wer im Schiff saß, sitzt danach im gelandeten Schiff, sonst steht man daneben (gebaut in 0.1.3).
 
 ### Signal-Empfänger
 - Im Cockpit lässt sich eine Frequenz einstellen. Ein Fragment in Reichweite wird lauter und klarer, je genauer Richtung und Frequenz stimmen.
@@ -194,6 +194,7 @@ Weitere Orte (je 2–3 pro Planet, ohne Rätselpflicht): Wracks, Kartografen-Ste
 | B | Modul platzieren |
 | TAB | Codex und Inventar |
 | M | Karte |
+| N, zweimal | Notruf: Schiff und Spieler zurück zum Startplatz |
 | ESC | Pause |
 
 ### Im Schiff
@@ -210,6 +211,7 @@ Weitere Orte (je 2–3 pro Planet, ohne Rätselpflicht): Wracks, Kartografen-Ste
 | G | Landen / Starten |
 | L | Landeautomatik an / aus |
 | H | Künstlicher Horizont an / aus |
+| N, zweimal | Notruf: Schiff und Spieler zurück zum Startplatz |
 | E | Aussteigen (nur gelandet) |
 | V | Cockpit / Third Person |
 | Mausrad | Abstand der Kamera |

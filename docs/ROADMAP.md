@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: 2026-12-08 · gehört zu [VISION.md](VISION.md), [GDD.md](GDD.md), [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md)
+Stand: 2026-12-10 · gehört zu [VISION.md](VISION.md), [GDD.md](GDD.md), [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md)
 
 ## Grundlage der Planung
 
@@ -74,7 +74,7 @@ Ziel: Fliegen macht Spaß.
 - [x] Ton und Musik aus Web Audio, im Startbildschirm einzeln an- und ausschaltbar (vorgezogen aus Phase 3) (0.1.1)
 - [ ] Geomorphing: Kacheln gleiten in die feinere Form statt zu springen (*aus Oliversum*, sichtbar erst bei Fluggeschwindigkeit)
 - [x] Alle Flugwerte im Debug-Panel einstellbar (0.1.0)
-- [ ] Notruf: Schiff und Spieler zurück zum Startplatz, falls man sich festgeflogen hat (*aus Oliversum* und Benweltall)
+- [x] Notruf (N, zweimal): Schiff und Spieler zurück zum Startplatz, falls man sich festgeflogen hat (*aus Oliversum* und Benweltall) (0.1.3)
 - [ ] Messskript um Strecken mit dem Schiff erweitern (Start, Abstieg, Tiefflug mit dem echten Flugmodell)
 
 **Abnahme:** Starten, einmal um den Planeten fliegen, an einer gewählten Stelle landen und aussteigen.
@@ -85,6 +85,8 @@ Ziel: Fliegen macht Spaß.
 **Stand 0.1.1:** Pfeiltasten wirken wie W A S D. Ton und Musik entstehen im Browser (Web Audio, keine Dateien): Wind, Schritte, Triebwerk nach Schub, Aufsetzen, Hinweistöne, dazu eine ruhige Musik aus Flächenakkorden mit einem wiederkehrenden Signalmotiv; beides ist im Startbildschirm schaltbar und wird gespeichert. Der Himmel verblasst zwischen 1,2 und 7 km Höhe zu Schwarz, Sterne kommen heraus, Sonne, Esse, Dorn, Glas und Pip stehen auf ihren Kreisbahnen am Himmel (`src/data/system.ts`, `src/universe/orbits.ts`); von oben trägt Mira einen dünnen Atmosphärenrand mit orangem Saum an der Tag-Nacht-Grenze. Pip ist ein Platzhalter zum Ansehen, Landen kommt in Phase 2. 
 
 **Stand 0.1.2:** Wer schneller als 20 m/s in den Boden, ins Wasser, in einen Baum oder Felsen fliegt, verliert das Schiff: Feuerbälle, Rauch, Trümmer in den Farben des Rumpfs, ein Knall, die Kamera zeigt die Stelle von der Seite; nach vier Sekunden steht ein neues Schiff an der Absturzstelle. Die Landeautomatik (L) sucht einen trockenen, ebenen Platz ohne Bäume nahe dem Haltepunkt, fliegt hin und landet; geprüft aus vollem Flug und aus 1500 m Höhe. Der künstliche Horizont unten rechts zeigt Fluglage, Kurs, Neigung, Steigrate, Flugbahn und den Landeplatz. Offen: Geomorphing, Notruf, Messstrecken mit dem Schiff, und der Spieltest (Abnahme und Entscheidungspunkt).
+
+**Stand 0.1.3:** N fragt nach einem Notruf, ein zweites N innerhalb von vier Sekunden ruft ihn: Das Bild blendet kurz ab, Schiff und Spieler stehen an der Absturzstelle, im Schiff sitzt man im gelandeten Schiff, zu Fuß steht man daneben. Der Knopf im Debug-Panel tut dasselbe. Dabei behoben: Ein Bild, das kürzer war als ein Physikschritt, verlor Einzeldrücke (G, L) und die Mausbewegung. Das passierte bei Bildschirmen mit 120 Hz regelmäßig und sonst nach einem langen Bild. Geprüft im Chrome aus vollem Flug und zu Fuß; die Messung zeigt keinen Rückschritt gegenüber 0.1.2. Offen: Geomorphing, Messstrecken mit dem Schiff, und der Spieltest.
 
 ## Phase 1b – Verstehens-Test (ca. 1–2 Wochen)
 

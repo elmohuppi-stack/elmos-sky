@@ -1,6 +1,6 @@
 # Technische Architektur
 
-Stand: 2026-12-08 · gehört zu [VISION.md](VISION.md) und [GDD.md](GDD.md)
+Stand: 2026-12-10 · gehört zu [VISION.md](VISION.md) und [GDD.md](GDD.md)
 
 Punkte mit **[Spike]** sind Annahmen, die der Tech-Spike (Phase 0–2 der [Roadmap](ROADMAP.md)) bestätigen oder widerlegen muss.
 
@@ -74,6 +74,8 @@ Das Heimatsystem ist „Seed + Handarbeit“:
 - **Atmosphäre:** eine Hüllkugel mit vereinfachter Streuung plus Distanznebel in Horizontfarbe. Farbe und Dichte pro Planet.
 - **Himmel** (`src/render/sky.ts`, seit 0.1.1): Kuppel um die Kamera (Horizont zu Zenit, Sonnenschein), Sterne als Punkte mit fester Saat, die Sonne als additive Leuchtscheibe, die anderen Planeten als beleuchtete Scheiben auf einer Kugel von 60 km Radius. Die Lage kommt aus `src/universe/orbits.ts` (Kreisbahnen als Funktion der Spielzeit, Mira steht im Ursprung). Ein Wert `atm` (1 am Boden, 0 über `sky.top`) blendet Kuppel, Nebel und Umgebungslicht aus und Sterne und den Atmosphärenrand ein. Sterne und Sonne sind additiv und werden mit den undurchsichtigen Dingen gezeichnet, damit das Gelände sie verdeckt. Pip ist ein echter Körper aus verschobenem Ikosaeder (`src/world/moon.ts`), noch ohne Gelände zum Landen.
 - **Künstlicher Horizont** (`src/ui/horizon.ts`, seit 0.1.2): eine Kugel pro Bildpunkt in einer 2D-Canvas (112 × 112, etwa 0,3 ms), ohne zweiten WebGL-Kontext; Marken und Skalen darüber mit Canvas-Pfaden. Prinzip aus Oliversums `src/ui/navball.ts`.
+- **Notruf** (`rescue` in `src/main.ts`, seit 0.1.3): blendet 0,35 s ab, stellt Schiff und Spieler an die Absturzstelle, wartet mit `ready = false`, bis der Boden dort steht, und blendet wieder auf. Ein laufender Absturz endet damit.
+- **Eingabe und feste Schritte** (seit 0.1.3): Die Physik rechnet in festen Schritten von 1/120 s. Ein Bild, das kürzer ist als ein Schritt (Bildschirme mit 120 Hz, ein kurzes Bild nach einem langen), rechnet keinen Schritt. Einzeldrücke (G, L) und die Mausbewegung warten deshalb in `pend`, bis ein Schritt sie verbraucht; vorher gingen sie in solchen Bildern verloren.
 - **Ton** (`src/audio/`, seit 0.1.1): alles mit Web Audio erzeugt, ohne Dateien. `sound.ts` (Wind nach Luft und Tempo, Triebwerk nach Schub, Schritte, Aufsetzen, Hinweistöne) und `music.ts` (Flächenakkorde, Glocken, Signalmotiv, Hall). Der AudioContext entsteht beim ersten Klick; Ton und Musik sind einzeln schaltbar (`src/settings.ts`, im `localStorage`).
 - **Vegetation und Steine:** Gestreut in Zellen der Würfelkugel (64 × 64 pro Seite, auf Mira etwa 150 m), jede Zelle aus eigenem Seed, damit ein Ort immer gleich aussieht. Zellen im Umkreis von etwa 650 m werden gehalten, neue entstehen mit Zeitbudget pro Frame. Pro Art ein `InstancedMesh` mit Matrizen relativ zu einem Anker nahe dem Spieler (float32 bleibt genau); Reichweite je Art: Bäume 650 m, Felsen 450 m, Büsche 350 m, Gras 110 m. Stämme und große Felsen im Umkreis von 120 m sind Kugel-Hindernisse für die Bewegung (`src/world/scatter.ts`).
 - **Schatten:** eine Schattenkaskade nur im Nahbereich (ca. 150 m).
@@ -179,7 +181,7 @@ Stand der Übersicht: Oliversum 0.6.40 vom 8. Dezember 2026. Die Spalte „Phase
 | Geomorphing: Kacheln gleiten in die Form der feineren Stufe statt zu springen | `src/world/terrain.ts` (seit 0.6.10) | 1 | Shader-Einschub in GLSL; erledigt das Risiko „Detailsprünge“ aus Abschnitt 12 |
 | Folgekamera mit Nachziehen, festgebunden und frei | `src/view/camera.ts` | 1 | nur Folgekamera und Cockpit, ohne Navball-Bezug |
 | Himmel mit Sonne und Sternen, Atmosphärenrand aus dem All | `src/world/sky.ts` | 1 (Himmel), 2 (Rand) | Farben aus der Palette des Planeten, Toon-Look |
-| Notruf: Schiff und Spieler zurück zum Startplatz | `src/main.ts` | 1 | ohne Mannschaft und Weltraumcenter, nur zurück zu Startplatz oder Habitat |
+| Notruf: Schiff und Spieler zurück zum Startplatz | `src/main.ts` | 1 | übernommen in 0.1.3: N zweimal statt Knopf, ohne Mannschaft, Menü und Weltraumcenter, nur zurück zum Startplatz (später auch zum Habitat) |
 | Griff der Füße bei wenig Schwerkraft: 25 m/s² × max(0,35; √(g / 9,81)) | `src/astro/astronaut.ts` (seit 0.6.14) | 2 | für Pip; Stolpern ab 7 m/s nur, wenn es sich gut anfühlt |
 | Kreisbahnen der Körper als Funktion der Zeit | `src/systems/kepler.ts` | 2 | nur die Bahnen der Körper, **keine** Bahnmechanik für das Schiff |
 | Veröffentlichen in der Spielesammlung | `scripts/to-games.sh` | 2 | Rücklink, Impressum, Datenschutz, relative Pfade (`base: './'` ist schon gesetzt) |

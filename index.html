@@ -45,6 +45,8 @@
       #horizon .readout { color: var(--dim); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
       #toast { position: fixed; left: 50%; top: 18%; transform: translateX(-50%); padding: 0.45rem 1rem; background: var(--panel); border-radius: 10px; font-size: 0.95rem; pointer-events: none; transition: opacity 0.4s; }
       #toast.off { opacity: 0; }
+      #fade { position: fixed; inset: 0; background: #000; opacity: 0; transition: opacity 0.35s; pointer-events: none; }
+      #fade.on { opacity: 1; }
       #prompt { position: fixed; left: 50%; bottom: 22%; transform: translateX(-50%); padding: 0.35rem 0.8rem; background: var(--panel); border-radius: 8px; font-size: 0.9rem; pointer-events: none; }
       #version { position: fixed; right: 0.6rem; bottom: 0.4rem; color: rgba(255, 255, 255, 0.55); font: 11px ui-monospace, monospace; pointer-events: none; }
 
@@ -86,6 +88,7 @@
         </table>
         <p class="sub" style="margin-top: 0.4rem">Zu hart aufschlagen zerstört das Schiff; ein neues wartet an der Absturzstelle.</p>
         <table class="keys" style="margin-top: 0.6rem">
+          <tr><td>N, zweimal</td><td>Notruf: Schiff und du zurück zur Absturzstelle</td></tr>
           <tr><td>F2</td><td>Debug-Panel</td></tr>
           <tr><td>Esc</td><td>Pause, Maus frei für das Debug-Panel</td></tr>
         </table>
@@ -99,6 +102,7 @@
     </div>
     <div id="crosshair"></div>
     <div id="hud"></div>
+    <div id="fade"></div>
     <div id="toast" class="off"></div>
     <div id="prompt" class="hidden"></div>
     <div id="version"></div>
