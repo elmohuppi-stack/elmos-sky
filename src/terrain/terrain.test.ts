@@ -4,7 +4,7 @@ import { MIRA } from '../data/planets/mira';
 import { MIRA_SITES } from '../data/sites/mira';
 import { makeGround } from '../gen/height';
 import { groundColor } from '../render/palette';
-import { chunkData, type ChunkSpec, type TerrainSource } from './chunkData';
+import { chunkData, dirAt, N, type ChunkSpec, type TerrainSource } from './chunkData';
 import type { ChunkSource } from './pool';
 import { Terrain } from './terrain';
 
@@ -101,6 +101,53 @@ describe('terrain', () => {
     t.dispose();
     expect(w.stats().disposed).toBe(true);
     expect(t.group.children.length).toBe(0);
+  });
+
+  it('geomorphing: a new chunk slid all the way lies on its parent, its own shape near the player', async () => {
+    // a parent at level 6 somewhere on a face, and its first child
+    const level = 6, size = 2 / 2 ** level;
+    const face = 4, u = -1 + size * 20, v = -1 + size * 20;
+    const spec = (lv: number, cu: number, cv: number, sz: number, parent: ChunkSpec | null): ChunkSpec => {
+      const d = dirAt(face, cu + sz / 2, cv + sz / 2, new Vector3());
+      const c = d.multiplyScalar(MIRA.radius + ground.height(d));
+      const edge = (MIRA.radius * Math.PI) / 2 / 2 ** lv;
+      return { face, u: cu, v: cv, size: sz, center: [c.x, c.y, c.z], edge, parentCenter: parent ? parent.center : null, morphAt: parent ? parent.edge * 2 : 0 };
+    };
+    const ps = spec(level, u, v, size, null), cs = spec(level + 1, u, v, size / 2, ps);
+    const parent = chunkData(src, ps), child = chunkData(src, cs);
+    // a root does not slide
+    expect(parent.err).toBe(0);
+    expect(child.err).toBeGreaterThan(0);
+    const G = N + 1;
+    const world = (a: { pos: Float32Array }, c: number[], i: number, j: number, morph?: Float32Array) => {
+      const o = (j * G + i) * 3;
+      return new Vector3(a.pos[o] + c[0] + (morph?.[o] ?? 0), a.pos[o + 1] + c[1] + (morph?.[o + 1] ?? 0), a.pos[o + 2] + c[2] + (morph?.[o + 2] ?? 0));
+    };
+    // the child covers the parent's cells 0..N/2: its vertex (i, j) slid all the way is the parent's vertex
+    // (i/2, j/2), or halfway along the parent's edge or cell diagonal (the one the triangles use)
+    for (let j = 0; j <= N; j++) {
+      for (let i = 0; i <= N; i++) {
+        const got = world(child, cs.center, i, j, child.morph);
+        const P = (a: number, b: number) => world(parent, ps.center, a, b);
+        const want = i % 2 && j % 2 ? P((i + 1) / 2, (j - 1) / 2).add(P((i - 1) / 2, (j + 1) / 2)).multiplyScalar(0.5)
+          : i % 2 ? P((i - 1) / 2, j / 2).add(P((i + 1) / 2, j / 2)).multiplyScalar(0.5)
+          : j % 2 ? P(i / 2, (j - 1) / 2).add(P(i / 2, (j + 1) / 2)).multiplyScalar(0.5)
+          : P(i / 2, j / 2);
+        expect(got.distanceTo(want)).toBeLessThan(0.01);
+      }
+    }
+    // every vertex knows the morph range
+    expect(child.mpar[3]).toBeCloseTo(cs.morphAt, 3);
+    // around the player the finest chunks are within 0.6 × their morph range: they show their own shape
+    const t = new Terrain(src, new MeshBasicMaterial());
+    const eye = eyeAtStart();
+    await t.prebuild(eye);
+    for (const m of t.group.children as Mesh[]) {
+      if (!m.visible || m.position.distanceTo(eye) > 20) continue;
+      const mp = m.geometry.getAttribute('mpar').array as Float32Array;
+      const pc = new Vector3(mp[0], mp[1], mp[2]).add(m.position);
+      expect(pc.distanceTo(eye)).toBeLessThan(0.6 * mp[3]);
+    }
   });
 
   it('hands the worker plain data that survives postMessage and gives the same ground', () => {

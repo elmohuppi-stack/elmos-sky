@@ -187,7 +187,7 @@ Stand der Übersicht: Oliversum 0.6.40 vom 8. Dezember 2026. Die Spalte „Phase
 | Version mit Commit und Baudatum | `vite.config.ts` | 0 | übernommen |
 | Gelände in Web Workern, nächste Kachel zuerst | `src/world/chunkData.ts`, `terrain.worker.ts`, `terrainPool.ts` | 0 | übernommen in 0.0.2: ein Körper je Quelle, Worker baut Höhe und Farbe aus den Daten |
 | Messskript mit Vergleich zur vorigen Version | `scripts/messung.mjs` | 0 | übernommen in 0.0.2: eigene Messstrecken (Startplatz, Abstieg, Tiefflug) |
-| Geomorphing: Kacheln gleiten in die Form der feineren Stufe statt zu springen | `src/world/terrain.ts` (seit 0.6.10) | 1 | Shader-Einschub in GLSL; erledigt das Risiko „Detailsprünge“ aus Abschnitt 12 |
+| Geomorphing: Kacheln gleiten in die Form der feineren Stufe statt zu springen | `src/world/terrain.ts` (seit 0.6.10) | 1 | übernommen: `chunkData.ts` (Form, Normale und Farbe der Elternkachel je Ecke), Shader-Einschub ins Toon-Material in `terrain.ts`; ohne Fernkarten und Detail pro Bildpunkt; im Debug-Panel und mit `&morph=off` abschaltbar |
 | Folgekamera mit Nachziehen, festgebunden und frei | `src/view/camera.ts` | 1 | nur Folgekamera und Cockpit, ohne Navball-Bezug |
 | Himmel mit Sonne und Sternen, Atmosphärenrand aus dem All | `src/world/sky.ts` | 1 (Himmel), 2 (Rand) | Farben aus der Palette des Planeten, Toon-Look |
 | Notruf: Schiff und Spieler zurück zum Startplatz | `src/main.ts` | 1 | übernommen in 0.1.3: N zweimal statt Knopf, ohne Mannschaft, Menü und Weltraumcenter, nur zurück zum Startplatz (später auch zum Habitat) |
@@ -216,7 +216,7 @@ Stand der Übersicht: Oliversum 0.6.40 vom 8. Dezember 2026. Die Spalte „Phase
 | Risiko | Gegenmaßnahme |
 | --- | --- |
 | Ruckler beim Nachladen von Chunks | Worker (seit 0.0.2), Budget pro Frame, Vorladen in Flugrichtung; mit `npm run messung` prüfen |
-| Sichtbare Detailsprünge im Gelände | Skirts, Geomorphing aus Oliversum in Phase 1 (dort seit 0.6.10 erprobt) |
+| Sichtbare Detailsprünge im Gelände | Skirts, Geomorphing aus Oliversum (übernommen in Phase 1) |
 | Outlines zu teuer oder flimmernd | Nur Nahbereich, sonst weglassen |
 | Flugmodell fühlt sich schwammig an | Früh testen, Werte zur Laufzeit über ein Debug-Panel einstellbar |
 | Generator ändert sich und verschiebt handplatzierte Orte | Golden Tests, Orte über Breite/Länge statt Höhe definieren |

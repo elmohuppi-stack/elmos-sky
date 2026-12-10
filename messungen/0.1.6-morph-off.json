@@ -1,0 +1,102 @@
+{
+  "version": "0.1.6",
+  "commit": "2ad0c17+",
+  "date": "2026-12-10T09:45:53.279Z",
+  "machine": "Apple M2 · 8 Kerne · darwin",
+  "query": "&morph=off",
+  "start": {
+    "median_s": 1.82,
+    "all_s": [
+      1.6,
+      1.82,
+      1.96
+    ]
+  },
+  "startplatz": {
+    "mittel_ms": 3.1,
+    "p95_ms": 5,
+    "laengstes_ms": 52,
+    "haenger_ueber_50ms": 1,
+    "lange_bilder": "5.0 s: 52 ms",
+    "kacheln_wartend_erste_s": 0,
+    "kacheln_wartend_danach_max": 0,
+    "fertig_nach_s": 0
+  },
+  "abstieg": {
+    "mittel_ms": 1.8,
+    "p95_ms": 3.3,
+    "laengstes_ms": 38,
+    "haenger_ueber_50ms": 0,
+    "lange_bilder": "0.0 s: 38 ms",
+    "kacheln_wartend_erste_s": 0,
+    "kacheln_wartend_danach_max": 8,
+    "fertig_nach_s": 0
+  },
+  "tiefflug": {
+    "mittel_ms": 2.6,
+    "p95_ms": 5,
+    "laengstes_ms": 18,
+    "haenger_ueber_50ms": 0,
+    "lange_bilder": "–",
+    "kacheln_wartend_erste_s": 40,
+    "kacheln_wartend_danach_max": 12,
+    "fertig_nach_s": 0
+  },
+  "schiff_start": {
+    "mittel_ms": 3.4,
+    "p95_ms": 6.5,
+    "laengstes_ms": 20,
+    "haenger_ueber_50ms": 0,
+    "lange_bilder": "–",
+    "kacheln_wartend_erste_s": 0,
+    "kacheln_wartend_danach_max": 8,
+    "fertig_nach_s": 0,
+    "dauer_s": 25,
+    "zustand": "flight",
+    "hoehe_ueber_grund_m": 883,
+    "tempo_ms": 150
+  },
+  "schiff_sturzflug": {
+    "mittel_ms": 2.8,
+    "p95_ms": 3.9,
+    "laengstes_ms": 15,
+    "haenger_ueber_50ms": 0,
+    "lange_bilder": "–",
+    "kacheln_wartend_erste_s": 4,
+    "kacheln_wartend_danach_max": 12,
+    "fertig_nach_s": 0,
+    "dauer_s": 25,
+    "zustand": "flight",
+    "hoehe_ueber_grund_m": 236,
+    "tempo_ms": 240
+  },
+  "schiff_tiefflug": {
+    "mittel_ms": 3.2,
+    "p95_ms": 4.6,
+    "laengstes_ms": 13,
+    "haenger_ueber_50ms": 0,
+    "lange_bilder": "–",
+    "kacheln_wartend_erste_s": 8,
+    "kacheln_wartend_danach_max": 8,
+    "fertig_nach_s": 0,
+    "dauer_s": 20,
+    "zustand": "flight",
+    "hoehe_ueber_grund_m": 135,
+    "tempo_ms": 150
+  },
+  "schiff_landung": {
+    "mittel_ms": 3.4,
+    "p95_ms": 4.7,
+    "laengstes_ms": 12,
+    "haenger_ueber_50ms": 0,
+    "lange_bilder": "–",
+    "kacheln_wartend_erste_s": 4,
+    "kacheln_wartend_danach_max": 8,
+    "fertig_nach_s": 0,
+    "dauer_s": 22.5,
+    "zustand": "landed",
+    "hoehe_ueber_grund_m": 0,
+    "tempo_ms": 0
+  },
+  "fehler": []
+}

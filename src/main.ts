@@ -38,6 +38,8 @@ const AUTOSTART = query.has('autostart');
 const AUTOWALK = query.has('autowalk');
 /** ?terrain=main builds the terrain on the main thread instead of in workers (for comparing) */
 const TERRAIN_WORKERS = query.get('terrain') !== 'main';
+/** geomorphing of the terrain (debug panel; &morph=off to compare) */
+let morphOn = query.get('morph') !== 'off';
 /** ?ship starts in the ship (for automated checks and screenshots) */
 const START_IN_SHIP = query.has('ship');
 /** W A S D and the arrow keys */
@@ -187,6 +189,7 @@ async function buildBody(radius: number) {
   boarding = null;
   body?.dispose();
   const b = (body = new Body({ ...MIRA, radius }, MIRA_SITES, TERRAIN_WORKERS));
+  body.terrain.morphing = morphOn;
   root.add(body.group);
   // sky and Pip belong to this size of Mira: Pip's circle grows with the planet
   skyView?.dispose();
@@ -361,6 +364,12 @@ debug.slider({ label: 'Sprung m/s', get: () => WALK.jump, set: (v) => (WALK.jump
 debug.slider({ label: 'Schwerkraft', get: () => body.walk.g, set: (v) => (body.walk.g = v), min: 0.5, max: 20, step: 0.5 });
 debug.slider({ label: 'Blickhöhe m', get: () => WALK.eye, set: (v) => (WALK.eye = v), min: 0.5, max: 3, step: 0.05 });
 debug.slider({ label: 'Maus', get: () => look.sensitivity * 1000, set: (v) => (look.sensitivity = v / 1000), min: 0.5, max: 6, step: 0.1 });
+debug.choice({
+  label: 'Geomorphing',
+  options: [{ label: 'an', value: 1 }, { label: 'aus', value: 0 }],
+  get: () => (morphOn ? 1 : 0),
+  set: (v) => (body.terrain.morphing = morphOn = v > 0),
+});
 debug.slider({ label: 'Schiff max m/s', get: () => EXPEDITION.maxSpeed, set: (v) => (EXPEDITION.maxSpeed = v), min: 40, max: 400, step: 10 });
 debug.slider({ label: 'Schweben bis m/s', get: () => EXPEDITION.hoverMax, set: (v) => (EXPEDITION.hoverMax = v), min: 5, max: 60, step: 1 });
 debug.slider({ label: 'Beschleunigung', get: () => EXPEDITION.flightAccel, set: (v) => (EXPEDITION.flightAccel = v), min: 4, max: 60, step: 1 });

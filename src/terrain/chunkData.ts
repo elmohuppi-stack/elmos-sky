@@ -1,5 +1,6 @@
 // The data of one terrain chunk as plain arrays: positions relative to the chunk centre, normals and
-// colours, with skirts. Pure and without the scene, so a worker (terrain.worker.ts) works it out the same
+// colours, with skirts, and what geomorphing needs: at every vertex the shape, normal and colour the parent
+// chunk has there (terrain.ts slides between the two by distance). Pure and without the scene, so a worker (terrain.worker.ts) works it out the same
 // way as the main thread; only turning the arrays into a mesh happens there. Split like this after
 // Oliversum (src/world/chunkData.ts).
 import { Color, SRGBColorSpace, Vector3 } from 'three';
@@ -43,18 +44,32 @@ export interface ChunkSpec {
   center: [number, number, number];
   /** metres */
   edge: number;
+  /** the parent's centre (null for the roots), and the camera distance at which the parent splits: there a
+   * new chunk still has exactly its parent's shape (the morph range) */
+  parentCenter: [number, number, number] | null;
+  morphAt: number;
 }
 
 export interface ChunkArrays {
   pos: Float32Array;
   nor: Float32Array;
   col: Float32Array;
+  /** geomorphing: per vertex the step to the parent's shape, the parent's normal and colour; per vertex the
+   * parent's centre relative to this chunk's centre and the morph range (the same everywhere, as attributes
+   * so one material serves all chunks) */
+  morph: Float32Array;
+  cnor: Float32Array;
+  ccol: Float32Array;
+  mpar: Float32Array;
   /** bounding sphere around the chunk centre, metres (so the main thread need not work it out) */
   radius: number;
+  /** largest step of a vertex between the parent's shape and its own, metres */
+  err: number;
 }
 
 /** the buffers of the arrays, to hand them over from a worker without copying */
-export const transferOf = (a: ChunkArrays): ArrayBuffer[] => [a.pos.buffer, a.nor.buffer, a.col.buffer] as ArrayBuffer[];
+export const transferOf = (a: ChunkArrays): ArrayBuffer[] =>
+  [a.pos, a.nor, a.col, a.morph, a.cnor, a.ccol, a.mpar].map((x) => x.buffer) as ArrayBuffer[];
 
 /** the border of the grid, once around, for the skirts */
 const BORDER: number[] = (() => {
@@ -115,7 +130,41 @@ export function chunkData(src: TerrainSource, c: ChunkSpec): ChunkArrays {
       col3.setRGB(rgb[0], rgb[1], rgb[2], SRGBColorSpace).toArray(col, o);
     }
   }
-  // skirts: a copy of the border, pulled down towards the centre
+  // the parent's shape at every vertex (after Oliversum, src/world/chunkData.ts): even vertices are the
+  // parent's own, odd ones lie on its edges or on the diagonal of its cell (the same diagonal the triangles
+  // use, see chunkIndices) and sit there halfway between its two vertices
+  const morph = new Float32Array(COUNT * 3), cnor = new Float32Array(COUNT * 3), ccol = new Float32Array(COUNT * 3);
+  const at = (i: number, j: number) => (j * G + i) * 3;
+  let err = 0;
+  for (let j = 0; j <= N; j++) {
+    for (let i = 0; i <= N; i++) {
+      const o = at(i, j);
+      let a = o, b = o;
+      if (c.parentCenter) {
+        if (i % 2 && j % 2) {
+          a = at(i + 1, j - 1);
+          b = at(i - 1, j + 1);
+        } else if (i % 2) {
+          a = at(i - 1, j);
+          b = at(i + 1, j);
+        } else if (j % 2) {
+          a = at(i, j - 1);
+          b = at(i, j + 1);
+        }
+      }
+      let nl = 0;
+      for (let x = 0; x < 3; x++) {
+        morph[o + x] = (pos[a + x] + pos[b + x]) / 2 - pos[o + x];
+        cnor[o + x] = nor[a + x] + nor[b + x];
+        ccol[o + x] = (col[a + x] + col[b + x]) / 2;
+        nl += cnor[o + x] * cnor[o + x];
+      }
+      nl = Math.sqrt(nl);
+      for (let x = 0; x < 3; x++) cnor[o + x] /= nl;
+      err = Math.max(err, Math.hypot(morph[o], morph[o + 1], morph[o + 2]));
+    }
+  }
+  // skirts: a copy of the border, pulled down towards the centre; they slide with it
   const depth = (c.edge / N) * 2 + 2;
   BORDER.forEach((g, b) => {
     const o = (G * G + b) * 3, s = g * 3;
@@ -127,9 +176,22 @@ export function chunkData(src: TerrainSource, c: ChunkSpec): ChunkArrays {
     for (let a = 0; a < 3; a++) {
       nor[o + a] = nor[s + a];
       col[o + a] = col[s + a];
+      morph[o + a] = morph[s + a];
+      cnor[o + a] = cnor[s + a];
+      ccol[o + a] = ccol[s + a];
     }
   });
+  const mpar = new Float32Array(COUNT * 4);
+  const pc = c.parentCenter;
+  for (let k = 0; k < COUNT; k++) {
+    if (pc) {
+      mpar[k * 4] = pc[0] - ox;
+      mpar[k * 4 + 1] = pc[1] - oy;
+      mpar[k * 4 + 2] = pc[2] - oz;
+    }
+    mpar[k * 4 + 3] = c.morphAt;
+  }
   let r2 = 0;
   for (let o = 0; o < pos.length; o += 3) r2 = Math.max(r2, pos[o] * pos[o] + pos[o + 1] * pos[o + 1] + pos[o + 2] * pos[o + 2]);
-  return { pos, nor, col, radius: Math.sqrt(r2) };
+  return { pos, nor, col, morph, cnor, ccol, mpar, radius: Math.sqrt(r2), err };
 }

@@ -15,7 +15,7 @@ npm run messung    # Leistung im Chrome messen, Ergebnis in messungen/<version>.
 npm run to-games   # Build in die Spielesammlung kopieren (../games/games/elmos-sky), danach dort committen und deployen
 ```
 
-`?autostart` an der Adresse überspringt den Startbildschirm, `&autowalk` läuft geradeaus, `&view=first|second` wählt die Ansicht, `&ship` startet im Schiff, `&terrain=main` baut das Gelände im Hauptthread statt in Workern (für automatische Prüfungen, Bildschirmfotos und Vergleiche). `window.frontier.ready` meldet, wann der Boden steht; `window.frontier.drive` setzt vor jedem Physikschritt die Eingaben des Schiffs (Pilot für die Messstrecken).
+`?autostart` an der Adresse überspringt den Startbildschirm, `&autowalk` läuft geradeaus, `&view=first|second` wählt die Ansicht, `&ship` startet im Schiff, `&terrain=main` baut das Gelände im Hauptthread statt in Workern (für automatische Prüfungen, Bildschirmfotos und Vergleiche). `&morph=off` schaltet das Geomorphing aus (zum Vergleichen). `window.frontier.ready` meldet, wann der Boden steht; `window.frontier.drive` setzt vor jedem Physikschritt die Eingaben des Schiffs (Pilot für die Messstrecken).
 
 Vor jeder Messung, die verglichen werden soll, die Version in `package.json` erhöhen. Übernahmen aus Oliversum stehen in der Architektur, Abschnitt 11.
 

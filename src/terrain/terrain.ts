@@ -2,6 +2,10 @@
 // cube-sphere faces is a quadtree of chunks with 32 × 32 cells. Near the camera chunks split down to about
 // 1 m between vertices, far away a whole face is one chunk. Heights come from the same function the
 // collision uses. Cracks between levels are hidden by skirts hanging down under every edge.
+// Geomorphing (after Oliversum, src/world/terrain.ts, there since 0.6.10): a new chunk starts in the shape of
+// its parent and slides into its own shape as the camera comes closer, so splitting and merging do not pop.
+// Only the look slides; the collision always uses the exact heights, and right around the player the chunks
+// have fully arrived in their own shape (the slide starts beyond 0.6 × the parent's split distance).
 // Chunk geometry is stored relative to the chunk centre, never relative to the planet centre.
 // The chunk data comes from web workers (pool.ts); the main thread only turns finished arrays into meshes,
 // at most budgetMs per frame. Without a source (tests, ?terrain=main) it builds them itself as before.
@@ -15,6 +19,27 @@ export type { RGB, TerrainSource } from './chunkData';
 const SPLIT = 2.0;
 const MERGE = 2.3;
 
+/** the morph in the vertex shader: mk is 1 where the parent would split (the chunk looks like its parent),
+ * 0 from 0.6 × that distance inwards (its own shape) */
+const VERT_HEAD = `
+attribute vec3 morph;
+attribute vec3 cnor;
+attribute vec3 ccol;
+attribute vec4 mpar;
+uniform float uMorphOn;
+`;
+const VERT_MORPH = `
+float mDist = length((modelViewMatrix * vec4(mpar.xyz, 1.0)).xyz);
+float mk = mpar.w > 0.0 ? smoothstep(0.6 * mpar.w, mpar.w, mDist) * uMorphOn : 0.0;
+objectNormal = normalize(mix(objectNormal, cnor, mk));
+`;
+const VERT_BODY = `
+transformed += morph * mk;
+#ifdef USE_COLOR
+vColor.rgb = mix(vColor.rgb, ccol, mk);
+#endif
+`;
+
 interface Chunk {
   face: number;
   level: number;
@@ -26,6 +51,9 @@ interface Chunk {
   center: Vector3;
   /** edge length, metres */
   edge: number;
+  /** the parent's centre (null for the roots) and the distance at which the parent splits: the morph range */
+  parentCenter: Vector3 | null;
+  morphAt: number;
   mesh: Mesh | null;
   children: Chunk[] | null;
   /** asked from a worker, answer not there yet */
@@ -44,6 +72,15 @@ export class Terrain {
   private pending = 0;
   private idle: (() => void)[] = [];
   private cam = new Vector3();
+  private morphOn = { value: 1 };
+
+  /** geomorphing on or off (debug panel, to compare) */
+  get morphing() {
+    return this.morphOn.value > 0;
+  }
+  set morphing(on: boolean) {
+    this.morphOn.value = on ? 1 : 0;
+  }
 
   /**
    * by default splits down to about 1 m between vertices (level 8 on Mira with 5 km radius). With a source
@@ -51,7 +88,14 @@ export class Terrain {
    */
   constructor(private src: TerrainSource, private mat: Material, private source: ChunkSource | null = null, maxLevel?: number) {
     this.maxLevel = maxLevel ?? Math.max(2, Math.round(Math.log2((src.radius * Math.PI) / 2 / N)));
-    this.roots = FACES.map((_, f) => this.chunk(f, 0, -1, -1, 2));
+    this.roots = FACES.map((_, f) => this.chunk(f, 0, -1, -1, 2, null));
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uMorphOn = this.morphOn;
+      sh.vertexShader = VERT_HEAD + sh.vertexShader
+        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + VERT_MORPH)
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERT_BODY);
+    };
+    mat.customProgramCacheKey = () => 'terrain-morph';
   }
 
   /** whether the chunks come from workers */
@@ -102,13 +146,15 @@ export class Terrain {
     for (const done of this.idle.splice(0)) done();
   }
 
-  private chunk(face: number, level: number, u: number, v: number, size: number): Chunk {
+  private chunk(face: number, level: number, u: number, v: number, size: number, parent: Chunk | null): Chunk {
     const d = dirAt(face, u + size / 2, v + size / 2, new Vector3());
     const r = this.src.radius + this.src.height(d);
     return {
       face, level, u, v, size,
       center: d.multiplyScalar(r),
       edge: (this.src.radius * Math.PI) / 2 / 2 ** level,
+      parentCenter: parent ? parent.center : null,
+      morphAt: parent ? parent.edge * SPLIT : 0,
       mesh: null,
       children: null,
       pending: false,
@@ -124,8 +170,8 @@ export class Terrain {
       if (!c.children) {
         const h = c.size / 2;
         c.children = [
-          this.chunk(c.face, c.level + 1, c.u, c.v, h), this.chunk(c.face, c.level + 1, c.u + h, c.v, h),
-          this.chunk(c.face, c.level + 1, c.u, c.v + h, h), this.chunk(c.face, c.level + 1, c.u + h, c.v + h, h),
+          this.chunk(c.face, c.level + 1, c.u, c.v, h, c), this.chunk(c.face, c.level + 1, c.u + h, c.v, h, c),
+          this.chunk(c.face, c.level + 1, c.u, c.v + h, h, c), this.chunk(c.face, c.level + 1, c.u + h, c.v + h, h, c),
         ];
       }
       let all = true;
@@ -213,7 +259,11 @@ export class Terrain {
   }
 
   private spec(c: Chunk): ChunkSpec {
-    return { face: c.face, u: c.u, v: c.v, size: c.size, center: [c.center.x, c.center.y, c.center.z], edge: c.edge };
+    const pc = c.parentCenter;
+    return {
+      face: c.face, u: c.u, v: c.v, size: c.size, center: [c.center.x, c.center.y, c.center.z], edge: c.edge,
+      parentCenter: pc ? [pc.x, pc.y, pc.z] : null, morphAt: c.morphAt,
+    };
   }
 
   private request(c: Chunk) {
@@ -232,8 +282,13 @@ export class Terrain {
     geo.setAttribute('position', new BufferAttribute(a.pos, 3));
     geo.setAttribute('normal', new BufferAttribute(a.nor, 3));
     geo.setAttribute('color', new BufferAttribute(a.col, 3));
+    geo.setAttribute('morph', new BufferAttribute(a.morph, 3));
+    geo.setAttribute('cnor', new BufferAttribute(a.cnor, 3));
+    geo.setAttribute('ccol', new BufferAttribute(a.ccol, 3));
+    geo.setAttribute('mpar', new BufferAttribute(a.mpar, 4));
     geo.setIndex(new BufferAttribute(chunkIndices(), 1));
-    geo.boundingSphere = new Sphere(new Vector3(), a.radius);
+    // (sliding towards the parent's shape moves a vertex at most err)
+    geo.boundingSphere = new Sphere(new Vector3(), a.radius + a.err);
     const m = new Mesh(geo, this.mat);
     m.position.copy(c.center);
     m.receiveShadow = true;
