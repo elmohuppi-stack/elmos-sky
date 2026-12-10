@@ -17,4 +17,14 @@ Am Schiff: E einsteigen, G (oder Leertaste) starten. W und S stellen den Schub e
 
 Ton und Musik lassen sich im Startbildschirm (auch in der Pause, Esc) einzeln ein- und ausschalten.
 
+## Spielesammlung
+
+Das Spiel läuft auch in der Spielesammlung unter `games/elmos-sky/`. Dort liegt nur der fertige Build, mit relativen Pfaden. Aktualisieren:
+
+```bash
+npm run to-games   # baut und ersetzt ../games/games/elmos-sky/ komplett
+```
+
+Danach im Repo `games` committen (in der Nachricht den Commit von hier nennen) und dort deployen.
+
 Three.js (MIT License). Teile des Terrain-Codes stammen aus dem Schwesterprojekt [Oliversum](https://github.com/elmohuppi-stack/oliversum).

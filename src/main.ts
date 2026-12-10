@@ -220,6 +220,8 @@ for (const [btn, key] of [[soundBtn, 'sound'], [musicBtn, 'music']] as const) {
 }
 showSettings();
 
+// the links on the start screen (back to the game collection, legal notice) must not start the game
+for (const a of startEl.querySelectorAll('a')) a.addEventListener('click', (e) => e.stopPropagation());
 startEl.addEventListener('click', () => {
   sound.init();
   renderer.domElement.requestPointerLock()?.catch?.(() => undefined);
