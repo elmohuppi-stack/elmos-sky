@@ -1,10 +1,9 @@
 // Things on the ground around the crash site: debris of the hard landing (the ship itself is src/ship/,
-// since phase 1 whole and flyable; the broken state comes back with the repair in phase 5), a
-// Cartographers' stele as the first landmark, and scattered rocks for a sense of distance and speed. Placeholders from basic shapes
+// since phase 1 whole and flyable; the broken state comes back with the repair in phase 5) and scattered
+// rocks for a sense of distance and speed. The Cartographers' stele is a find since phase 1b (finds.ts). Placeholders from basic shapes
 // (OPEN_QUESTIONS, no. 6); the real scattering per chunk comes in phase 3.
 import {
-  BoxGeometry, CylinderGeometry, DodecahedronGeometry, Group, InstancedMesh, Matrix4, Mesh,
-  MeshBasicMaterial, Object3D, Quaternion, Vector3,
+  BoxGeometry, DodecahedronGeometry, Group, InstancedMesh, Matrix4, Mesh, Object3D, Quaternion, Vector3,
 } from 'three';
 import type { PlanetData, SiteData } from '../data/types';
 import type { Ground } from '../gen/height';
@@ -69,25 +68,8 @@ function debris(): Group {
   return g;
 }
 
-function stele(): Group {
-  const g = new Group();
-  const stone = toon({ color: 0x4f5570 });
-  const glow = new MeshBasicMaterial({ color: 0x8ff0ff });
-  const slab = new Mesh(new BoxGeometry(1.3, 7.5, 0.7), stone);
-  slab.position.y = 3.4;
-  g.add(slab);
-  for (const y of [5.2, 6.1, 6.7]) {
-    const band = new Mesh(new BoxGeometry(1.34, 0.12, 0.74), glow);
-    band.position.y = y;
-    g.add(band);
-  }
-  const foot = new Mesh(new CylinderGeometry(1.4, 1.8, 0.6, 7), stone);
-  foot.position.y = 0.1;
-  g.add(foot);
-  return g;
-}
-
-export function buildProps(p: PlanetData, ground: Ground, sites: SiteData[]): Props {
+/** blocked: where no rock may lie (the finds) */
+export function buildProps(p: PlanetData, ground: Ground, sites: SiteData[], blocked: (d: Vector3) => boolean = () => false): Props {
   const group = new Group();
   const colliders: Collider[] = [];
   const k = p.radius / p.refRadius;
@@ -99,12 +81,6 @@ export function buildProps(p: PlanetData, ground: Ground, sites: SiteData[]): Pr
       d.position.copy(at.pos);
       orient(d, at.up, START_YAW);
       group.add(d);
-    } else if (site.kind === 'landmark') {
-      const s = stele();
-      s.position.copy(at.pos);
-      orient(s, at.up, 0.4, 0.04, 0.03);
-      group.add(s);
-      colliders.push({ center: at.pos.clone().addScaledVector(at.up, 1.2), radius: 1.0 });
     }
   }
 
@@ -125,6 +101,7 @@ export function buildProps(p: PlanetData, ground: Ground, sites: SiteData[]): Pr
       if (dist < start.flatRadius + 8) continue;
       const h = ground.height(dir);
       if (p.seaLevel !== null && h < p.seaLevel + 0.5) continue;
+      if (blocked(dir)) continue;
       const big = r() < 0.08;
       const size = big ? 2.5 + r() * 2.5 : 0.35 + r() * r() * 1.8;
       pos.copy(dir).multiplyScalar(p.radius + h - size * 0.3);

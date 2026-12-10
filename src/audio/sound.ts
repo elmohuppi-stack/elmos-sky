@@ -16,7 +16,7 @@ export interface SoundFrame {
   inShip: boolean;
 }
 
-export type Tone = 'info' | 'warn' | 'land';
+export type Tone = 'info' | 'warn' | 'land' | 'found' | 'insight';
 
 export class Sound {
   private ctx: AudioContext | null = null;
@@ -250,23 +250,92 @@ export class Sound {
     if (air > 0.05) this.thump(0.06 + Math.random() * 0.05, 900 + Math.random() * 500);
   }
 
+  /** the scan pulse going out: a soft deep swell and a rush of air that rises with the ring */
+  pulse() {
+    if (!this.ctx || !this.soundOn) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(150, t);
+    o.frequency.exponentialRampToValueAtTime(75, t + 0.9);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.22, t + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+    o.connect(g).connect(this.sfx);
+    o.start(t);
+    o.stop(t + 1.15);
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.Q.value = 2;
+    f.frequency.setValueAtTime(500, t);
+    f.frequency.exponentialRampToValueAtTime(2600, t + 1.2);
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.0001, t);
+    ng.gain.exponentialRampToValueAtTime(0.05, t + 0.1);
+    ng.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+    src.connect(f).connect(ng).connect(this.sfx);
+    src.start(t, Math.random());
+    src.stop(t + 1.25);
+  }
+
+  /** a find answering the pulse: notes (Hz) that ring and fade; loud 0..1, decay seconds */
+  chime(notes: number[], loud: number, decay = 1.2) {
+    if (!this.ctx || !this.soundOn || loud <= 0.01) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    notes.forEach((hz, i) => {
+      for (const [mul, part] of [[1, 1], [2.01, 0.25]]) {
+        const o = ctx.createOscillator();
+        o.type = 'sine';
+        o.frequency.value = hz * mul;
+        const g = ctx.createGain();
+        const s = t + i * 0.04;
+        g.gain.setValueAtTime(0.0001, s);
+        g.gain.exponentialRampToValueAtTime((0.1 * loud * part) / Math.sqrt(notes.length), s + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, s + decay * (mul > 1 ? 0.5 : 1));
+        o.connect(g).connect(this.sfx);
+        o.start(s);
+        o.stop(s + decay + 0.05);
+      }
+    });
+  }
+
+  /** analysing: a soft tick that rises as it gets on (progress 0..1) */
+  tick(progress: number) {
+    if (!this.ctx || !this.soundOn) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const o = ctx.createOscillator();
+    o.type = 'triangle';
+    o.frequency.value = 520 + progress * 700;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.04, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    o.connect(g).connect(this.sfx);
+    o.start(t);
+    o.stop(t + 0.08);
+  }
+
   /** short tones for messages */
   tone(kind: Tone) {
     if (!this.ctx || !this.soundOn) return;
     const ctx = this.ctx, t = ctx.currentTime;
-    const notes = kind === 'info' ? [988, 1319] : kind === 'land' ? [659, 880, 1319] : [494, 370];
+    const notes = { info: [988, 1319], land: [659, 880, 1319], warn: [494, 370], found: [784, 1175, 1568], insight: [523, 659, 784, 1047, 1319] }[kind];
+    const gap = kind === 'insight' ? 0.13 : 0.1, hold = kind === 'insight' ? 0.7 : 0.18;
     notes.forEach((hz, i) => {
       const o = ctx.createOscillator();
       o.type = kind === 'warn' ? 'triangle' : 'sine';
       o.frequency.value = hz;
       const g = ctx.createGain();
-      const s = t + i * 0.1;
+      const s = t + i * gap;
       g.gain.setValueAtTime(0.0001, s);
       g.gain.exponentialRampToValueAtTime(0.08, s + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, s + 0.18);
+      g.gain.exponentialRampToValueAtTime(0.0001, s + hold);
       o.connect(g).connect(this.sfx);
       o.start(s);
-      o.stop(s + 0.2);
+      o.stop(s + hold + 0.02);
     });
   }
 }

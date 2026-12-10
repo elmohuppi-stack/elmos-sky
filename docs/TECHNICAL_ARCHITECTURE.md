@@ -113,7 +113,7 @@ src/
 
 Regeln:
 - `gen/` kennt weder Three.js noch den DOM. Es läuft im Worker und im Test identisch.
-- Systeme reden über den Ereignisbus miteinander („Objekt analysiert“, „Erkenntnis gewonnen“), nicht direkt. Laufen und Schiff sind Bewegungsmodelle, keine Systeme in diesem Sinn: `main.ts` schaltet zwischen ihnen um. Der Bus entsteht mit dem Scanner in Phase 1b.
+- Systeme reden über den Ereignisbus miteinander („Objekt analysiert“, „Erkenntnis gewonnen“), nicht direkt. Laufen und Schiff sind Bewegungsmodelle, keine Systeme in diesem Sinn: `main.ts` schaltet zwischen ihnen um. Der Bus steht seit Phase 1b (`src/core/bus.ts`, die Ereignisse in `src/core/events.ts`): Scanner und Codex reden über ihn, `main.ts` hängt Töne, Meldungen und Markierungen daran.
 - Spielinhalte (Gegenstände, Baupläne, Erkenntnisse, Orte) sind Daten in `data/`, kein Code.
 
 ## 7. Spielstand

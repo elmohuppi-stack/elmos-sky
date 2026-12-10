@@ -1,6 +1,6 @@
 # FRONTIER – Beyond the Known (Arbeitstitel)
 
-Stand: 2026-12-10 · Status: Phase 1, das Schiff fliegt bis ins All, mit Sternenhimmel, Ton und Musik, Landeautomatik, künstlichem Horizont, Absturz (0.1.2), Notruf (0.1.3), Messstrecken mit dem Schiff (0.1.4), Einstellungen, animiertem Ein- und Aussteigen und leichterem Landen (0.1.5) sowie Geomorphing; offen ist der Spieltest
+Stand: 2026-12-10 · Status: Phase 1 abgeschlossen (das Schiff fliegt bis ins All, Spieltest bestanden). Phase 1b gebaut (0.1.7): Scan-Puls, Analyse, Codex und die Kette „Das Summen“; offen ist der Test mit einem Spieler
 
 Dieses Dokument ist die Leitplanke. Wenn eine Idee hier nicht hineinpasst, gehört sie nicht in Version 1.
 Details stehen in [GDD.md](GDD.md), [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md) und [ROADMAP.md](ROADMAP.md).

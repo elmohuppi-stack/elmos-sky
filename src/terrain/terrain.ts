@@ -40,6 +40,23 @@ vColor.rgb = mix(vColor.rgb, ccol, mk);
 #endif
 `;
 
+/** the scan pulse (systems/scanner.ts) as a bright band where the ground meets a sphere around its origin,
+ * with a faint glow inside; in view space, so the shader needs no planet-sized numbers */
+const FRAG_HEAD = `
+uniform vec3 uScanCenter;
+uniform float uScanRadius;
+uniform float uScanOn;
+`;
+const FRAG_SCAN = `
+if (uScanOn > 0.0) {
+  float sd = length(-vViewPosition - uScanCenter);
+  float band = 1.0 - smoothstep(0.0, 1.4, abs(sd - uScanRadius));
+  // inside the ring a faint glow that trails it
+  float inner = step(sd, uScanRadius) * (0.03 + 0.12 * smoothstep(uScanRadius - 14.0, uScanRadius, sd));
+  gl_FragColor.rgb += vec3(0.45, 0.95, 1.0) * (band * 0.85 + inner) * uScanOn;
+}
+`;
+
 interface Chunk {
   face: number;
   level: number;
@@ -73,6 +90,8 @@ export class Terrain {
   private idle: (() => void)[] = [];
   private cam = new Vector3();
   private morphOn = { value: 1 };
+  /** the scan ring: centre in view space, radius (m) and strength (0 off); set every frame from outside */
+  readonly scan = { center: { value: new Vector3() }, radius: { value: 0 }, on: { value: 0 } };
 
   /** geomorphing on or off (debug panel, to compare) */
   get morphing() {
@@ -91,6 +110,10 @@ export class Terrain {
     this.roots = FACES.map((_, f) => this.chunk(f, 0, -1, -1, 2, null));
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uMorphOn = this.morphOn;
+      sh.uniforms.uScanCenter = this.scan.center;
+      sh.uniforms.uScanRadius = this.scan.radius;
+      sh.uniforms.uScanOn = this.scan.on;
+      sh.fragmentShader = FRAG_HEAD + sh.fragmentShader.replace('#include <tonemapping_fragment>', FRAG_SCAN + '#include <tonemapping_fragment>');
       sh.vertexShader = VERT_HEAD + sh.vertexShader
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + VERT_MORPH)
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERT_BODY);

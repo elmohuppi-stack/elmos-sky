@@ -97,18 +97,29 @@ Ziel: Fliegen macht Spaß.
 
 **Stand 0.1.6:** Geomorphing aus Oliversum. Gemessen auf dem M2: mit und ohne Geomorphing gleich schnell (auf allen Strecken im Mittel 1,8–3,5 ms, die langsamsten 5 % unter 5 ms, keine Hänger über 50 ms). Gegenüber 0.1.4 ist jedes Bild im Mittel etwa 0,7 ms teurer und der Start dauert 1,9 statt 1,1 s; beides kam schon mit 0.1.5 (nachgemessen: Start 2,2 s), vermutlich mit dem neuen Schiffsmodell. Die Ursache ist noch nicht untersucht. Offen in Phase 1: der Spieltest (Abnahme und Entscheidungspunkt).
 
+**Phase 1 abgeschlossen am 10. Dezember 2026:** Spieltest bestanden, das Fliegen macht Spaß. Mira bleibt bei 5 km Radius; die Größe ist im Startbildschirm umschaltbar.
+
 ## Phase 1b – Verstehens-Test (ca. 1–2 Wochen)
 
 Ziel: Herausfinden, ob Scannen und Schließen Spaß machen, bevor viel Inhalt darauf aufbaut. Vorbild ist der „frühe, kleine Test“ aus Oliversums Erkundungskonzept.
 
-- [ ] Anregung aus Oliversums `stufen/erkundung.md` (dort derselbe frühe Test mit einem Instrument): Ein Scan darf auch bei etwas anschlagen, wofür er nicht gedacht ist, und so auf Unerwartetes zeigen. Gelernt wird eine Regel, keine feste Antwort.
-- [ ] Scan-Puls (F) mit sichtbarem Ring, ein Objekt reagiert darauf
-- [ ] Analyse aus der Nähe (E halten), ein schlichter Codex-Eintrag (TAB)
-- [ ] **Eine einzige Kette:** zwei Beobachtungen auf Mira ergeben einen Schluss, der Schluss zeigt auf einen Ort
-- [ ] Ohne Baupläne, ohne Kamera, ohne Speichern
+- [x] Anregung aus Oliversums `stufen/erkundung.md` (dort derselbe frühe Test mit einem Instrument): Ein Scan darf auch bei etwas anschlagen, wofür er nicht gedacht ist, und so auf Unerwartetes zeigen. Gelernt wird eine Regel, keine feste Antwort. *Umgesetzt als Regel „Kristalladern führen zu Orten der Kartografen und summen lauter, je näher man kommt“.*
+- [x] Scan-Puls (F) mit sichtbarem Ring, ein Objekt reagiert darauf
+- [x] Analyse aus der Nähe (E halten), ein schlichter Codex-Eintrag (TAB)
+- [x] **Eine einzige Kette:** zwei Beobachtungen auf Mira ergeben einen Schluss, der Schluss zeigt auf einen Ort
+- [x] Ohne Baupläne, ohne Kamera, ohne Speichern
 
 **Abnahme:** Ein Testspieler findet den Ort, auf den der Schluss zeigt, ohne Erklärung.
 **Entscheidungspunkt:** Macht das Spaß? Wenn nein, wird das Konzept von Codex und Erkenntnissen überarbeitet, bevor Phase 4 beginnt.
+
+**Stand 0.1.7, die Kette „Das Summen“:** Die Stele auf dem Hügel 400 m von der Absturzstelle trägt drei leuchtende Linien, die oben in einem Punkt zusammenlaufen. Aus ihr wächst eine Kristallader nach Südwesten; zwei weitere Adern kommen aus Süden und Westen. Alle Kristalle neigen ihre Spitzen zum gemeinsamen Ziel, und zu ihm hin leuchten sie heller und summen beim Scan-Puls lauter und höher.
+- Der Puls an der Stele trifft die Stele und die Ader daneben.
+- Stele und Ader analysiert ergeben die Erkenntnis „Die Linien der Stele“ mit der offenen Frage „Wo treffen sich die Kristalladern?“ und dem Ort „südwestlich der Stele, dorthin, wohin die Spitzen zeigen“.
+- Am Treffpunkt, 220 m südwestlich der Stele und von der Absturzstelle aus verdeckt, liegt der Vermessungspunkt. Ihn zu analysieren beantwortet die Frage („Vermessen, nicht besiedelt“).
+- Jede Erkenntnis lässt die Adern in einer Welle zum Ziel aufleuchten.
+
+Technisch gibt es jetzt den Ereignisbus (`src/core/bus.ts`, `events.ts`) mit Scanner und Codex als ersten Systemen (`src/systems/`). Die Inhalte sind Daten (`src/data/codex.ts`, `insights.ts`, `finds/mira.ts`), die Funde haben ihre Form in `src/world/finds.ts`. Der Ring ist ein Band im Gelände-Shader. Die Ader an der Stele beginnt bei jeder Planetengröße 10 m neben ihr, damit der Puls dort sie immer erreicht. Bäume und Steine halten die Adern frei. Die Höhen bleiben unverändert, kein neuer `GENERATOR_VERSION`.
+Offen: Abnahme und Entscheidungspunkt mit einem Testspieler.
 
 ## Phase 2 – Weltraum (ca. 2–3 Wochen)
 

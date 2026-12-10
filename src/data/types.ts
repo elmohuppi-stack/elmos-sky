@@ -85,6 +85,50 @@ export interface SiteData {
   blend: number;
 }
 
+/** the kinds of things the scanner tells apart (GDD, section 4) */
+export type ScanCategory = 'mineral' | 'pflanze' | 'tier' | 'struktur' | 'signal';
+
+/** a codex entry: what one learns about a kind of thing by analysing it up close (GDD, section 4) */
+export interface CodexEntryData {
+  id: string;
+  name: string;
+  category: ScanCategory;
+  /** what the analysis says */
+  text: string;
+}
+
+/**
+ * a conclusion the codex draws once all the entries it needs are known. It may raise an open question, which
+ * always names a place where one gets on (VISION, design rule 1), and it may answer earlier questions.
+ */
+export interface InsightData {
+  id: string;
+  title: string;
+  /** codex entry ids */
+  needs: string[];
+  text: string;
+  question?: { text: string; place: string };
+  /** insights whose questions this one answers */
+  answers?: string[];
+}
+
+/** how a find looks and sounds: a Cartographers' stele, a crystal vein, a survey point */
+export type FindShape = 'stele' | 'vein' | 'marker';
+
+/** a thing in the world the scanner reacts to; it stands for a codex entry */
+export interface FindData {
+  id: string;
+  body: string;
+  /** the codex entry it stands for */
+  entry: string;
+  shape: FindShape;
+  /** where it is; a vein runs from here towards the find named in toward */
+  dir: Dir;
+  toward?: string;
+  /** a vein starts this many metres along its way from dir (one that grows out of another find) */
+  skip?: number;
+}
+
 /** how a ship flies: arcade values, tuned while playing (debug panel); speeds m/s, accelerations m/s² */
 export interface ShipSpec {
   id: string;

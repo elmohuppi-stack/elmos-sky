@@ -24,7 +24,6 @@ Die Dokumente treffen an diesen Stellen eine Annahme. Jede Annahme lässt sich �
 | 10 | Wie lang ist ein Tag auf Mira in Echtzeit? | 20 Minuten | Phase 3 |
 | 11 | Soll es einen Kreativ- oder Fotomodus ohne Gefahren geben? | Nein in v1; der Betrachter-Modus über Links deckt einen Teil ab | Phase 6 |
 | 12 | Wie konkret ist das Ende – was sieht man hinter dem Sprungtor? | Offenes Ende mit Ausblick, bis die prozeduralen Systeme existieren | Phase 8 |
-| 13 | Wie groß ist Mira wirklich? | 5 km Radius. Die Einstellungen im Startbildschirm schalten die Größe um (2,5 / 5 / 10 / 20 km, gespeichert); nach dem ersten Laufen und Fliegen entscheiden (Oliversum hat nach dem ersten Test alles zehnmal größer gemacht) | Ende Phase 1 |
 | 14 | **Eigenständigkeit gegenüber Outer Wilds:** Verschwundene Zivilisation mit Nachricht aus Fragmenten, Signal-Empfänger mit Frequenzen und ein Logbuch mit offenen Fragen liegen nah an Outer Wilds. Was ist die eigene Wendung? | Als Genre in Ordnung. Für Kartografen und Signal-Empfänger eine Wendung suchen, die nur FRONTIER hat, etwa: Die Kartografen haben das System vermessen, nicht besiedelt, und ihre Fragmente sind Messdaten, die man mit eigenen Scans vergleicht | Phase 5 |
 | 15 | Wie unterscheidet sich der Toon-Look von Benweltall? | Stil-Mockup mit zwei bis drei Varianten vor dem Bauen | Phase 3 |
 
@@ -32,6 +31,7 @@ Die Dokumente treffen an diesen Stellen eine Annahme. Jede Annahme lässt sich �
 
 | Frage | Entscheidung | Datum |
 | --- | --- | --- |
+| Wie groß ist Mira? (früher Frage 13) | **5 km Radius** als Vorgabe; im Startbildschirm auf 2,5, 10 oder 20 km umschaltbar. Nach dem Spieltest von Phase 1 entschieden: Fliegen und Laufen passen in dieser Größe | 2026-12-10 |
 | Code aus Oliversum übernehmen oder neu schreiben? | Teile kopieren und vereinfachen (siehe [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md), Abschnitt 11), kein gemeinsames Paket | 2026-12-07 |
 | WebGL oder WebGPU? (früher Frage 5) | **WebGL bis mindestens v1.0**, mit `WebGLRenderer` und Shadern in GLSL. Geomorphing, Himmel und Atmosphärenrand lassen sich so fast unverändert aus Oliversum übernehmen; mit `WebGPURenderer` und TSL müsste jedes dieser Teile neu geschrieben werden. Neu prüfen erst, wenn eine Messung zeigt, dass WebGL nicht reicht | 2026-12-08 |
 | Treibstoff und Bahnmechanik wie in Oliversum? | Nein. Sie dienen dem Können beim Fliegen, nicht dem Verstehen, und widersprächen der Regel „kein Grind“ | 2026-12-07 |

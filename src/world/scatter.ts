@@ -106,7 +106,8 @@ export class Scatter {
   private forest;
   private avoid: { dir: Dir; r: number }[];
 
-  constructor(private p: PlanetData, private ground: Ground, sites: SiteData[]) {
+  /** blocked: where nothing may grow (the finds) */
+  constructor(private p: PlanetData, private ground: Ground, sites: SiteData[], private blocked: (d: Dir) => boolean = () => false) {
     this.forest = simplex3(p.seed + 201);
     this.avoid = sites.filter((s) => s.body === p.id).map((s) => ({ dir: s.dir, r: s.flatRadius + s.blend * 0.6 }));
     const geo = shapes();
@@ -202,7 +203,7 @@ export class Scatter {
       const d = dirAt(a, b);
       const h = this.ground.height(d);
       if (h < sea + 0.8) continue;
-      if (this.avoid.some((s) => chord(d, s.dir, R) < s.r)) continue;
+      if (this.avoid.some((s) => chord(d, s.dir, R) < s.r) || this.blocked(d)) continue;
       const da2 = dirAt(a + da, b), db2 = dirAt(a, b + da);
       const sx = (this.ground.height(da2) - h) / (chord(d, da2, R) || 1), sy = (this.ground.height(db2) - h) / (chord(d, db2, R) || 1);
       const slope = Math.sqrt(sx * sx + sy * sy);

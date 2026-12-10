@@ -1,13 +1,15 @@
-// One body with everything on it: ground function, terrain mesh, sea, props and the walking world.
+// One body with everything on it: ground function, terrain mesh, sea, props, finds and the walking world.
 // Rebuilt as a whole when the planet size changes in the debug panel.
 import { Group, Mesh, SphereGeometry, type Vector3 } from 'three';
-import type { PlanetData, SiteData } from '../data/types';
+import type { FindData, PlanetData, SiteData } from '../data/types';
 import { makeGround, type Ground } from '../gen/height';
+import type { Dir } from '../gen/vec';
 import type { Collider, WalkWorld } from '../player/walker';
 import { groundColor } from '../render/palette';
 import { toon } from '../render/toon';
 import { workerSource } from '../terrain/pool';
 import { Terrain } from '../terrain/terrain';
+import { Finds } from './finds';
 import { buildProps, disposeProps, type Props } from './props';
 import { Scatter } from './scatter';
 
@@ -16,6 +18,7 @@ export class Body {
   readonly ground: Ground;
   readonly terrain: Terrain;
   readonly props: Props;
+  readonly finds: Finds;
   readonly scatter: Scatter;
   readonly walk: WalkWorld;
   private sea: Mesh | null = null;
@@ -23,7 +26,7 @@ export class Body {
   private moving: Collider[] = [];
 
   /** workers: build the terrain chunks in web workers (false: on the main thread, for comparison) */
-  constructor(readonly planet: PlanetData, sites: SiteData[], workers = true) {
+  constructor(readonly planet: PlanetData, sites: SiteData[], finds: FindData[], workers = true) {
     const p = planet;
     this.ground = makeGround(p, sites);
     this.terrain = new Terrain(
@@ -38,11 +41,14 @@ export class Body {
       this.sea.receiveShadow = true;
       this.group.add(this.sea);
     }
-    this.props = buildProps(p, this.ground, sites);
+    this.finds = new Finds(p, this.ground, finds, sites);
+    this.group.add(this.finds.group);
+    const blocked = (d: Dir) => this.finds.blocks(d);
+    this.props = buildProps(p, this.ground, sites, blocked);
     this.group.add(this.props.group);
-    this.scatter = new Scatter(p, this.ground, sites);
+    this.scatter = new Scatter(p, this.ground, sites, blocked);
     this.group.add(this.scatter.group);
-    this.walk = { radius: p.radius, g: p.g, seaLevel: p.seaLevel, height: this.ground.height, colliders: this.props.colliders };
+    this.walk = { radius: p.radius, g: p.g, seaLevel: p.seaLevel, height: this.ground.height, colliders: [...this.props.colliders, ...this.finds.colliders] };
   }
 
   /** builds everything around the eye, for the start: plants and rocks at once, the ground when the workers are done */
@@ -50,7 +56,7 @@ export class Body {
     this.scatter.prebuild(eye);
     this.refreshColliders();
     await this.terrain.prebuild(eye);
-    this.walk.colliders = [...this.props.colliders, ...this.scatter.colliders];
+    this.walk.colliders = [...this.fixedColliders];
   }
 
   /** every frame, with the camera position in the planet frame */
@@ -68,17 +74,18 @@ export class Body {
 
   /** only the fixed obstacles: trees and rocks, for the ship */
   get fixedColliders(): Collider[] {
-    return [...this.props.colliders, ...this.scatter.colliders];
+    return [...this.props.colliders, ...this.finds.colliders, ...this.scatter.colliders];
   }
 
   private refreshColliders() {
-    this.walk.colliders = [...this.props.colliders, ...this.scatter.colliders, ...this.moving];
+    this.walk.colliders = [...this.fixedColliders, ...this.moving];
   }
 
   dispose() {
     this.terrain.dispose();
     this.sea?.geometry.dispose();
     disposeProps(this.props);
+    this.finds.dispose();
     this.scatter.dispose();
     this.group.removeFromParent();
   }

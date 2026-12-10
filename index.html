@@ -61,6 +61,23 @@
       #fade { position: fixed; inset: 0; background: #000; opacity: 0; transition: opacity 0.35s; pointer-events: none; }
       #fade.on { opacity: 1; }
       #prompt { position: fixed; left: 50%; bottom: 22%; transform: translateX(-50%); padding: 0.35rem 0.8rem; background: var(--panel); border-radius: 8px; font-size: 0.9rem; pointer-events: none; }
+      #prompt .bar { height: 3px; margin-top: 0.3rem; background: var(--line); border-radius: 2px; overflow: hidden; }
+      #prompt .bar i { display: block; height: 100%; background: var(--accent); }
+      .scan-mark { position: fixed; transform: translate(-50%, -130%); padding: 0.12rem 0.45rem; background: rgba(10, 25, 35, 0.6); border: 1px solid rgba(143, 240, 255, 0.55); border-radius: 6px; color: var(--accent); font-size: 0.75rem; white-space: nowrap; pointer-events: none; }
+      .scan-mark.known { color: var(--text); border-color: var(--line); }
+      #codex { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(5, 10, 18, 0.5); pointer-events: none; }
+      #codex .codex-card { width: min(44rem, calc(100vw - 2rem)); max-height: 82vh; box-sizing: border-box; overflow: auto; padding: 1.4rem 1.8rem; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; font-size: 0.9rem; line-height: 1.45; }
+      #codex h2 { margin: 0 0 0.6rem; letter-spacing: 0.08em; }
+      #codex h3 { margin: 1.1rem 0 0.4rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); }
+      #codex p { margin: 0.2rem 0 0; }
+      #codex .dim { color: var(--dim); font-weight: 400; }
+      #codex .title { font-weight: 600; }
+      #codex .codex-q { padding: 0.5rem 0.7rem; border-left: 3px solid var(--accent); background: rgba(143, 240, 255, 0.07); border-radius: 4px; }
+      #codex .codex-q .q { font-weight: 600; color: var(--accent); }
+      #codex .codex-q .place { color: var(--dim); margin-top: 0.15rem; }
+      #codex .codex-i, #codex .codex-e { margin: 0.5rem 0; }
+      #codex .codex-i.done .title::after { content: ' · beantwortet'; color: var(--dim); font-weight: 400; }
+      #codex .foot { margin-top: 1rem; font-size: 0.78rem; }
       #fps { position: fixed; left: 0.8rem; top: 0.6rem; padding: 0.2rem 0.5rem; background: var(--panel); border-radius: 6px; font: 12px ui-monospace, monospace; pointer-events: none; }
       #version { position: fixed; right: 0.6rem; bottom: 0.4rem; color: rgba(255, 255, 255, 0.55); font: 11px ui-monospace, monospace; pointer-events: none; }
 
@@ -78,7 +95,7 @@
     <div id="start">
       <div class="card">
         <h1>FRONTIER</h1>
-        <p class="sub">Phase 1 · Mira, an der Absturzstelle</p>
+        <p class="sub">Phase 1b · Mira, an der Absturzstelle</p>
         <div class="cols">
         <div>
         <table class="keys">
@@ -87,6 +104,9 @@
           <tr><td>Shift</td><td>rennen</td></tr>
           <tr><td>Leertaste</td><td>springen</td></tr>
           <tr><td>E</td><td>ins Schiff einsteigen, gelandet aussteigen</td></tr>
+          <tr><td>F</td><td>Scan-Puls: ein Ring läuft 60 m weit, was er trifft, antwortet</td></tr>
+          <tr><td>E halten</td><td>aus der Nähe anvisiertes Objekt analysieren</td></tr>
+          <tr><td>TAB</td><td>Codex: Einträge, Erkenntnisse, offene Fragen</td></tr>
           <tr><td>V</td><td>Ansicht: 3. / 1. / 2. Person, im Schiff Cockpit</td></tr>
           <tr><td>Mausrad</td><td>Abstand der Kamera</td></tr>
         </table>

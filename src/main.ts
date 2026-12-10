@@ -1,5 +1,7 @@
 // Phase 1: at the crash site on Mira, on foot (first, third or second person with V) or in the ship:
 // get in with E, take off and land with G, hover and fly (src/ship/).
+// Phase 1b: F sends a scan pulse, E held analyses a find up close, TAB opens the codex (src/systems/). The
+// scanner, the codex and the rest talk over the event bus (src/core/events.ts).
 // Camera-relative rendering: the camera stays at the origin and the world is moved by minus the eye
 // position every frame, so the GPU only ever sees small numbers (TECHNICAL_ARCHITECTURE, 2.1).
 import {
@@ -7,7 +9,10 @@ import {
   SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three';
 import { Sound, type Tone } from './audio/sound';
+import { newBus } from './core/events';
 import { Input } from './core/input';
+import { CATEGORY_LABEL } from './data/codex';
+import { MIRA_FINDS } from './data/finds/mira';
 import { MIRA } from './data/planets/mira';
 import { EXPEDITION } from './data/ships/expedition';
 import { MIRA_SITES } from './data/sites/mira';
@@ -24,10 +29,14 @@ import { Explosion } from './ship/explosion';
 import { LandingMarker } from './ship/marker';
 import { ShipModel } from './ship/model';
 import { Sky } from './render/sky';
+import { Codex } from './systems/codex';
+import { SCAN, Scanner } from './systems/scanner';
 import { loadSettings, RADII, saveSettings } from './settings';
 import { orbitFrame } from './universe/orbits';
+import { CodexView } from './ui/codex';
 import { DebugPanel } from './ui/debug';
 import { Horizon } from './ui/horizon';
+import { ScanMarkers } from './ui/markers';
 import { Moon } from './world/moon';
 import { startFacing } from './world/props';
 import { Body } from './world/world';
@@ -159,6 +168,7 @@ async function rescue() {
   await new Promise((r) => setTimeout(r, 350));
   // a crash in progress ends here too: the new ship is the one at the crash site; so does getting in or out
   boarding = null;
+  scanner.reset();
   explosion?.dispose();
   explosion = null;
   shake = 0;
@@ -185,10 +195,12 @@ async function buildBody(radius: number) {
   const fwd = walker?.fwd.clone();
   const keepShip = ship ? { dir: ship.pos.clone().normalize(), fwd: new Vector3(0, 0, 1).applyQuaternion(ship.q) } : null;
   ready = false;
-  // getting in or out stops where it is: the places it went between belong to the old size
+  // getting in or out stops where it is: the places it went between belong to the old size; so does a pulse
   boarding = null;
+  scanner.reset();
+  markers.clear();
   body?.dispose();
-  const b = (body = new Body({ ...MIRA, radius }, MIRA_SITES, TERRAIN_WORKERS));
+  const b = (body = new Body({ ...MIRA, radius }, MIRA_SITES, MIRA_FINDS, TERRAIN_WORKERS));
   body.terrain.morphing = morphOn;
   root.add(body.group);
   // sky and Pip belong to this size of Mira: Pip's circle grows with the planet
@@ -261,6 +273,40 @@ root.add(marker.mesh);
 const shipCam = new ShipCamera();
 // (the sound is made before the body: a crash needs it)
 const sound = new Sound();
+
+// ---------- scanner and codex (phase 1b): systems that talk over the bus ----------
+const bus = newBus();
+const scanner = new Scanner(bus, () => body.finds.targets);
+const codex = new Codex(bus);
+const codexView = new CodexView(document.body, codex);
+const markers = new ScanMarkers(document.body);
+const findEntry = new Map(MIRA_FINDS.map((f) => [f.id, f.entry]));
+/** what a scan mark says: the kind while unknown, the name once in the codex */
+function markLabel(find: string) {
+  const e = codex.entry(findEntry.get(find) ?? '');
+  if (!e) return { text: 'Unbekannt', known: false };
+  return codex.knows(e.id) ? { text: e.name, known: true } : { text: `Unbekannt · ${CATEGORY_LABEL[e.category]}`, known: false };
+}
+bus.on('scan:pulse', () => sound.pulse());
+bus.on('scan:hit', ({ target, dist }) => {
+  body.finds.flash(target);
+  markers.mark(target.find, target.pos, performance.now() / 1000);
+  // farther away a little quieter; a vein's clusters louder and higher the nearer they are to where it leads
+  const near = 1 - (0.6 * dist) / SCAN.range;
+  if (target.shape === 'stele') sound.chime([110, 165, 220], near, 2.4);
+  else if (target.shape === 'marker') sound.chime([220, 277.2, 329.6, 440], near * 1.2, 3.2);
+  else sound.chime([440 * 2 ** target.voice], near * (0.25 + 0.75 * target.voice), 1.1);
+});
+bus.on('codex:entry', ({ entry }) => {
+  note(`Neu im Codex: ${entry.name} · TAB`, 'found');
+  if (codexView.open) codexView.render();
+});
+bus.on('codex:insight', ({ insight }) => {
+  note(`Erkenntnis: ${insight.title} · TAB`, 'insight', 4500);
+  // the veins light up in a wave towards where they lead
+  body.finds.celebrate();
+  if (codexView.open) codexView.render();
+});
 const settings = loadSettings();
 // automated checks always run on the size from the GDD, whatever was chosen in this browser
 void buildBody(AUTOSTART ? MIRA.radius : settings.radius);
@@ -352,6 +398,7 @@ document.addEventListener('pointerlockchange', () => {
     (document.activeElement as HTMLElement | null)?.blur?.();
   }
   sound.setPaused(!running);
+  if (!running) codexView.toggle(false);
   startEl.classList.toggle('hidden', running);
   document.getElementById('start-go')!.textContent = started ? 'Pausiert · klicken zum Weiterspielen' : 'Klicken zum Starten';
 });
@@ -395,6 +442,10 @@ Object.assign(window, {
     get body() { return body; },
     get ready() { return ready; },
     debug,
+    codex,
+    scanner,
+    bus,
+    get finds() { return body.finds; },
     set drive(f: typeof drive) { drive = f; },
   },
 });
@@ -410,13 +461,20 @@ const TONE: Record<string, Tone> = {
   'Landeautomatik: kein Landeplatz in der Nähe': 'warn', 'Schon gelandet': 'warn', [RESCUE_ASK]: 'warn',
   'Notruf: zurück an der Absturzstelle': 'land',
 };
-function toast(msg: string) {
+function toast(msg: string, tone?: Tone, ms = 2600) {
   if (msg === 'Bodenberührung') sound.thump(0.7);
   else if (msg === 'Absturz') boom();
-  else sound.tone(TONE[msg] ?? (msg.startsWith('Zum Landen') ? 'warn' : 'info'));
+  else sound.tone(tone ?? TONE[msg] ?? (msg.startsWith('Zum Landen') ? 'warn' : 'info'));
   toastEl.textContent = msg;
   toastEl.classList.remove('off');
-  toastUntil = performance.now() + 2600;
+  toastUntil = performance.now() + ms;
+}
+/** codex messages one after the other: a new entry and the insight it brings come in the same moment */
+let noteFree = 0;
+function note(msg: string, tone: Tone, ms = 3000) {
+  const now = performance.now(), at = Math.max(now, noteFree);
+  noteFree = at + ms * 0.7;
+  setTimeout(() => toast(msg, tone, ms), at - now);
 }
 
 /** the camera after a crash: 32 m back along the way the ship came, 12 m up, looking at the place */
@@ -476,6 +534,10 @@ let wasSpace = false;
 const seatQ = new Quaternion();
 /** when the frame rate in the corner is written next (performance.now(), ms) */
 let fpsNext = 0;
+/** the find aimed at and the step of the analysis last ticked */
+let aimed: ReturnType<Scanner['aim']> = null;
+let tickStep = 0;
+const fwdTmp = new Vector3(), qInv = new Quaternion();
 /** single presses and mouse movement wait here for the next physics step: a frame shorter than one step
  * (120 Hz screens, a short frame after a long one) runs no step, and they would be lost at its end */
 const pend = { land: false, autoLand: false, yaw: 0, pitch: 0 };
@@ -503,16 +565,31 @@ function frame(now: number) {
       toast(RESCUE_ASK);
     }
   }
+  // TAB: the codex; while it is open the game takes no other keys and no mouse (the physics runs on)
+  if (running && started && input.hit('Tab')) codexView.toggle();
+  const control = running && ready && !boarding && !codexView.open;
   const m = input.mouse();
+  if (codexView.open) m.dx = m.dy = 0;
+  // F: a scan pulse, on foot from the feet, in the ship from under it
+  if (control && input.hit('KeyF') && ship.mode !== 'wrecked') scanner.fire(inShip ? ship.pos : walker.pos);
+  if (running && ready) scanner.update(dt);
+  // aiming at a find on foot (with last frame's camera); one not yet in the codex can be analysed with E held
+  aimed = control && !inShip ? scanner.aim(walker.pos, cam, fwdTmp.set(0, 0, -1).applyQuaternion(q)) : null;
+  const analysable = aimed && !codex.knows(aimed.entry) ? aimed : null;
+  const progress = scanner.hold(analysable, input.held('KeyE'), running ? dt : 0);
+  const step = Math.floor(progress * 8);
+  if (step !== tickStep && progress > 0) sound.tick(progress);
+  tickStep = step;
   const near = !inShip && shipPoint(ship, 0, CENTRE_Y, 0, tmp).distanceTo(walker.pos) < BOARD_REACH;
-  if (inShip) shipCam.zoom(input.wheel());
+  if (codexView.open) codexView.scroll(input.wheel());
+  else if (inShip) shipCam.zoom(input.wheel());
   else views.zoom(input.wheel());
-  if (running && ready && !boarding && input.hit('KeyV')) {
+  if (control && input.hit('KeyV')) {
     if (inShip) shipCam.toggle();
     else views.next();
   }
-  // E: get in when close, get out once landed (in flight E rolls)
-  if (running && ready && !boarding && input.hit('KeyE')) {
+  // E: get in when close, get out once landed (in flight E rolls); aimed at a find, E analyses instead
+  if (control && !analysable && input.hit('KeyE')) {
     if (!inShip && near) {
       startBoarding('in');
     } else if (inShip && ship.mode === 'landed') {
@@ -546,13 +623,15 @@ function frame(now: number) {
   if (running && ready && !boarding) {
     pend.yaw += m.dx * look.sensitivity;
     pend.pitch -= m.dy * look.sensitivity;
-    if (inShip) {
+    if (inShip && control) {
       pend.land ||= input.hit('KeyG');
       pend.autoLand ||= input.hit('KeyL');
     }
     const shipIn = noShipInput();
     const wi = noWalkInput();
-    if (inShip) {
+    if (!control) {
+      // the codex is open: no keys
+    } else if (inShip) {
       // the arrow keys work like W A S D
       shipIn.throttle = input.axis(BACK, FWD);
       shipIn.strafe = input.axis(LEFT, RIGHT);
@@ -662,6 +741,14 @@ function frame(now: number) {
   avatar.root.visible = !(inShip && ship.mode === 'wrecked') && cam.distanceTo(tmp.copy(avatar.root.position).addScaledVector(up, 1.2)) > 1.1;
   root.position.copy(cam).negate();
   camera.quaternion.copy(q);
+  // the scan ring on the ground: its centre in view space
+  const pl = scanner.pulse, ring = body.terrain.scan;
+  if (pl) {
+    ring.center.value.copy(pl.origin).sub(cam).applyQuaternion(qInv.copy(q).invert());
+    ring.radius.value = pl.r;
+    ring.on.value = 1 - (pl.r / SCAN.range) ** 2;
+  } else ring.on.value = 0;
+  body.finds.update(adt);
   body.update(inShip ? cam : eye);
 
   // the air thins with height: less haze, a darker sky, stars and planets come out
@@ -690,8 +777,16 @@ function frame(now: number) {
   sun.position.copy(sunDir).multiplyScalar(300);
   sun.target.position.set(0, 0, 0);
 
-  prompt.textContent = 'E einsteigen';
-  prompt.classList.toggle('hidden', !(near && running && ready && !boarding));
+  markers.update(camera, cam, q, now / 1000, markLabel);
+  if (aimed) {
+    const e = codex.entry(aimed.entry)!;
+    if (analysable) prompt.innerHTML = `E halten: ${CATEGORY_LABEL[e.category]} analysieren<div class="bar"><i style="width:${(progress * 100).toFixed(0)}%"></i></div>`;
+    else prompt.textContent = `${e.name} · im Codex (TAB)`;
+    prompt.classList.remove('hidden');
+  } else {
+    prompt.textContent = 'E einsteigen';
+    prompt.classList.toggle('hidden', !(near && control));
+  }
   if (toastUntil && now > toastUntil) {
     toastEl.classList.add('off');
     toastUntil = 0;
@@ -710,21 +805,25 @@ function frame(now: number) {
   const ll = latLon(who);
   const toStart = up.distanceTo(startUp) * body.planet.radius;
   const where = toStart < 60 ? 'an der Absturzstelle' : `${toStart.toFixed(0)} m bis zur Absturzstelle`;
+  const news = codex.unread ? ' · <span style="color:var(--accent)">neu im Codex (TAB)</span>' : '';
   if (inShip) {
     const overGround = Math.max(0, gearClearance(ship, body.walk));
     const keys = ship.mode === 'wrecked' ? 'Ein neues Schiff steht gleich an der Absturzstelle bereit'
-      : ship.mode === 'landed' ? 'G starten · E aussteigen · V Cockpit'
+      : ship.mode === 'landed' ? 'G starten · E aussteigen · V Cockpit · F Scan-Puls'
       : ship.auto ? 'Die Landeautomatik fliegt · L, Schub oder Steigen übernimmt wieder'
       : ship.landing ? 'sinkt zur Landung · G abbrechen'
       : ship.mode === 'hover' ? 'W/S Schub · Leertaste/C steigen/sinken · G landen · L Landeautomatik · X bremsen'
       : 'Maus lenken · W/S Schub · Shift Boost · Q/E rollen · X bremsen · L Landeautomatik';
     const label = ship.auto ? 'Landeautomatik' : MODE_LABEL[ship.mode];
     const groundInfo = ground ? ` · <span style="color:${ground.ok ? '#7dff9a' : '#ff8f80'}">Landen: ${ground.why}</span>` : '';
-    hud.innerHTML = `<div class="place">${body.planet.name} · ${label}${ship.landing ? ' · Landeanflug' : ''}${atm < 0.02 ? ' · Weltraum' : ''}${groundInfo}</div>`
+    hud.innerHTML = `<div class="place">${body.planet.name} · ${label}${news}${ship.landing ? ' · Landeanflug' : ''}${atm < 0.02 ? ' · Weltraum' : ''}${groundInfo}</div>`
       + `<div class="dim">${overGround.toFixed(0)} m über Grund · ${ship.vel.length().toFixed(0)} m/s · Schub ${(ship.throttle * 100).toFixed(0)} % · ${SHIP_VIEW_LABEL[shipCam.view]} · ${where}</div>`
       + `<div class="keys-hint">${keys}</div>`;
   } else {
-    hud.innerHTML = `<div class="place">${body.planet.name}</div><div class="dim">${VIEW_LABEL[views.view]} · ${overSea.toFixed(0)} m über dem Meer · ${where}</div>`;
+    const question = codex.openQuestions()[0];
+    hud.innerHTML = `<div class="place">${body.planet.name}${news}</div><div class="dim">${VIEW_LABEL[views.view]} · ${overSea.toFixed(0)} m über dem Meer · ${where}</div>`
+      + (question ? `<div class="dim">Offene Frage: ${question.text}</div>` : '')
+      + `<div class="keys-hint">F Scan-Puls · E halten: analysieren · TAB Codex</div>`;
   }
 
   const f = debug.frameStats(), st = body.terrain.stats(), info = renderer.info.render;
