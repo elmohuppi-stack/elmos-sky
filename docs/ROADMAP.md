@@ -125,16 +125,30 @@ Offen: Abnahme und Entscheidungspunkt mit einem Testspieler.
 
 Ziel: Nahtlos von Mira nach Pip.
 
-- [ ] Sonnensystem als Daten, Kreisbahnen, Bezugssystem-Wechsel
+- [x] Sonnensystem als Daten, Kreisbahnen, Bezugssystem-Wechsel (0.1.8, `src/universe/frames.ts`)
 - [ ] Logarithmischer Tiefenpuffer oder Reversed-Z (entscheiden)
 - [ ] Atmosphären-Hülle mit Übergang zu Schwarz und Sternen (*aus Oliversum*: Atmosphärenrand aus `src/world/sky.ts`); erste Fassung seit 0.1.1, hier mit Streuung und für jeden Körper
 - [ ] Raummodus des Schiffs, Pulsantrieb mit automatischem Abbremsen
-- [ ] Pip mit 300 m Radius und niedriger Schwerkraft, **Mindestgriff der Füße** (*aus Oliversum*: Griff 25 m/s² × max(0,35; √(g / 9,81)))
-- [ ] Kreisbahnen von Pip und den Planeten als Funktion der Zeit (*aus Oliversum*: `src/systems/kepler.ts`, nur die Körper); Kreisbahnen ohne Bezugssystem-Wechsel stehen seit 0.1.1
+- [x] Pip mit 300 m Radius und niedriger Schwerkraft, **Mindestgriff der Füße** (*aus Oliversum*: Griff 25 m/s² × max(0,35; √(g / 9,81))). *Den Mindestgriff braucht FRONTIER nicht: Die Füße beschleunigen hier unabhängig von der Schwerkraft, Gehen auf Pip (1,6 m/s²) ist nicht zäh.*
+- [x] Kreisbahnen von Pip und den Planeten als Funktion der Zeit (*aus Oliversum*: `src/systems/kepler.ts`, nur die Körper); Kreisbahnen seit 0.1.1, die Bahngeschwindigkeit für den Wechsel seit 0.1.8
 - [ ] Fernbild der Körper nur, wenn die Messung zeigt, dass ferne Körper zu grob oder zu teuer sind (*aus Oliversum*: gebacken in Workern, im Browser behalten)
 - [x] Entscheidung WebGL oder WebGPU: WebGL bis mindestens v1.0 (vorgezogen, 8.12.2026)
 
 **Abnahme:** Von Mira starten, ins All steigen, auf Pip landen, einmal zu Fuß um den Mond laufen, zurückfliegen – ohne Ladebildschirm und ohne Ruckler über 50 ms.
+
+**Stand 0.1.8, Pip ist begehbar:**
+- Pip ist ein echter Körper mit Gelände aus derselben Höhenfunktion wie Mira (`src/data/planets/pip.ts`): grau, sanft gewellt, ohne Luft, Pflanzen und Meer, Schwerkraft 1,6 m/s². Drei Viertel der Fläche sind flacher als 20°, Landen klappt also wie auf Mira.
+- Bezugssystem-Wechsel nach Architektur 2.2: Innerhalb von 8 Pip-Radien (2,4 km) rechnet das Spiel in Pips System, verlassen wird es erst bei 2,76 km, damit es an der Grenze nicht hin und her springt. Position und Geschwindigkeit werden umgerechnet, nichts springt. Die Systeme verschieben sich nur, sie drehen sich nicht.
+- Im Browser geprüft: Anflug, Wechsel, Landen, Aussteigen, Laufen, Springen und der Rückweg in Miras System. Mira hängt groß über Pips Horizont, Pip steht am Himmel über der Absturzstelle.
+- Bei tiefer Sonne steht der Schatten weiter vom Boden ab (`normalBias` nach Sonnenhöhe), sonst zeigen sich auf Pip feine Streifen.
+- Die Attrappe `world/moon.ts` ist entfallen.
+
+Offen in Phase 2:
+- Raummodus und Pulsantrieb.
+- Atmosphäre mit Streuung.
+- Eine Messstrecke nach Pip für die Abnahme.
+- Krater für Pip.
+- Beim Wechsel richtet sich das „Oben“ des Schiffs auf den neuen Körper aus, in etwa einer halben Sekunde. Prüfen, ob das stört.
 **Veröffentlichung:** Flug-Demo in der Spielesammlung online stellen (wie Oliversum und Benweltall: nichts von fremden Servern, Rücklink, Impressum, Datenschutz; Ablauf *aus Oliversum*: `scripts/to-games.sh`) und Rückmeldungen sammeln.
 
 ## Phase 3 – Mira wird schön (ca. 6–10 Wochen)

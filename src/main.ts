@@ -2,6 +2,7 @@
 // get in with E, take off and land with G, hover and fly (src/ship/).
 // Phase 1b: F sends a scan pulse, E held analyses a find up close, TAB opens the codex (src/systems/). The
 // scanner, the codex and the rest talk over the event bus (src/core/events.ts).
+// Phase 2: Pip is a body one can land and walk on; near it everything is computed in its frame (universe/frames.ts).
 // Camera-relative rendering: the camera stays at the origin and the world is moved by minus the eye
 // position every frame, so the GPU only ever sees small numbers (TECHNICAL_ARCHITECTURE, 2.1).
 import {
@@ -14,6 +15,7 @@ import { Input } from './core/input';
 import { CATEGORY_LABEL } from './data/codex';
 import { MIRA_FINDS } from './data/finds/mira';
 import { MIRA } from './data/planets/mira';
+import { PIP } from './data/planets/pip';
 import { EXPEDITION } from './data/ships/expedition';
 import { MIRA_SITES } from './data/sites/mira';
 import { HOME_SYSTEM } from './data/system';
@@ -32,12 +34,12 @@ import { Sky } from './render/sky';
 import { Codex } from './systems/codex';
 import { SCAN, Scanner } from './systems/scanner';
 import { loadSettings, RADII, saveSettings } from './settings';
-import { orbitFrame } from './universe/orbits';
+import { type FrameState, pickFrame, rebase } from './universe/frames';
+import { bodyPosition, bodyVelocity, orbitFrame } from './universe/orbits';
 import { CodexView } from './ui/codex';
 import { DebugPanel } from './ui/debug';
 import { Horizon } from './ui/horizon';
 import { ScanMarkers } from './ui/markers';
-import { Moon } from './world/moon';
 import { startFacing } from './world/props';
 import { Body } from './world/world';
 
@@ -115,8 +117,15 @@ const orbits = orbitFrame(HOME_SYSTEM, sunDir, side);
 /** game time, seconds: moves the planets and Pip */
 let gameTime = 0;
 let skyView: Sky;
-let moon: Moon;
 
+/** Mira and Pip, each with ground, terrain and everything on it */
+let mira: Body;
+let pip: Body;
+/** Pip's circle round Mira; it grows with Mira's size */
+const PIP_ORBIT = HOME_SYSTEM.bodies.find((x) => x.id === 'pip')!;
+let pipSky = PIP_ORBIT;
+/** the body whose frame everything is computed in (TECHNICAL_ARCHITECTURE, 2.2): Mira, or Pip when the
+ * ship is near it. Ship, walker, camera and finds are relative to its centre; the other body moves */
 let body: Body;
 let walker: Walker;
 let ship: Ship;
@@ -126,14 +135,58 @@ let boarding: Boarding | null = null;
 /** the ground around the player is built: the game can be played (and measured) */
 let ready = false;
 
+/** where a body's centre is and how it moves, in Mira's frame */
+function stateOf(b: Body, out: FrameState): FrameState {
+  if (b === pip) {
+    bodyPosition(pipSky, orbits, gameTime, out.pos);
+    bodyVelocity(pipSky, orbits, gameTime, out.vel);
+  } else {
+    out.pos.set(0, 0, 0);
+    out.vel.set(0, 0, 0);
+  }
+  return out;
+}
+const fsA: FrameState = { pos: new Vector3(), vel: new Vector3() }, fsB: FrameState = { pos: new Vector3(), vel: new Vector3() };
+/** a body's centre in the frame now */
+function centreOf(b: Body, out: Vector3): Vector3 {
+  return out.copy(stateOf(b, fsA).pos).sub(stateOf(body, fsB).pos);
+}
+
+/** into another body's frame: ship, walker and camera keep where they are and how they move */
+function setFrame(next: Body) {
+  if (next === body) return;
+  const from = stateOf(body, { pos: new Vector3(), vel: new Vector3() }), to = stateOf(next, { pos: new Vector3(), vel: new Vector3() });
+  rebase(ship.pos, ship.vel, from, to);
+  rebase(walker.pos, walker.vel, from, to);
+  rebase(cam, null, from, to);
+  // the landing automatic aims at a place on the old body
+  ship.auto = null;
+  ship.landing = false;
+  body.setMoving([]);
+  scanner.reset();
+  markers.clear();
+  body = next;
+}
+
+/** back to Mira's frame without converting anything: for jumps back to the crash site */
+function toMira() {
+  if (body === mira) return;
+  body.setMoving([]);
+  scanner.reset();
+  markers.clear();
+  body = mira;
+}
+
 function spawnAtStart() {
   // behind and beside the ship, so it stands ahead on the left, looking towards the stele on its hill
-  const dir = startUp.clone().addScaledVector(side, 7 / body.planet.radius).addScaledVector(toStele, -14 / body.planet.radius).normalize();
-  walker = newWalker(body.walk, dir, toStele);
+  toMira();
+  const dir = startUp.clone().addScaledVector(side, 7 / mira.planet.radius).addScaledVector(toStele, -14 / mira.planet.radius).normalize();
+  walker = newWalker(mira.walk, dir, toStele);
 }
 
 /** the ship back on its feet at the crash site */
 function shipAtStart() {
+  toMira();
   ship = newShip(shipWorld(), startUp, startFacing(startUp));
   wreckTimer = 0;
   shipModel.root.visible = true;
@@ -176,10 +229,10 @@ async function rescue() {
   spawnAtStart();
   shipCam.reset();
   // in the ship one stays in it (landed, ready to take off), on foot one stands beside it
-  const b = body;
+  const b = mira;
   await b.prebuild(inShip ? shipPoint(ship, 0, CENTRE_Y, 0, new Vector3()) : eyePos(walker, new Vector3()));
   // a new planet size chosen meanwhile sets ready itself
-  if (b === body) ready = true;
+  if (b === mira) ready = true;
   fadeEl.classList.remove('on');
   rescuing = false;
   toast('Notruf: zurück an der Absturzstelle');
@@ -187,43 +240,61 @@ async function rescue() {
 
 /** the world as the ship sees it: trees and rocks, not its own hull */
 function shipWorld() {
-  return { ...body.walk, colliders: [...body.fixedColliders, moon.collider] };
+  return { ...body.walk, colliders: body.fixedColliders };
 }
 
+/** builds Mira at a size (the first time, and when another size is chosen) and Pip once */
 async function buildBody(radius: number) {
-  const keep = walker ? walker.pos.clone().normalize() : null;
+  // on Mira the player is put back where they were on the new size; on Pip nothing changes for them
+  const onMira = !mira || body === mira;
+  const keep = walker && onMira ? walker.pos.clone().normalize() : null;
   const fwd = walker?.fwd.clone();
-  const keepShip = ship ? { dir: ship.pos.clone().normalize(), fwd: new Vector3(0, 0, 1).applyQuaternion(ship.q) } : null;
+  const keepShip = ship && onMira ? { dir: ship.pos.clone().normalize(), fwd: new Vector3(0, 0, 1).applyQuaternion(ship.q) } : null;
   ready = false;
   // getting in or out stops where it is: the places it went between belong to the old size; so does a pulse
   boarding = null;
   scanner.reset();
   markers.clear();
-  body?.dispose();
-  const b = (body = new Body({ ...MIRA, radius }, MIRA_SITES, MIRA_FINDS, TERRAIN_WORKERS));
-  body.terrain.morphing = morphOn;
-  root.add(body.group);
-  // sky and Pip belong to this size of Mira: Pip's circle grows with the planet
+  mira?.dispose();
+  const b = (mira = new Body({ ...MIRA, radius }, MIRA_SITES, MIRA_FINDS, TERRAIN_WORKERS));
+  mira.terrain.morphing = morphOn;
+  root.add(mira.group);
+  if (onMira) body = mira;
+  // sky and Pip's circle belong to this size of Mira: the circle grows with the planet
   skyView?.dispose();
-  skyView = new Sky(HOME_SYSTEM, body.planet, orbits, sunDir);
+  skyView = new Sky(HOME_SYSTEM, mira.planet, orbits, sunDir);
   scene.add(skyView.group);
   root.add(skyView.rim);
-  moon?.dispose();
-  const pip = HOME_SYSTEM.bodies.find((x) => x.parent === HOME_SYSTEM.home)!;
-  moon = new Moon({ ...pip, orbit: pip.orbit * (radius / MIRA.refRadius) }, orbits, MIRA.seed + 900);
-  moon.update(gameTime);
-  root.add(moon.mesh);
-  if (keep) walker = newWalker(body.walk, keep, fwd);
-  else spawnAtStart();
-  // a new size puts the ship down where it was, landed
-  if (keepShip) ship = newShip(shipWorld(), keepShip.dir, keepShip.fwd);
-  else shipAtStart();
-  shipCam.reset();
-  await body.prebuild(inShip ? shipPoint(ship, 0, CENTRE_Y, 0, new Vector3()) : eyePos(walker, new Vector3()));
+  pipSky = { ...PIP_ORBIT, orbit: PIP_ORBIT.orbit * (radius / MIRA.refRadius) };
+  if (!pip) {
+    pip = new Body(PIP, [], [], TERRAIN_WORKERS);
+    pip.terrain.morphing = morphOn;
+    root.add(pip.group);
+  }
+  if (onMira) {
+    if (keep) walker = newWalker(mira.walk, keep, fwd);
+    else spawnAtStart();
+    // a new size puts the ship down where it was, landed
+    if (keepShip) ship = newShip(shipWorld(), keepShip.dir, keepShip.fwd);
+    else shipAtStart();
+    shipCam.reset();
+  }
+  // the body one is on in full, the other as seen from here
+  const at = inShip ? shipPoint(ship, 0, CENTRE_Y, 0, new Vector3()) : eyePos(walker, new Vector3());
+  const other = body === mira ? pip : mira;
+  await Promise.all([body.prebuild(at), other.prebuild(at.clone().sub(centreOf(other, new Vector3())))]);
   // a newer size may have been chosen meanwhile
-  if (b !== body) return;
+  if (b !== mira) return;
+  placeBodies();
   await warmUp();
-  if (b === body) ready = true;
+  if (b === mira) ready = true;
+}
+
+/** each body's group at its centre in the frame now, and the atmosphere's rim round Mira */
+function placeBodies() {
+  centreOf(mira, mira.group.position);
+  centreOf(pip, pip.group.position);
+  skyView.rim.position.copy(mira.group.position);
 }
 
 /** builds the shaders of everything in the scene now, hidden or out of view too (the engine flames, the
@@ -353,7 +424,7 @@ function showSettings() {
   musicVol.disabled = !settings.music;
   fpsBox.checked = settings.fps;
   horizonBox.checked = settings.horizon;
-  radiusSel.value = String(body?.planet.radius ?? settings.radius);
+  radiusSel.value = String(mira?.planet.radius ?? settings.radius);
   fpsEl.classList.toggle('hidden', !settings.fps);
   sound.configure(settings.sound, settings.music, settings.soundVolume, settings.musicVolume);
 }
@@ -415,7 +486,7 @@ debug.choice({
   label: 'Geomorphing',
   options: [{ label: 'an', value: 1 }, { label: 'aus', value: 0 }],
   get: () => (morphOn ? 1 : 0),
-  set: (v) => (body.terrain.morphing = morphOn = v > 0),
+  set: (v) => (mira.terrain.morphing = pip.terrain.morphing = morphOn = v > 0),
 });
 debug.slider({ label: 'Schiff max m/s', get: () => EXPEDITION.maxSpeed, set: (v) => (EXPEDITION.maxSpeed = v), min: 40, max: 400, step: 10 });
 debug.slider({ label: 'Schweben bis m/s', get: () => EXPEDITION.hoverMax, set: (v) => (EXPEDITION.hoverMax = v), min: 5, max: 60, step: 1 });
@@ -440,6 +511,12 @@ Object.assign(window, {
     get ship() { return ship; },
     get inShip() { return inShip; },
     get body() { return body; },
+    get mira() { return mira; },
+    /** direction to the sun (the same in every frame) */
+    sun: sunDir,
+    get pip() { return pip; },
+    /** a body's centre in the frame now */
+    centre: (id: string) => centreOf(id === 'pip' ? pip : mira, new Vector3()),
     get ready() { return ready; },
     debug,
     codex,
@@ -699,6 +776,13 @@ function frame(now: number) {
     }
   }
 
+  // near Pip the ship flies in Pip's frame, away from it in Mira's again (universe/frames.ts)
+  if (inShip && ready && !boarding && !explosion && ship.mode !== 'wrecked') {
+    const at = stateOf(body, fsA).pos.add(ship.pos);
+    const id = pickFrame(body === pip ? 'pip' : 'home', at, [{ id: 'pip', pos: stateOf(pip, fsB).pos, radius: pip.planet.radius }]);
+    setFrame(id === 'pip' ? pip : mira);
+  }
+
   body.setMoving(inShip ? [] : shipColliders(ship));
   shipModel.update(ship, running ? dt : 0, { canopy: boarding?.canopy ?? 0, pilot: inShip || !!boarding?.seated });
   // hovering low: a ring on the ground says whether the ship can land here
@@ -741,6 +825,9 @@ function frame(now: number) {
   avatar.root.visible = !(inShip && ship.mode === 'wrecked') && cam.distanceTo(tmp.copy(avatar.root.position).addScaledVector(up, 1.2)) > 1.1;
   root.position.copy(cam).negate();
   camera.quaternion.copy(q);
+  placeBodies();
+  const other = body === mira ? pip : mira;
+  other.terrain.scan.on.value = 0;
   // the scan ring on the ground: its centre in view space
   const pl = scanner.pulse, ring = body.terrain.scan;
   if (pl) {
@@ -748,19 +835,20 @@ function frame(now: number) {
     ring.radius.value = pl.r;
     ring.on.value = 1 - (pl.r / SCAN.range) ** 2;
   } else ring.on.value = 0;
-  body.finds.update(adt);
+  mira.finds.update(adt);
   body.update(inShip ? cam : eye);
+  other.update(tmp.copy(inShip ? cam : eye).sub(other.group.position), 0.5);
 
-  // the air thins with height: less haze, a darker sky, stars and planets come out
-  const p = body.planet, k = p.radius / p.refRadius;
-  const camAlt = cam.length() - p.radius - (p.seaLevel ?? 0);
+  // the air thins with height over Mira: less haze, a darker sky, stars and planets come out
+  const camHome = stateOf(body, fsA).pos.add(cam);
+  const p = mira.planet, k = p.radius / p.refRadius;
+  const camAlt = camHome.length() - p.radius - (p.seaLevel ?? 0);
   atm = 1 - smooth(p.sky.fadeStart * k, p.sky.top * k, camAlt);
   const thin = Math.max(atm, 0.001) ** 2;
   fog.near = p.sky.fogNear / thin;
   fog.far = p.sky.fogFar / thin;
   hemi.intensity = 1.1 * (0.3 + 0.7 * atm);
-  moon.update(gameTime);
-  skyView.update(cam, gameTime, atm);
+  skyView.update(camHome, gameTime, atm);
   const space = atm < 0.02;
   if (space !== wasSpace) {
     toast(space ? 'Weltraum' : 'Zurück in der Atmosphäre');
@@ -773,7 +861,9 @@ function frame(now: number) {
     air: atm,
     inShip,
   });
-  // the shadow box follows the camera
+  // the shadow box follows the camera; the lower the sun over the ground here, the more the shadow has to
+  // stand off it, or fine stripes appear (shadow acne: on Pip the sun is often low)
+  sun.shadow.normalBias = 0.12 / Math.max(0.2, up.dot(sunDir));
   sun.position.copy(sunDir).multiplyScalar(300);
   sun.target.position.set(0, 0, 0);
 
@@ -804,7 +894,8 @@ function frame(now: number) {
   const overSea = who.length() - body.planet.radius - (body.planet.seaLevel ?? 0);
   const ll = latLon(who);
   const toStart = up.distanceTo(startUp) * body.planet.radius;
-  const where = toStart < 60 ? 'an der Absturzstelle' : `${toStart.toFixed(0)} m bis zur Absturzstelle`;
+  const where = body !== mira ? `${((camHome.length() - mira.planet.radius) / 1000).toFixed(1)} km über Mira`
+    : toStart < 60 ? 'an der Absturzstelle' : `${toStart.toFixed(0)} m bis zur Absturzstelle`;
   const news = codex.unread ? ' · <span style="color:var(--accent)">neu im Codex (TAB)</span>' : '';
   if (inShip) {
     const overGround = Math.max(0, gearClearance(ship, body.walk));
@@ -821,7 +912,7 @@ function frame(now: number) {
       + `<div class="keys-hint">${keys}</div>`;
   } else {
     const question = codex.openQuestions()[0];
-    hud.innerHTML = `<div class="place">${body.planet.name}${news}</div><div class="dim">${VIEW_LABEL[views.view]} · ${overSea.toFixed(0)} m über dem Meer · ${where}</div>`
+    hud.innerHTML = `<div class="place">${body.planet.name}${news}</div><div class="dim">${VIEW_LABEL[views.view]} · ${body.planet.seaLevel === null ? '' : `${overSea.toFixed(0)} m über dem Meer · `}${where}</div>`
       + (question ? `<div class="dim">Offene Frage: ${question.text}</div>` : '')
       + `<div class="keys-hint">F Scan-Puls · E halten: analysieren · TAB Codex</div>`;
   }

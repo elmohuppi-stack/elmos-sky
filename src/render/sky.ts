@@ -3,7 +3,7 @@
 // fades (atm 1 on the ground, 0 above the planet's sky.top): the dome turns black, the stars come out,
 // the planets get brighter. From outside, a thin glowing rim shows the home planet's atmosphere.
 // Everything far sits on a sphere of SKY_R round the camera (the camera is the origin), is drawn first,
-// without depth, and the terrain simply covers it. Near bodies such as Pip are real meshes (world/moon.ts).
+// without depth, and the terrain simply covers it. Near bodies such as Pip are real bodies with terrain (world/world.ts).
 // Own GLSL shaders (WebGL until v1.0, OPEN_QUESTIONS); the planets' far look is a stand-in until phase 2.
 import {
   AdditiveBlending, BackSide, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, FrontSide, Group, Mesh,

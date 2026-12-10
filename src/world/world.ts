@@ -19,7 +19,8 @@ export class Body {
   readonly terrain: Terrain;
   readonly props: Props;
   readonly finds: Finds;
-  readonly scatter: Scatter;
+  /** plants and rocks; none on an airless body */
+  readonly scatter: Scatter | null;
   readonly walk: WalkWorld;
   private sea: Mesh | null = null;
   /** obstacles that move, like the ship's hull; set every frame */
@@ -31,7 +32,7 @@ export class Body {
     this.ground = makeGround(p, sites);
     this.terrain = new Terrain(
       { radius: p.radius, height: this.ground.height, color: groundColor(p) },
-      toon({ vertexColors: true }),
+      toon({ vertexColors: true, fog: !p.airless }),
       workers ? workerSource(p, sites) : null,
     );
     this.group.add(this.terrain.group);
@@ -46,24 +47,25 @@ export class Body {
     const blocked = (d: Dir) => this.finds.blocks(d);
     this.props = buildProps(p, this.ground, sites, blocked);
     this.group.add(this.props.group);
-    this.scatter = new Scatter(p, this.ground, sites, blocked);
-    this.group.add(this.scatter.group);
+    this.scatter = p.airless ? null : new Scatter(p, this.ground, sites, blocked);
+    if (this.scatter) this.group.add(this.scatter.group);
     this.walk = { radius: p.radius, g: p.g, seaLevel: p.seaLevel, height: this.ground.height, colliders: [...this.props.colliders, ...this.finds.colliders] };
   }
 
   /** builds everything around the eye, for the start: plants and rocks at once, the ground when the workers are done */
   async prebuild(eye: Vector3) {
-    this.scatter.prebuild(eye);
+    this.scatter?.prebuild(eye);
     this.refreshColliders();
     await this.terrain.prebuild(eye);
     this.walk.colliders = [...this.fixedColliders];
   }
 
   /** every frame, with the camera position in the planet frame */
-  update(eye: Vector3) {
-    // with workers only turning finished arrays into meshes is left here: 2 ms (TECHNICAL_ARCHITECTURE, 2.3)
-    this.terrain.update(eye, this.terrain.inWorkers ? 2 : 4);
-    if (this.scatter.update(eye, 3)) this.refreshColliders();
+  update(eye: Vector3, share = 1) {
+    // with workers only turning finished arrays into meshes is left here: 2 ms (TECHNICAL_ARCHITECTURE, 2.3);
+    // a body one is not on gets a smaller share
+    this.terrain.update(eye, (this.terrain.inWorkers ? 2 : 4) * share);
+    if (this.scatter?.update(eye, 3 * share)) this.refreshColliders();
   }
 
   /** obstacles that move (the ship's hull): they join the fixed ones for walking */
@@ -74,7 +76,7 @@ export class Body {
 
   /** only the fixed obstacles: trees and rocks, for the ship */
   get fixedColliders(): Collider[] {
-    return [...this.props.colliders, ...this.finds.colliders, ...this.scatter.colliders];
+    return [...this.props.colliders, ...this.finds.colliders, ...(this.scatter?.colliders ?? [])];
   }
 
   private refreshColliders() {
@@ -86,7 +88,7 @@ export class Body {
     this.sea?.geometry.dispose();
     disposeProps(this.props);
     this.finds.dispose();
-    this.scatter.dispose();
+    this.scatter?.dispose();
     this.group.removeFromParent();
   }
 }

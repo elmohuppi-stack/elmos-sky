@@ -62,6 +62,8 @@ export interface PlanetData {
   g: number;
   /** sea surface over the base radius, metres, or null without sea */
   seaLevel: number | null;
+  /** no air and no plants (Pip): no fog on its ground, so it shows in the day sky like a moon, and nothing scattered */
+  airless?: boolean;
   terrain: TerrainParams;
   palette: Palette;
   sky: Sky;

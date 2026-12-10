@@ -23,6 +23,13 @@ export function orbitFrame(sys: SystemData, sunDir: Vector3, across: Vector3): O
   return { sun: s.clone().multiplyScalar(sys.sun.distance), a: s.clone().negate(), b, n: new Vector3().crossVectors(s.clone().negate(), b) };
 }
 
+/** velocity of a body at game time t (m/s), home planet frame: the derivative of bodyPosition */
+export function bodyVelocity(body: SkyBody, f: OrbitFrame, t: number, out: Vector3): Vector3 {
+  const w = (2 * Math.PI) / body.period, th = body.phase + w * t;
+  const c = Math.cos(th), s = Math.sin(th), ct = Math.cos(body.tilt), st = Math.sin(body.tilt);
+  return out.copy(f.a).multiplyScalar(-s).addScaledVector(f.b, c * ct).addScaledVector(f.n, c * st).multiplyScalar(body.orbit * w);
+}
+
 /** position of a body at game time t (seconds), home planet frame */
 export function bodyPosition(body: SkyBody, f: OrbitFrame, t: number, out: Vector3): Vector3 {
   const th = body.phase + (2 * Math.PI * t) / body.period;
