@@ -9,14 +9,20 @@
 // one could not see it). The landing automatic (L) picks a flat, dry place near where the ship would stop,
 // flies there and lands. Touching the ground or an obstacle
 // gently bounces; faster than crashSpeed into the surface destroys the ship (mode 'wrecked').
+// Space (phase 2): out of the air, and over an airless body higher than spaceClear, the ship flies without a
+// horizon. The mouse turns it about its own axes, Q and E roll freely, X brakes to a stop, up to 2 km/s.
+// Coming down towards the body, the speed into it is held to what lets it slow down before the air (or the
+// spaceClear height). Shift held in space is the pulse drive: aimed at Mira or Pip it races there, up to
+// 30 km/s, and brakes by itself to stop over it. Back in the air the ship takes up its heading and rolls
+// level again.
 // No DOM, no WebGL.
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { ShipSpec } from '../data/types';
 import type { Collider, WalkWorld } from '../player/walker';
 
-export type ShipMode = 'landed' | 'hover' | 'flight' | 'wrecked';
+export type ShipMode = 'landed' | 'hover' | 'flight' | 'space' | 'wrecked';
 
-export const MODE_LABEL: Record<ShipMode, string> = { landed: 'Gelandet', hover: 'Schweben', flight: 'Flug', wrecked: 'Zerstört' };
+export const MODE_LABEL: Record<ShipMode, string> = { landed: 'Gelandet', hover: 'Schweben', flight: 'Flug', space: 'Raumflug', wrecked: 'Zerstört' };
 
 /** the landing automatic: where it lands (a unit direction), whether the place was checked up close, and
  * whether it is a short hop to a place nearby (G over unfit ground): then it stays low */
@@ -45,6 +51,25 @@ export interface Ship {
   roll: number;
   /** the landing automatic, while it flies */
   auto: AutoLand | null;
+  /** space: mouse turns still to come (rad), so they are spread over a few steps */
+  spin: { yaw: number; pitch: number };
+  /** the pulse drive, while it carries the ship: towards which target; asked: Shift held without a target */
+  pulse: { target: string } | null;
+  pulseAsked: boolean;
+}
+
+/** a place the pulse drive can go: its centre (frame now) and how far from it the ship stops, m */
+export interface PulseTarget {
+  id: string;
+  name: string;
+  pos: Vector3;
+  stop: number;
+}
+
+/** what the ship needs to know about space: where it begins (m over the ground) and where the pulse drive can go */
+export interface SpaceInfo {
+  ceiling: number;
+  targets: PulseTarget[];
 }
 
 export interface ShipInput {
@@ -222,6 +247,7 @@ export function newShip(world: WalkWorld, dir: Vector3, facing: Vector3): Ship {
   const s: Ship = {
     pos: u.clone().multiplyScalar(surfaceR(world, u)), vel: new Vector3(), q: attitude(aim, u, new Quaternion()),
     aim, aimPitch: 0, throttle: 0, mode: 'landed', landing: false, bank: 0, roll: 0, auto: null,
+    spin: { yaw: 0, pitch: 0 }, pulse: null, pulseAsked: false,
   };
   settle(s, world);
   return s;
@@ -383,7 +409,107 @@ function flyAuto(s: Ship, world: WalkWorld, spec: ShipSpec, dt: number, msgs: st
 }
 
 /** advances the ship by dt seconds (the game steps at 120 Hz); returns messages for the player */
-export function stepShip(s: Ship, inp: ShipInput, world: WalkWorld, spec: ShipSpec, dt: number): string[] {
+/** space: no horizon, the ship turns about its own axes; the pulse drive while Shift is held */
+function stepSpace(s: Ship, inp: ShipInput, spec: ShipSpec, dt: number, clear: number, info: SpaceInfo, msgs: string[]) {
+  // the mouse, spread over a few steps: yaw about the ship's up, pitch about its wings; Q and E roll freely
+  s.spin.yaw += inp.yaw;
+  s.spin.pitch += inp.pitch;
+  const most = spec.turnRate * 1.8 * dt;
+  const yaw = Math.max(-most, Math.min(most, s.spin.yaw)), pitch = Math.max(-most, Math.min(most, s.spin.pitch));
+  s.spin.yaw -= yaw;
+  s.spin.pitch -= pitch;
+  sUp.set(0, 1, 0).applyQuaternion(s.q);
+  xAxis.set(1, 0, 0).applyQuaternion(s.q);
+  nose.set(0, 0, 1).applyQuaternion(s.q);
+  if (yaw) s.q.premultiply(qd.setFromAxisAngle(sUp, -yaw));
+  if (pitch) s.q.premultiply(qd.setFromAxisAngle(xAxis, -pitch));
+  if (inp.roll) s.q.premultiply(qd.setFromAxisAngle(nose, inp.roll * spec.rollRate * dt));
+  s.q.normalize();
+  nose.set(0, 0, 1).applyQuaternion(s.q);
+  sUp.set(0, 1, 0).applyQuaternion(s.q);
+  right.set(-1, 0, 0).applyQuaternion(s.q);
+
+  // the pulse drive: Shift held with Mira or Pip in front of the nose
+  if (!inp.boost) {
+    if (s.pulse) msgs.push('Pulsantrieb aus');
+    s.pulse = null;
+    s.pulseAsked = false;
+  } else if (!s.pulse && !s.pulseAsked) {
+    let best: PulseTarget | null = null, bestAngle = (12 * Math.PI) / 180;
+    for (const t of info.targets) {
+      const a = Math.acos(Math.min(1, Math.max(-1, diff.subVectors(t.pos, s.pos).normalize().dot(nose))));
+      if (a < bestAngle && t.pos.distanceTo(s.pos) > t.stop + 50) {
+        bestAngle = a;
+        best = t;
+      }
+    }
+    s.pulseAsked = true;
+    if (best) {
+      s.pulse = { target: best.id };
+      msgs.push(`Pulsantrieb: Kurs auf ${best.name}`);
+    } else msgs.push('Pulsantrieb: Mira oder Pip vor die Nase nehmen');
+  }
+  const goal = s.pulse ? info.targets.find((t) => t.id === s.pulse!.target) : undefined;
+  if (s.pulse && !goal) s.pulse = null;
+  let sp = s.vel.length();
+  if (goal) {
+    diff.subVectors(goal.pos, s.pos);
+    const left = diff.length() - goal.stop;
+    diff.normalize();
+    // as fast as still lets it stop in time
+    const vT = Math.min(spec.pulseMax, Math.sqrt(2 * spec.pulseAccel * Math.max(0, left)));
+    const step = spec.pulseAccel * dt;
+    sp += Math.max(-step, Math.min(step, vT - sp));
+    s.vel.copy(diff).multiplyScalar(sp);
+    // the nose turns towards it
+    qt.setFromUnitVectors(nose, diff);
+    const ang = 2 * Math.acos(Math.min(1, Math.abs(qt.w)));
+    if (ang > 1e-6) s.q.premultiply(qd.slerpQuaternions(qi.identity(), qt, Math.min(1, (spec.turnRate * 2 * dt) / ang)));
+    if (left < 3 || (left < 30 && sp < 5)) {
+      s.pulse = null;
+      s.throttle = 0;
+      s.vel.set(0, 0, 0);
+      msgs.push(`Angekommen bei ${goal.name}`);
+    }
+    return;
+  }
+
+  // the wanted speed from the throttle; faster than the top speed (after a pulse) it slows down quickly
+  const speedT = s.throttle * spec.spaceMax;
+  const accel = sp > spec.spaceMax ? spec.pulseAccel : spec.spaceAccel * (inp.brake ? 2 : 1);
+  sp += Math.max(-accel * dt, Math.min(accel * dt, speedT - sp));
+  const dir = sp > 0.5 && s.vel.lengthSq() > 1e-6 ? diff.copy(s.vel).normalize() : diff.copy(nose);
+  dir.lerp(nose, 1 - Math.exp(-spec.spaceGrip * dt)).normalize();
+  s.vel.copy(dir).multiplyScalar(sp);
+  s.vel.addScaledVector(sUp, inp.lift * spec.liftSpeed * 1.5 * dt).addScaledVector(right, inp.strafe * spec.strafeSpeed * 1.5 * dt);
+  // towards the body: no faster than lets it slow down to flying speed before space ends
+  const into = -s.vel.dot(up);
+  const room = Math.max(0, clear - info.ceiling * 0.9);
+  const cap = spec.maxSpeed + Math.sqrt(2 * spec.spaceAccel * room);
+  if (into > cap) s.vel.addScaledVector(up, into - cap);
+}
+
+/** out of space into the air: the heading and pitch from the nose, the roll kept and let go slowly */
+function leaveSpace(s: Ship) {
+  nose.set(0, 0, 1).applyQuaternion(s.q);
+  const flat = tmp.copy(nose).addScaledVector(up, -nose.dot(up));
+  if (flat.lengthSq() > 1e-6) s.aim.copy(flat.normalize());
+  s.aimPitch = Math.max(-1.2, Math.min(1.2, Math.asin(Math.max(-1, Math.min(1, nose.dot(up))))));
+  // the roll now: the ship's up against the up of the ground, about the nose
+  const level = sUp.copy(up).addScaledVector(nose, -up.dot(nose));
+  if (level.lengthSq() > 1e-6) {
+    level.normalize();
+    const shipUp = d.set(0, 1, 0).applyQuaternion(s.q);
+    s.roll = Math.atan2(xAxis.crossVectors(level, shipUp).dot(nose), level.dot(shipUp));
+    s.bank = s.roll;
+  }
+  s.spin.yaw = s.spin.pitch = 0;
+  s.pulse = null;
+  s.throttle = Math.min(s.throttle, 1);
+}
+
+/** info: where space begins and where the pulse drive can go; without it there is no space (tests, the old model) */
+export function stepShip(s: Ship, inp: ShipInput, world: WalkWorld, spec: ShipSpec, dt: number, info?: SpaceInfo): string[] {
   const msgs: string[] = [];
   if (s.mode === 'wrecked') return msgs;
   up.copy(s.pos).normalize();
@@ -445,7 +571,21 @@ export function stepShip(s: Ship, inp: ShipInput, world: WalkWorld, spec: ShipSp
   }
 
   const was = s.mode;
-  s.mode = !s.landing && speedT >= spec.hoverMax ? 'flight' : 'hover';
+  // space above the ceiling (a little lower to leave it again, so it does not flicker at the border)
+  const space = !!info && !s.auto && !s.landing && clear > info.ceiling * (was === 'space' ? 0.95 : 1);
+  s.mode = space ? 'space' : !s.landing && speedT >= spec.hoverMax ? 'flight' : 'hover';
+  if (was === 'space' && s.mode !== 'space') {
+    leaveSpace(s);
+    // fast out of space it flies on, not hovers
+    if (s.vel.length() > spec.hoverMax) {
+      s.mode = 'flight';
+      s.throttle = Math.max(s.throttle, spec.hoverMax / spec.maxSpeed + 0.05);
+    }
+  }
+  if (was !== 'space' && s.mode === 'space') {
+    s.spin.yaw = s.spin.pitch = 0;
+    s.pulseAsked = false;
+  }
   // hovering, the mouse only tilts the view; starting to fly must not dive into the ground because of it
   if (was === 'hover' && s.mode === 'flight') s.aimPitch = Math.min(0.35, Math.max(-0.15, s.aimPitch));
   nose.set(0, 0, 1).applyQuaternion(s.q);
@@ -453,6 +593,8 @@ export function stepShip(s: Ship, inp: ShipInput, world: WalkWorld, spec: ShipSp
   if (s.auto && !s.landing) {
     flyAuto(s, world, spec, dt, msgs);
     if (!s.auto) return msgs;
+  } else if (s.mode === 'space') {
+    stepSpace(s, inp, spec, dt, clear, info!, msgs);
   } else if (s.mode === 'hover') {
     // level, holding the height; drifts along the aim with the throttle, A/D sideways, Space/C up and down
     target.set(0, 0, 0);
@@ -492,6 +634,9 @@ export function stepShip(s: Ship, inp: ShipInput, world: WalkWorld, spec: ShipSp
     let sp = s.vel.length();
     const dv = speedT - sp, most = spec.flightAccel * (inp.boost ? 2 : 1) * dt;
     sp += Math.max(-most, Math.min(most, dv));
+    // faster than the air allows (coming in from space): the air brakes the excess quickly
+    const top = spec.maxSpeed * spec.boost;
+    if (sp > top) sp = top + (sp - top) * Math.exp(-1.5 * dt);
     const dir = sp > 0.5 && s.vel.lengthSq() > 1e-6 ? diff.copy(s.vel).normalize() : diff.copy(nose);
     dir.lerp(nose, 1 - Math.exp(-spec.grip * dt)).normalize();
     s.vel.copy(dir).multiplyScalar(sp);

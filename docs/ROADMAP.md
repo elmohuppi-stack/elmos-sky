@@ -128,7 +128,7 @@ Ziel: Nahtlos von Mira nach Pip.
 - [x] Sonnensystem als Daten, Kreisbahnen, Bezugssystem-Wechsel (0.1.8, `src/universe/frames.ts`)
 - [ ] Logarithmischer Tiefenpuffer oder Reversed-Z (entscheiden)
 - [ ] Atmosphären-Hülle mit Übergang zu Schwarz und Sternen (*aus Oliversum*: Atmosphärenrand aus `src/world/sky.ts`); erste Fassung seit 0.1.1, hier mit Streuung und für jeden Körper
-- [ ] Raummodus des Schiffs, Pulsantrieb mit automatischem Abbremsen
+- [x] Raummodus des Schiffs, Pulsantrieb mit automatischem Abbremsen (0.1.9)
 - [x] Pip mit 300 m Radius und niedriger Schwerkraft, **Mindestgriff der Füße** (*aus Oliversum*: Griff 25 m/s² × max(0,35; √(g / 9,81))). *Den Mindestgriff braucht FRONTIER nicht: Die Füße beschleunigen hier unabhängig von der Schwerkraft, Gehen auf Pip (1,6 m/s²) ist nicht zäh.*
 - [x] Kreisbahnen von Pip und den Planeten als Funktion der Zeit (*aus Oliversum*: `src/systems/kepler.ts`, nur die Körper); Kreisbahnen seit 0.1.1, die Bahngeschwindigkeit für den Wechsel seit 0.1.8
 - [ ] Fernbild der Körper nur, wenn die Messung zeigt, dass ferne Körper zu grob oder zu teuer sind (*aus Oliversum*: gebacken in Workern, im Browser behalten)
@@ -149,6 +149,14 @@ Offen in Phase 2:
 - Eine Messstrecke nach Pip für die Abnahme.
 - Krater für Pip.
 - Beim Wechsel richtet sich das „Oben“ des Schiffs auf den neuen Körper aus, in etwa einer halben Sekunde. Prüfen, ob das stört.
+
+**Stand 0.1.9, Raumflug und Pulsantrieb:**
+- Über Miras Luft (7 km über Grund) und über Pip ab 250 m fliegt das Schiff im Raummodus: kein Horizont, die Maus dreht es um die eigenen Achsen, Q/E rollen frei, W/S bis 2 km/s, X bremst bis zum Stillstand. Die Verfolgerkamera rollt mit.
+- Fliegt es auf einen Körper zu, wird das Tempo dorthin begrenzt, sodass es vor der Luft (oder vor den 250 m über Pip) auf Fluggeschwindigkeit kommt. In der Luft bremst sie den Rest schnell ab.
+- Zurück in der Luft übernimmt das Schiff Kurs und Neigung von der Nase und rollt von selbst gerade, ohne Sprung.
+- Shift halten im All ist der Pulsantrieb: mit Mira oder Pip vor der Nase bis 30 km/s, er bremst selbst und hält über dem Ziel an (Pip: 500 m über Grund, Mira: über der Luft). Von Mira zu Pip dauert das etwa 5 Sekunden.
+- Laut GDD ist der Pulsantrieb anfangs kaputt und wird repariert (Abschnitt 5). Bis es Reparaturen gibt (Phase 5), ist er immer da und fliegt nur Mira und Pip an. Die fernen Planeten sind noch Scheiben am Himmel.
+- Im Browser geprüft: Raumflug über Mira, Pulsantrieb zu Pip mit Wechsel des Bezugssystems unterwegs, Ankunft, Landeautomatik auf Pip.
 **Veröffentlichung:** Flug-Demo in der Spielesammlung online stellen (wie Oliversum und Benweltall: nichts von fremden Servern, Rücklink, Impressum, Datenschutz; Ablauf *aus Oliversum*: `scripts/to-games.sh`) und Rückmeldungen sammeln.
 
 ## Phase 3 – Mira wird schön (ca. 6–10 Wochen)

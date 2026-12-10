@@ -172,6 +172,15 @@ export interface ShipSpec {
   autoClearance: number;
   /** share of the speed into the ground that bounces back below crashSpeed */
   bounce: number;
+  /** space (GDD, section 7): top speed (m/s), how fast the speed changes and the flight path follows the nose */
+  spaceMax: number;
+  spaceAccel: number;
+  spaceGrip: number;
+  /** over an airless body space begins this high over the ground (m); over Mira where its air ends */
+  spaceClear: number;
+  /** pulse drive: top speed and acceleration (m/s, m/s²) */
+  pulseMax: number;
+  pulseAccel: number;
 }
 
 /** a body of the home system seen from the home planet: on a circle round the sun or round the home planet */

@@ -25,7 +25,7 @@ import { Avatar } from './player/avatar';
 import { VIEW_LABEL, Views } from './player/views';
 import { eyePos, latLon, newWalker, noWalkInput, stepWalker, WALK, type Walker } from './player/walker';
 import { SHIP_VIEW_LABEL, ShipCamera } from './ship/camera';
-import { CENTRE_Y, gearClearance, type GroundCheck, landingCheck, MODE_LABEL, newShip, noShipInput, shipColliders, shipPoint, stepShip, type Ship, type ShipInput } from './ship/flight';
+import { CENTRE_Y, gearClearance, type GroundCheck, landingCheck, MODE_LABEL, newShip, noShipInput, shipColliders, shipPoint, type SpaceInfo, stepShip, type Ship, type ShipInput } from './ship/flight';
 import { Boarding, seatQuat } from './ship/boarding';
 import { Explosion } from './ship/explosion';
 import { LandingMarker } from './ship/marker';
@@ -236,6 +236,19 @@ async function rescue() {
   fadeEl.classList.remove('on');
   rescuing = false;
   toast('Notruf: zurück an der Absturzstelle');
+}
+
+/** where space begins over the body one is at, and where the pulse drive can go (ship/flight.ts) */
+function spaceInfo(): SpaceInfo {
+  const k = mira.planet.radius / mira.planet.refRadius, air = mira.planet.sky.top * k;
+  return {
+    // over Mira where its air ends, over airless Pip a little above the ground
+    ceiling: body === mira ? air : EXPEDITION.spaceClear,
+    targets: [
+      { id: 'mira', name: 'Mira', pos: centreOf(mira, new Vector3()), stop: mira.planet.radius + air * 1.15 },
+      { id: 'pip', name: 'Pip', pos: centreOf(pip, new Vector3()), stop: pip.planet.radius + EXPEDITION.spaceClear * 2 },
+    ],
+  };
 }
 
 /** the world as the ship sees it: trees and rocks, not its own hull */
@@ -496,6 +509,7 @@ debug.slider({ label: 'Drehrate rad/s', get: () => EXPEDITION.turnRate, set: (v)
 debug.slider({ label: 'Griff 1/s', get: () => EXPEDITION.grip, set: (v) => (EXPEDITION.grip = v), min: 0.3, max: 10, step: 0.1 });
 debug.slider({ label: 'Steigen m/s', get: () => EXPEDITION.liftSpeed, set: (v) => (EXPEDITION.liftSpeed = v), min: 2, max: 40, step: 1 });
 debug.slider({ label: 'Landehang °', get: () => EXPEDITION.landMaxSlope, set: (v) => (EXPEDITION.landMaxSlope = v), min: 5, max: 40, step: 1 });
+debug.slider({ label: 'Raum max m/s', get: () => EXPEDITION.spaceMax, set: (v) => (EXPEDITION.spaceMax = v), min: 200, max: 5000, step: 100 });
 debug.slider({ label: 'Boost ×', get: () => EXPEDITION.boost, set: (v) => (EXPEDITION.boost = v), min: 1, max: 3, step: 0.1 });
 debug.slider({ label: 'Kamera m', get: () => shipCam.dist, set: (v) => (shipCam.dist = v), min: 10, max: 80, step: 1 });
 debug.button('Zurück zur Absturzstelle', () => void rescue());
@@ -533,7 +547,10 @@ const prompt = document.getElementById('prompt')!;
 let toastUntil = 0;
 const RESCUE_ASK = 'Notruf? N noch einmal: Schiff und du zurück zur Absturzstelle';
 /** the tone that goes with a message */
+/** m/s, from a kilometre per second on in km/s */
+const fmtSpeed = (v: number) => (v < 1000 ? `${v.toFixed(0)} m/s` : `${(v / 1000).toFixed(v < 10000 ? 2 : 1)} km/s`);
 const TONE: Record<string, Tone> = {
+  'Pulsantrieb: Mira oder Pip vor die Nase nehmen': 'warn',
   Gelandet: 'land', 'Zu steil zum Landen': 'warn', 'Kein Landeplatz: Wasser': 'warn', 'Erst landen (G)': 'warn',
   'Landeautomatik: kein Landeplatz in der Nähe': 'warn', 'Schon gelandet': 'warn', [RESCUE_ASK]: 'warn',
   'Notruf: zurück an der Absturzstelle': 'land',
@@ -713,7 +730,7 @@ function frame(now: number) {
       shipIn.throttle = input.axis(BACK, FWD);
       shipIn.strafe = input.axis(LEFT, RIGHT);
       shipIn.lift = (input.held('Space') ? 1 : 0) - (input.held('KeyC') ? 1 : 0);
-      shipIn.roll = ship.mode === 'flight' ? (input.held('KeyE') ? 1 : 0) - (input.held('KeyQ') ? 1 : 0) : 0;
+      shipIn.roll = ship.mode === 'flight' || ship.mode === 'space' ? (input.held('KeyE') ? 1 : 0) - (input.held('KeyQ') ? 1 : 0) : 0;
       shipIn.boost = input.held('ShiftLeft') || input.held('ShiftRight');
       shipIn.brake = input.held('KeyX');
       shipIn.land = pend.land;
@@ -728,13 +745,13 @@ function frame(now: number) {
       wi.yaw = pend.yaw;
       wi.pitch = pend.pitch;
     }
-    const sw = shipWorld();
+    const sw = shipWorld(), info = spaceInfo();
     acc += dt;
     while (acc >= STEP) {
       gameTime += STEP;
       if (inShip && drive) drive(ship, shipIn, STEP);
       // the ship steps also when empty (one can only leave it landed, where it stays put)
-      for (const msg of stepShip(ship, shipIn, sw, EXPEDITION, STEP)) toast(msg);
+      for (const msg of stepShip(ship, shipIn, sw, EXPEDITION, STEP, info)) toast(msg);
       if (!inShip) {
         const wasOnGround = walker.onGround, fall = -walker.vel.dot(tmp.copy(walker.pos).normalize());
         stepWalker(walker, wi, body.walk, STEP);
@@ -856,7 +873,7 @@ function frame(now: number) {
   }
   sound.update({
     engine: ship.mode === 'landed' || ship.mode === 'wrecked' ? 0 : ship.mode === 'hover' ? 0.35 + Math.min(0.3, ship.vel.length() / 40) : 0.35 + ship.throttle * 0.65,
-    hover: ship.mode !== 'flight',
+    hover: ship.mode !== 'flight' && ship.mode !== 'space',
     airSpeed: inShip ? ship.vel.length() : walker.vel.length(),
     air: atm,
     inShip,
@@ -903,12 +920,14 @@ function frame(now: number) {
       : ship.mode === 'landed' ? 'G starten · E aussteigen · V Cockpit · F Scan-Puls'
       : ship.auto ? 'Die Landeautomatik fliegt · L, Schub oder Steigen übernimmt wieder'
       : ship.landing ? 'sinkt zur Landung · G abbrechen'
+      : ship.pulse ? 'Pulsantrieb · Shift loslassen bricht ab'
+      : ship.mode === 'space' ? 'Raumflug: Maus lenken · W/S Schub · Q/E rollen · X Stillstand · Shift halten: Pulsantrieb zu Mira oder Pip vor der Nase'
       : ship.mode === 'hover' ? 'W/S Schub · Leertaste/C steigen/sinken · G landen · L Landeautomatik · X bremsen'
       : 'Maus lenken · W/S Schub · Shift Boost · Q/E rollen · X bremsen · L Landeautomatik';
     const label = ship.auto ? 'Landeautomatik' : MODE_LABEL[ship.mode];
     const groundInfo = ground ? ` · <span style="color:${ground.ok ? '#7dff9a' : '#ff8f80'}">Landen: ${ground.why}</span>` : '';
     hud.innerHTML = `<div class="place">${body.planet.name} · ${label}${news}${ship.landing ? ' · Landeanflug' : ''}${atm < 0.02 ? ' · Weltraum' : ''}${groundInfo}</div>`
-      + `<div class="dim">${overGround.toFixed(0)} m über Grund · ${ship.vel.length().toFixed(0)} m/s · Schub ${(ship.throttle * 100).toFixed(0)} % · ${SHIP_VIEW_LABEL[shipCam.view]} · ${where}</div>`
+      + `<div class="dim">${overGround < 10000 ? `${overGround.toFixed(0)} m` : `${(overGround / 1000).toFixed(1)} km`} über Grund · ${fmtSpeed(ship.vel.length())} · Schub ${(ship.throttle * 100).toFixed(0)} % · ${SHIP_VIEW_LABEL[shipCam.view]} · ${where}</div>`
       + `<div class="keys-hint">${keys}</div>`;
   } else {
     const question = codex.openQuestions()[0];

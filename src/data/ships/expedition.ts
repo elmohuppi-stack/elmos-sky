@@ -28,4 +28,11 @@ export const EXPEDITION: ShipSpec = {
   autoSink: 60,
   autoClearance: 25,
   bounce: 0.3,
-};
+  // space: 2 km/s (GDD, section 2), from standstill in about 15 s; the pulse drive up to 30 km/s
+  spaceMax: 2000,
+  spaceAccel: 130,
+  spaceGrip: 1.2,
+  spaceClear: 250,
+  pulseMax: 30000,
+  pulseAccel: 3000,
+}

@@ -298,7 +298,7 @@ export class ShipModel {
     this.lastMode = s.mode;
 
     // pods: 0 = nozzles down (hover), 1 = backwards (flight)
-    this.tilt += ((s.mode === 'flight' ? 1 : 0) - this.tilt) * k;
+    this.tilt += ((s.mode === 'flight' || s.mode === 'space' ? 1 : 0) - this.tilt) * k;
     const ang = (1 - this.tilt) * (Math.PI / 2);
     for (const p of this.pods) p.rotation.x = -ang;
     const power = s.mode === 'landed' || s.mode === 'wrecked' ? 0 : s.mode === 'hover' ? 0.45 + s.vel.length() * 0.01 : 0.4 + s.throttle * 0.6;
@@ -310,7 +310,7 @@ export class ShipModel {
     });
 
     // gear folds up into the hull in flight; on the ground the legs give under the body
-    this.fold += ((s.mode === 'flight' ? 1 : 0) - this.fold) * k;
+    this.fold += ((s.mode === 'flight' || s.mode === 'space' ? 1 : 0) - this.fold) * k;
     this.pressVel += (-140 * this.press - 9 * this.pressVel) * dt;
     this.press = Math.max(-0.15, Math.min(0.3, this.press + this.pressVel * dt));
     const landed = s.mode === 'landed';
@@ -366,7 +366,7 @@ export class ShipModel {
       }
     }
     // boost or fast flight: a happy squint
-    const squint = s.mode === 'flight' && s.vel.length() > 120 ? 0.6 : 1;
+    const squint = (s.mode === 'flight' || s.mode === 'space') && s.vel.length() > 120 ? 0.6 : 1;
     const lid = (0.22 + 0.78 * this.awake) * squint;
     for (const e of this.eyes) e.scale.y = 0.12 * Math.max(0.1, open * lid);
   }

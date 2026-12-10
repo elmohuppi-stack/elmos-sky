@@ -1,6 +1,7 @@
 // Camera in the ship, switched with V: third person behind and above the ship, following with a soft lag
 // (hovering and landed it looks where the mouse aims, so the mouse swings it round the ship; flying it
-// trails the nose and leans a little with the bank), or the cockpit, which turns and rolls with the ship.
+// trails the nose and leans a little with the bank; in space, without a horizon, it rolls with the ship
+// entirely), or the cockpit, which turns and rolls with the ship.
 // After Oliversum's chase camera (src/view/camera.ts), without its other modes. Never below the ground.
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { WalkWorld } from '../player/walker';
@@ -36,7 +37,8 @@ export class ShipCamera {
   place(s: Ship, world: WalkWorld, dt: number, pos: Vector3, quat: Quaternion) {
     up.copy(s.pos).normalize();
     sUp.set(0, 1, 0).applyQuaternion(s.q);
-    const flying = s.mode === 'flight';
+    const space = s.mode === 'space';
+    const flying = s.mode === 'flight' || space;
     // where the camera looks: the aim when hovering or landed, the nose in flight
     if (flying) dir.set(0, 0, 1).applyQuaternion(s.q);
     else dir.copy(s.aim).multiplyScalar(Math.cos(s.aimPitch)).addScaledVector(up, Math.sin(s.aimPitch));
@@ -51,6 +53,17 @@ export class ShipCamera {
     }
 
     shipPoint(s, 0, CENTRE_Y, 0, centre);
+    if (space) {
+      // no horizon: behind the nose and above the ship's own back, turning with it
+      want.copy(dir).multiplyScalar(-this.dist).addScaledVector(sUp, this.dist * 0.22);
+      this.off.lerp(want, this.fresh ? 1 : 1 - Math.exp(-4 * dt));
+      this.fresh = false;
+      pos.copy(centre).add(this.off);
+      target.copy(centre).addScaledVector(dir, 12).addScaledVector(sUp, 1.5);
+      m.lookAt(pos, target, sUp);
+      quat.setFromRotationMatrix(m);
+      return;
+    }
     if (flying) {
       want.copy(dir).multiplyScalar(-this.dist).addScaledVector(up, this.dist * 0.22);
     } else {

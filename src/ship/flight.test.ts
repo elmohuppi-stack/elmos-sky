@@ -5,7 +5,7 @@ import { EXPEDITION } from '../data/ships/expedition';
 import { MIRA_SITES } from '../data/sites/mira';
 import { makeGround } from '../gen/height';
 import type { WalkWorld } from '../player/walker';
-import { footing, gearClearance, landingCheck, newShip, noShipInput, stepShip, surfaceR, type Ship, type ShipInput } from './flight';
+import { footing, gearClearance, landingCheck, newShip, noShipInput, type SpaceInfo, stepShip, surfaceR, type Ship, type ShipInput } from './flight';
 
 const ground = makeGround(MIRA, MIRA_SITES);
 const world: WalkWorld = { radius: MIRA.radius, g: MIRA.g, seaLevel: MIRA.seaLevel, height: ground.height, colliders: [] };
@@ -162,5 +162,112 @@ describe('ship', () => {
     expect(footing(s, world).slope).toBeLessThanOrEqual(EXPEDITION.landMaxSlope);
     // a short hop, not a long flight
     expect(s.pos.distanceTo(from)).toBeLessThan(130);
+  });
+});
+
+describe('ship in space', () => {
+  const air = MIRA.sky.top;
+  const pip = start.clone().multiplyScalar(MIRA.radius + 15000);
+  const info = (): SpaceInfo => ({
+    ceiling: air,
+    targets: [
+      { id: 'mira', name: 'Mira', pos: new Vector3(), stop: MIRA.radius + air * 1.15 },
+      { id: 'pip', name: 'Pip', pos: pip, stop: 300 + 500 },
+    ],
+  });
+  const fly = (s: Ship, seconds: number, inp: Partial<ShipInput> = {}, each?: (msgs: string[]) => void) => {
+    const msgs: string[] = [];
+    for (let t = 0; t < seconds; t += STEP) {
+      const m = stepShip(s, { ...noShipInput(), ...inp }, world, EXPEDITION, STEP, info());
+      msgs.push(...m);
+      each?.(m);
+    }
+    return msgs;
+  };
+  /** a ship high over the crash site, flying level towards north */
+  const high = (alt: number) => {
+    const s = newShip(world, start, north);
+    s.pos.copy(start).multiplyScalar(MIRA.radius + alt);
+    s.mode = 'flight';
+    s.throttle = 0.5;
+    return s;
+  };
+
+  it('above the air it flies without a horizon: up to 2 km/s, free roll, X to a stop', () => {
+    const s = high(air + 3000);
+    fly(s, 0.1);
+    expect(s.mode).toBe('space');
+    fly(s, 25, { throttle: 1 });
+    expect(s.vel.length()).toBeGreaterThan(EXPEDITION.spaceMax * 0.95);
+    // a roll stays where it was left: no levelling in space
+    const upBefore = new Vector3(0, 1, 0).applyQuaternion(s.q);
+    fly(s, 1, { roll: 1 });
+    const rolled = new Vector3(0, 1, 0).applyQuaternion(s.q);
+    fly(s, 2);
+    expect(new Vector3(0, 1, 0).applyQuaternion(s.q).angleTo(rolled)).toBeLessThan(0.01);
+    expect(rolled.angleTo(upBefore)).toBeGreaterThan(1);
+    fly(s, 12, { brake: true });
+    expect(s.vel.length()).toBeLessThan(1);
+  });
+
+  it('the pulse drive races to Pip and stops over it, without overshooting', () => {
+    const s = high(air + 3000);
+    fly(s, 0.1);
+    // nose at Pip
+    s.q.setFromUnitVectors(new Vector3(0, 0, 1), pip.clone().sub(s.pos).normalize());
+    let closest = Infinity, top = 0;
+    const msgs = fly(s, 20, { boost: true }, () => {
+      closest = Math.min(closest, s.pos.distanceTo(pip));
+      top = Math.max(top, s.vel.length());
+    });
+    expect(msgs).toContain('Pulsantrieb: Kurs auf Pip');
+    expect(msgs).toContain('Angekommen bei Pip');
+    expect(top).toBeGreaterThan(3000);
+    expect(closest).toBeGreaterThan(790);
+    expect(s.pos.distanceTo(pip)).toBeLessThan(810);
+    expect(s.vel.length()).toBe(0);
+  });
+
+  it('Shift without a target in front only says so', () => {
+    const s = high(air + 3000);
+    fly(s, 0.1);
+    // nose along the ground: neither Mira below nor Pip above is in front
+    s.q.setFromUnitVectors(new Vector3(0, 0, 1), north.clone().cross(start).normalize());
+    const msgs = fly(s, 1, { boost: true });
+    expect(msgs.filter((m) => m.startsWith('Pulsantrieb')).length).toBe(1);
+    expect(s.pulse).toBeNull();
+  });
+
+  it('diving at full speed from space, it slows down in time and does not crash', () => {
+    const s = high(air + 15000);
+    fly(s, 0.1);
+    // nose straight down, full throttle
+    s.q.setFromUnitVectors(new Vector3(0, 0, 1), start.clone().negate());
+    let mode = '';
+    fly(s, 60, { throttle: 1 }, () => {
+      if (s.mode !== mode) mode = s.mode;
+    });
+    expect(s.mode).not.toBe('wrecked');
+  });
+
+  it('back in the air it keeps its heading and rolls level again by itself', () => {
+    const s = high(air + 500);
+    fly(s, 0.1);
+    expect(s.mode).toBe('space');
+    // nose 30° down at low throttle, rolled over, sinking into the air
+    s.q.setFromUnitVectors(new Vector3(0, 0, 1), north.clone().multiplyScalar(Math.cos(0.52)).addScaledVector(start, -Math.sin(0.52)));
+    s.throttle = 0.1;
+    fly(s, 0.8, { roll: 1 });
+    const before = s.q.clone();
+    let jump = 0, last = s.q.clone();
+    fly(s, 12, {}, () => {
+      jump = Math.max(jump, last.angleTo(s.q));
+      last.copy(s.q);
+    });
+    expect(s.mode).toBe('flight');
+    // no snap from one step to the next
+    expect(jump).toBeLessThan(0.05);
+    expect(before.angleTo(s.q)).toBeGreaterThan(0.3);
+    expect(Math.abs(s.bank)).toBeLessThan(0.3);
   });
 });

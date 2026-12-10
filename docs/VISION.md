@@ -1,6 +1,6 @@
 # FRONTIER – Beyond the Known (Arbeitstitel)
 
-Stand: 2026-12-10 · Status: Phase 1 abgeschlossen (das Schiff fliegt bis ins All, Spieltest bestanden). Phase 1b gebaut (0.1.7): Scan-Puls, Analyse, Codex und die Kette „Das Summen“; offen ist der Test mit einem Spieler
+Stand: 2026-12-10 · Status: Phase 1 abgeschlossen. Phase 1b gebaut (0.1.7), offen ist der Test mit einem Spieler. Phase 2 läuft: Pip begehbar mit Bezugssystem-Wechsel (0.1.8), Raumflug und Pulsantrieb (0.1.9)
 
 Dieses Dokument ist die Leitplanke. Wenn eine Idee hier nicht hineinpasst, gehört sie nicht in Version 1.
 Details stehen in [GDD.md](GDD.md), [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md) und [ROADMAP.md](ROADMAP.md).
