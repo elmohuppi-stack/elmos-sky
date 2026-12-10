@@ -74,6 +74,9 @@ Ziel: Fliegen macht Spaß.
 - [x] Ton und Musik aus Web Audio, im Startbildschirm einzeln an- und ausschaltbar (vorgezogen aus Phase 3) (0.1.1)
 - [ ] Geomorphing: Kacheln gleiten in die feinere Form statt zu springen (*aus Oliversum*, sichtbar erst bei Fluggeschwindigkeit)
 - [x] Alle Flugwerte im Debug-Panel einstellbar (0.1.0)
+- [x] Landen im hügeligen Gelände: Regel nach Neigung der Ebene durch die vier Füße (bis 20°, im Debug-Panel einstellbar) statt Höhenspanne 1,2 m (etwa 10°); Landering am Boden im Schweben (grün/rot, Grund im HUD); G über ungeeignetem Boden landet am nächsten passenden Platz bis 120 m. Gemessen am Generator: passende Fläche 39 % → 66 %, der nächste Platz liegt im Median direkt darunter, in 90 % der Fälle innerhalb von 50 m (0.1.5)
+- [x] Ein- und Aussteigen als kleine Animation: Kuppel klappt auf, Sprung mit Drehung in den Sitz bzw. heraus, Schiff federt nach, Winken; die Kamera gleitet zwischen Fuß- und Schiffsansicht. Schiffsmodell als verspielte Retro-Rakete mit Pilot unter der Glaskuppel, Gesicht auf der Nase (schläfrig, wenn leer), Antenne, Positionslichtern und Federbeinen; Kollisionsform unverändert (0.1.5)
+- [x] Einstellungen im Startbildschirm (auch in der Pause): Geräusche und Musik an/aus mit Lautstärke, FPS-Anzeige, künstlicher Horizont, Planetenradius; im Browser gespeichert. Das Debug-Panel ist zu Beginn aus (F2) (0.1.5)
 - [x] Notruf (N, zweimal): Schiff und Spieler zurück zum Startplatz, falls man sich festgeflogen hat (*aus Oliversum* und Benweltall) (0.1.3)
 - [x] Messskript um Strecken mit dem Schiff erweitern: Start und Steigflug, Sturzflug, Tiefflug mit Kurve, Landeautomatik bis zum Aufsetzen, mit dem echten Flugmodell (0.1.4)
 

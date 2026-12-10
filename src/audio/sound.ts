@@ -28,6 +28,8 @@ export class Sound {
   private music: Music | null = null;
   private soundOn = true;
   private musicOn = true;
+  private soundVolume = 1;
+  private musicVolume = 1;
 
   /** must run from a user gesture (a click) */
   init() {
@@ -89,16 +91,20 @@ export class Sound {
     this.apply();
   }
 
-  configure(sound: boolean, music: boolean) {
+  /** on or off, and volumes 0..1 (1 is the loudness the sounds were made for) */
+  configure(sound: boolean, music: boolean, soundVolume = 1, musicVolume = 1) {
     this.soundOn = sound;
     this.musicOn = music;
+    this.soundVolume = soundVolume;
+    this.musicVolume = musicVolume;
     this.apply();
   }
 
   private apply() {
     if (!this.ctx) return;
-    this.sfx.gain.setTargetAtTime(this.soundOn ? 1 : 0, this.ctx.currentTime, 0.05);
-    this.music?.setVolume(this.musicOn ? 1 : 0);
+    // squared: the ear hears loudness roughly logarithmically, so a straight line would do little in the upper half
+    this.sfx.gain.setTargetAtTime(this.soundOn ? this.soundVolume ** 2 : 0, this.ctx.currentTime, 0.05);
+    this.music?.setVolume(this.musicOn ? this.musicVolume ** 2 : 0);
     if (this.musicOn) this.music?.start();
     else this.music?.stop();
   }
@@ -192,6 +198,51 @@ export class Sound {
     o.stop(t + 1.6);
     // a few late cracks, pieces landing
     for (let i = 0; i < 4; i++) setTimeout(() => this.thump(0.25 + Math.random() * 0.3, 1200), 500 + i * 350 + Math.random() * 300);
+  }
+
+  /** a springy jump: a quick rising boing with a little wobble */
+  hop() {
+    if (!this.ctx || !this.soundOn) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const o = ctx.createOscillator();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(230, t);
+    o.frequency.exponentialRampToValueAtTime(720, t + 0.2);
+    o.frequency.exponentialRampToValueAtTime(560, t + 0.32);
+    const wob = ctx.createOscillator(), wobGain = ctx.createGain();
+    wob.frequency.value = 22;
+    wobGain.gain.value = 30;
+    wob.connect(wobGain).connect(o.frequency);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.11, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+    o.connect(g).connect(this.sfx);
+    o.start(t);
+    wob.start(t);
+    o.stop(t + 0.36);
+    wob.stop(t + 0.36);
+  }
+
+  /** the canopy: a soft hiss of air and a small click at the end */
+  hiss(opening: boolean) {
+    if (!this.ctx || !this.soundOn) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.Q.value = 0.9;
+    f.frequency.setValueAtTime(opening ? 1800 : 3200, t);
+    f.frequency.exponentialRampToValueAtTime(opening ? 3600 : 1500, t + 0.35);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.07, t + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+    src.connect(f).connect(g).connect(this.sfx);
+    src.start(t, Math.random());
+    src.stop(t + 0.45);
+    setTimeout(() => this.thump(0.08, 2500), 420);
   }
 
   /** one footstep on grass: soft and a little different each time */

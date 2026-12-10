@@ -24,7 +24,7 @@ Die Dokumente treffen an diesen Stellen eine Annahme. Jede Annahme lässt sich �
 | 10 | Wie lang ist ein Tag auf Mira in Echtzeit? | 20 Minuten | Phase 3 |
 | 11 | Soll es einen Kreativ- oder Fotomodus ohne Gefahren geben? | Nein in v1; der Betrachter-Modus über Links deckt einen Teil ab | Phase 6 |
 | 12 | Wie konkret ist das Ende – was sieht man hinter dem Sprungtor? | Offenes Ende mit Ausblick, bis die prozeduralen Systeme existieren | Phase 8 |
-| 13 | Wie groß ist Mira wirklich? | 5 km Radius. Das Debug-Panel schaltet die Größe um; nach dem ersten Laufen und Fliegen entscheiden (Oliversum hat nach dem ersten Test alles zehnmal größer gemacht) | Ende Phase 1 |
+| 13 | Wie groß ist Mira wirklich? | 5 km Radius. Die Einstellungen im Startbildschirm schalten die Größe um (2,5 / 5 / 10 / 20 km, gespeichert); nach dem ersten Laufen und Fliegen entscheiden (Oliversum hat nach dem ersten Test alles zehnmal größer gemacht) | Ende Phase 1 |
 | 14 | **Eigenständigkeit gegenüber Outer Wilds:** Verschwundene Zivilisation mit Nachricht aus Fragmenten, Signal-Empfänger mit Frequenzen und ein Logbuch mit offenen Fragen liegen nah an Outer Wilds. Was ist die eigene Wendung? | Als Genre in Ordnung. Für Kartografen und Signal-Empfänger eine Wendung suchen, die nur FRONTIER hat, etwa: Die Kartografen haben das System vermessen, nicht besiedelt, und ihre Fragmente sind Messdaten, die man mit eigenen Scans vergleicht | Phase 5 |
 | 15 | Wie unterscheidet sich der Toon-Look von Benweltall? | Stil-Mockup mit zwei bis drei Varianten vor dem Bauen | Phase 3 |
 

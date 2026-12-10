@@ -5,9 +5,32 @@
 // Cute on purpose (10.12.2026): small round body, big round helmet, mittens and round boots. The face is a
 // display on the closed dark visor: two glowing eyes that blink, rosy cheeks. A little antenna with a light
 // on top wobbles behind every move. So it stays unlike Benweltall's child with real eyes and a glass helmet.
-import { CapsuleGeometry, CylinderGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, SphereGeometry, TorusGeometry, Vector3 } from 'three';
+// Besides walking it can sit (in the ship), crouch (before a jump, after landing) and wave: the boarding
+// animation (ship/boarding.ts) poses it with these.
+import { CapsuleGeometry, CylinderGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, Quaternion, SphereGeometry, TorusGeometry, Vector3 } from 'three';
 import { toon } from '../render/toon';
 import type { Walker } from './walker';
+
+/** how the figure stands, sits or jumps this frame */
+export interface AvatarPose {
+  /** feet, planet frame */
+  pos: Vector3;
+  /** orientation: the figure looks along its local −Z, its up is local +Y */
+  q: Quaternion;
+  /** m/s, planet frame (the antenna swings with changes of it) */
+  vel: Vector3;
+  /** looking up (+) or down, rad */
+  pitch: number;
+  /** along the ground, m/s: the steps */
+  speed: number;
+  airborne: boolean;
+  /** sitting in the ship: legs forward, hands on the controls */
+  sitting?: boolean;
+  /** 0..1: squashed down, before a jump and after a landing */
+  crouch?: number;
+  /** 0..1: waving with the right hand */
+  wave?: number;
+}
 
 /** where the parts sit, metres over the ground */
 const HIP = 0.44, CHEST = 0.78, SHOULDER = 0.96, HEAD = 1.44, HELMET_R = 0.36;
@@ -28,6 +51,8 @@ export class Avatar {
   /** seconds to the next blink, and how far into a blink */
   private nextBlink = 2;
   private blink = -1;
+  private sit = 0;
+  private time = 0;
 
   constructor() {
     const suit = toon({ color: 0xe6e0d2 });
@@ -140,37 +165,57 @@ export class Avatar {
     const up = w.pos.clone().normalize();
     const back = w.fwd.clone().negate();
     const right = new Vector3().crossVectors(w.fwd, up);
-    this.root.position.copy(w.pos);
-    this.root.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(right, up, back));
+    const q = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(right, up, back));
+    this.pose({ pos: w.pos, q, vel: w.vel, pitch: w.pitch, speed, airborne: !w.onGround }, dt);
+  }
+
+  /** places and animates the figure in any pose */
+  pose(p: AvatarPose, dt: number) {
+    this.root.position.copy(p.pos);
+    this.root.quaternion.copy(p.q);
     if (dt <= 0) return;
+    this.time += dt;
+    const speed = p.speed, crouch = p.crouch ?? 0, wave = p.wave ?? 0;
+    const fwd = new Vector3(0, 0, -1).applyQuaternion(p.q), right = new Vector3(1, 0, 0).applyQuaternion(p.q);
 
     // short legs take short steps: a full step cycle every 1.1 m when walking, a little longer running
     this.phase += (speed / (1.0 + speed * 0.1)) * dt * Math.PI;
     const amount = Math.min(1, speed / 3.5);
-    this.air += ((w.onGround ? 0 : 1) - this.air) * Math.min(1, dt * 10);
-    const walk = amount * (1 - this.air);
+    this.air += ((p.airborne ? 1 : 0) - this.air) * Math.min(1, dt * 10);
+    this.sit += ((p.sitting ? 1 : 0) - this.sit) * Math.min(1, dt * 9);
+    const sit = this.sit, stand = 1 - sit;
+    const walk = amount * (1 - this.air) * stand;
     const s = Math.sin(this.phase);
-    this.legs[0].rotation.x = s * 0.8 * walk + this.air * 0.6;
-    this.legs[1].rotation.x = -s * 0.8 * walk + this.air * 0.25;
-    this.arms[0].rotation.x = -s * 0.7 * walk - this.air * 0.4;
-    this.arms[1].rotation.x = s * 0.7 * walk - this.air * 0.4;
+    const t = this.time;
+    // sitting: legs straight ahead, hands forward on the controls, wiggling a little
+    this.legs[0].rotation.x = (s * 0.8 * walk + this.air * 0.6) * stand + 1.45 * sit;
+    this.legs[1].rotation.x = (-s * 0.8 * walk + this.air * 0.25) * stand + 1.45 * sit;
+    this.arms[0].rotation.x = (-s * 0.7 * walk - this.air * 0.4) * stand + (0.95 + Math.sin(t * 3.1) * 0.06) * sit;
+    this.arms[1].rotation.x = (s * 0.7 * walk - this.air * 0.4) * stand + (0.95 + Math.sin(t * 2.7 + 1) * 0.06) * sit;
     // arms a little out from the body, up and out in the air
-    this.arms[0].rotation.z = -0.18 - this.air * 0.9;
-    this.arms[1].rotation.z = 0.18 + this.air * 0.9;
+    this.arms[0].rotation.z = -0.18 - this.air * 0.9 * stand;
+    this.arms[1].rotation.z = 0.18 + this.air * 0.9 * stand;
+    // waving: the right arm up and out, the hand going to and fro
+    if (wave > 0) {
+      this.arms[1].rotation.z += (2.5 + Math.sin(t * 13) * 0.35 - this.arms[1].rotation.z) * wave;
+      this.arms[1].rotation.x *= 1 - wave;
+    }
     // a bouncy waddle: up twice per cycle, a sway from side to side, leaning into a run
-    const t = performance.now() / 1000;
-    this.body.position.y = Math.abs(Math.cos(this.phase)) * 0.07 * walk + Math.sin(t * 1.8) * 0.008;
+    this.body.position.y = Math.abs(Math.cos(this.phase)) * 0.07 * walk + Math.sin(t * 1.8) * 0.008 - crouch * 0.12;
     this.body.rotation.z = s * 0.07 * walk;
-    this.body.rotation.x = -0.1 * Math.min(1, speed / 7);
+    this.body.rotation.x = -0.1 * Math.min(1, speed / 7) * stand;
+    // squashed in a crouch, a little stretched when flying up
+    const stretch = this.air * stand * 0.06;
+    this.body.scale.set(1 + crouch * 0.16 - stretch * 0.5, 1 - crouch * 0.22 + stretch, 1 + crouch * 0.16 - stretch * 0.5);
     // the head follows the look up and down, sways against the body; standing, it tilts now and then
     const idle = 1 - amount;
-    this.head.rotation.x = Math.max(-0.5, Math.min(0.5, w.pitch * 0.6));
-    this.head.rotation.z = -s * 0.05 * walk + idle * Math.sin(t * 0.7) * Math.max(0, Math.sin(t * 0.23)) * 0.14;
+    this.head.rotation.x = Math.max(-0.5, Math.min(0.5, p.pitch * 0.6));
+    this.head.rotation.z = -s * 0.05 * walk + idle * Math.sin(t * 0.7) * Math.max(0, Math.sin(t * 0.23)) * 0.14 + wave * Math.sin(t * 6.5) * 0.12;
 
     // the antenna: a spring pushed by the body's acceleration and the steps
-    const acc = w.vel.clone().sub(this.lastVel).divideScalar(dt);
-    this.lastVel.copy(w.vel);
-    const ax = Math.max(-40, Math.min(40, acc.dot(w.fwd))), ay = Math.max(-40, Math.min(40, acc.dot(right)));
+    const acc = p.vel.clone().sub(this.lastVel).divideScalar(dt);
+    this.lastVel.copy(p.vel);
+    const ax = Math.max(-40, Math.min(40, acc.dot(fwd))), ay = Math.max(-40, Math.min(40, acc.dot(right)));
     const sw = this.swing, k = 90, damp = 7;
     sw.vx += (-k * sw.x - damp * sw.vx + ax * 0.12 + Math.cos(this.phase * 2) * 6 * walk) * dt;
     sw.vz += (-k * sw.z - damp * sw.vz - ay * 0.12) * dt;

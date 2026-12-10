@@ -78,12 +78,12 @@ export class Explosion {
     }
 
     // pieces of the hull, flung outwards and a little along the way the ship flew
-    const mats = [toon({ color: 0xd9d4c8 }), toon({ color: 0xe07a3a }), toon({ color: 0x3a3f48 })];
+    const mats = [toon({ color: 0xf0e9da }), toon({ color: 0xe2553c }), toon({ color: 0x46b3a8 }), toon({ color: 0x353a44 })];
     const keep = vel.clone().multiplyScalar(0.25);
     keep.addScaledVector(this.up, -Math.min(0, keep.dot(this.up)));
     for (let i = 0; i < 36; i++) {
       const s = 0.3 + Math.random() * 1.1;
-      const mesh = new Mesh(new BoxGeometry(s, s * (0.2 + Math.random() * 0.5), s * (0.5 + Math.random())), mats[i % 3]);
+      const mesh = new Mesh(new BoxGeometry(s, s * (0.2 + Math.random() * 0.5), s * (0.5 + Math.random())), mats[i % mats.length]);
       mesh.castShadow = true;
       const dir = new Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
       const v = dir.multiplyScalar(10 + Math.random() * 25).addScaledVector(this.up, 8 + Math.random() * 14).add(keep);

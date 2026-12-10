@@ -1,27 +1,42 @@
-// Player settings that stay in the browser: sounds and music on or off, the artificial horizon shown. Small and synchronous, so
-// localStorage is fine here; the save game goes to IndexedDB (TECHNICAL_ARCHITECTURE, section 7).
+// Player settings that stay in the browser, set on the start screen (which is also the pause screen): sounds and
+// music with their volumes, the frame rate shown, the artificial horizon, the size of Mira. Small and synchronous,
+// so localStorage is fine here; the save game goes to IndexedDB (TECHNICAL_ARCHITECTURE, section 7).
+import { MIRA } from './data/planets/mira';
 
 export interface Settings {
   sound: boolean;
   music: boolean;
+  /** 0..1; 1 is the loudness the sounds were made for */
+  soundVolume: number;
+  musicVolume: number;
   /** the artificial horizon in the ship (H) */
   horizon: boolean;
+  /** frames per second in a corner */
+  fps: boolean;
+  /** radius of Mira, m: one of RADII (trying out the scale, OPEN_QUESTIONS 13) */
+  radius: number;
 }
 
+/** the sizes of Mira one can choose, m */
+export const RADII = [2500, 5000, 10000, 20000];
+
 const KEY = 'frontier.settings.v1';
-const DEFAULTS: Settings = { sound: true, music: true, horizon: true };
+const DEFAULTS: Settings = { sound: true, music: true, soundVolume: 1, musicVolume: 1, horizon: true, fps: false, radius: MIRA.radius };
 
 export function loadSettings(): Settings {
+  const s = { ...DEFAULTS };
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>;
-    return {
-      sound: typeof raw.sound === 'boolean' ? raw.sound : DEFAULTS.sound,
-      music: typeof raw.music === 'boolean' ? raw.music : DEFAULTS.music,
-      horizon: typeof raw.horizon === 'boolean' ? raw.horizon : DEFAULTS.horizon,
-    };
+    for (const k of ['sound', 'music', 'horizon', 'fps'] as const) if (typeof raw[k] === 'boolean') s[k] = raw[k];
+    for (const k of ['soundVolume', 'musicVolume'] as const) {
+      const v = raw[k];
+      if (typeof v === 'number' && v >= 0 && v <= 1) s[k] = v;
+    }
+    if (typeof raw.radius === 'number' && RADII.includes(raw.radius)) s.radius = raw.radius;
   } catch {
-    return { ...DEFAULTS };
+    // unreadable: the defaults
   }
+  return s;
 }
 
 export function saveSettings(s: Settings) {

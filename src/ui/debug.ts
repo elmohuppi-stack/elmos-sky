@@ -1,4 +1,4 @@
-// Debug panel (F2): frame time, chunks, position, and values to tune while playing. Plain DOM, no framework.
+// Debug panel (F2, hidden at the start): frame time, chunks, position, and values to tune while playing. Plain DOM, no framework.
 // Clicking needs a free mouse: press Esc first, which pauses the game.
 
 export interface Slider {
@@ -24,7 +24,7 @@ export class DebugPanel {
 
   constructor(parent: HTMLElement) {
     this.el = document.createElement('div');
-    this.el.className = 'debug';
+    this.el.className = 'debug hidden';
     this.el.innerHTML = '<div class="debug-title">Debug <span>F2</span></div>';
     this.info = document.createElement('pre');
     this.el.append(this.info);

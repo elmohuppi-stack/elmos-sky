@@ -20,7 +20,9 @@ export const EXPEDITION: ShipSpec = {
   landSpeed: 4,
   landMaxHeight: 40,
   landMaxSpeed: 10,
-  landMaxSpread: 1.2,
+  // 20°: two thirds of Mira's dry land; the ground under the ship is hardly ever twisted (measured 10.12.2026)
+  landMaxSlope: 20,
+  landMaxTwist: 0.5,
   crashSpeed: 20,
   autoSpeed: 70,
   autoSink: 60,

@@ -18,11 +18,13 @@ import { Avatar } from './player/avatar';
 import { VIEW_LABEL, Views } from './player/views';
 import { eyePos, latLon, newWalker, noWalkInput, stepWalker, WALK, type Walker } from './player/walker';
 import { SHIP_VIEW_LABEL, ShipCamera } from './ship/camera';
-import { CENTRE_Y, gearClearance, MODE_LABEL, newShip, noShipInput, shipColliders, shipPoint, stepShip, type Ship, type ShipInput } from './ship/flight';
+import { CENTRE_Y, gearClearance, type GroundCheck, landingCheck, MODE_LABEL, newShip, noShipInput, shipColliders, shipPoint, stepShip, type Ship, type ShipInput } from './ship/flight';
+import { Boarding, seatQuat } from './ship/boarding';
 import { Explosion } from './ship/explosion';
+import { LandingMarker } from './ship/marker';
 import { ShipModel } from './ship/model';
 import { Sky } from './render/sky';
-import { loadSettings, saveSettings } from './settings';
+import { loadSettings, RADII, saveSettings } from './settings';
 import { orbitFrame } from './universe/orbits';
 import { DebugPanel } from './ui/debug';
 import { Horizon } from './ui/horizon';
@@ -108,6 +110,8 @@ let body: Body;
 let walker: Walker;
 let ship: Ship;
 let inShip = START_IN_SHIP;
+/** getting in or out (ship/boarding.ts): an animation while the camera glides from the old view to the new one */
+let boarding: Boarding | null = null;
 /** the ground around the player is built: the game can be played (and measured) */
 let ready = false;
 
@@ -151,7 +155,8 @@ async function rescue() {
   ready = false;
   fadeEl.classList.add('on');
   await new Promise((r) => setTimeout(r, 350));
-  // a crash in progress ends here too: the new ship is the one at the crash site
+  // a crash in progress ends here too: the new ship is the one at the crash site; so does getting in or out
+  boarding = null;
   explosion?.dispose();
   explosion = null;
   shake = 0;
@@ -178,6 +183,8 @@ async function buildBody(radius: number) {
   const fwd = walker?.fwd.clone();
   const keepShip = ship ? { dir: ship.pos.clone().normalize(), fwd: new Vector3(0, 0, 1).applyQuaternion(ship.q) } : null;
   ready = false;
+  // getting in or out stops where it is: the places it went between belong to the old size
+  boarding = null;
   body?.dispose();
   const b = (body = new Body({ ...MIRA, radius }, MIRA_SITES, TERRAIN_WORKERS));
   root.add(body.group);
@@ -246,10 +253,14 @@ async function warmUp() {
 }
 const shipModel = new ShipModel();
 root.add(shipModel.root);
+const marker = new LandingMarker();
+root.add(marker.mesh);
 const shipCam = new ShipCamera();
 // (the sound is made before the body: a crash needs it)
 const sound = new Sound();
-void buildBody(MIRA.radius);
+const settings = loadSettings();
+// automated checks always run on the size from the GDD, whatever was chosen in this browser
+void buildBody(AUTOSTART ? MIRA.radius : settings.radius);
 
 const avatar = new Avatar();
 root.add(avatar.root);
@@ -270,26 +281,52 @@ let running = AUTOSTART;
 let started = AUTOSTART;
 startEl.classList.toggle('hidden', running);
 
-// ---------- sound and music: start with the first click (browser rule), switched in the menu ----------
-const settings = loadSettings();
-const soundBtn = document.getElementById('opt-sound')!, musicBtn = document.getElementById('opt-music')!;
+// ---------- settings on the start screen (it is also the pause screen); sound starts with the first click (browser rule) ----------
+const settingsEl = document.getElementById('settings')!;
+const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const soundBox = el<HTMLInputElement>('opt-sound'), musicBox = el<HTMLInputElement>('opt-music');
+const soundVol = el<HTMLInputElement>('vol-sound'), musicVol = el<HTMLInputElement>('vol-music');
+const soundOut = el<HTMLOutputElement>('vol-sound-out'), musicOut = el<HTMLOutputElement>('vol-music-out');
+const fpsBox = el<HTMLInputElement>('opt-fps'), horizonBox = el<HTMLInputElement>('opt-horizon');
+const radiusSel = el<HTMLSelectElement>('opt-radius');
+const fpsEl = document.getElementById('fps')!;
+for (const r of RADII) radiusSel.add(new Option(`${(r / 1000).toLocaleString('de-DE')} km${r === MIRA.radius ? ' (GDD)' : ''}`, String(r)));
+
+/** the controls show the settings, the sound follows them */
 function showSettings() {
-  soundBtn.textContent = `Geräusche: ${settings.sound ? 'an' : 'aus'}`;
-  musicBtn.textContent = `Musik: ${settings.music ? 'an' : 'aus'}`;
-  soundBtn.classList.toggle('off', !settings.sound);
-  musicBtn.classList.toggle('off', !settings.music);
-  sound.configure(settings.sound, settings.music);
+  soundBox.checked = settings.sound;
+  musicBox.checked = settings.music;
+  soundVol.value = String(Math.round(settings.soundVolume * 100));
+  musicVol.value = String(Math.round(settings.musicVolume * 100));
+  soundOut.textContent = `${soundVol.value} %`;
+  musicOut.textContent = `${musicVol.value} %`;
+  soundVol.disabled = !settings.sound;
+  musicVol.disabled = !settings.music;
+  fpsBox.checked = settings.fps;
+  horizonBox.checked = settings.horizon;
+  radiusSel.value = String(body?.planet.radius ?? settings.radius);
+  fpsEl.classList.toggle('hidden', !settings.fps);
+  sound.configure(settings.sound, settings.music, settings.soundVolume, settings.musicVolume);
 }
-for (const [btn, key] of [[soundBtn, 'sound'], [musicBtn, 'music']] as const) {
-  btn.addEventListener('click', (e) => {
-    // a click on a switch must not start the game
-    e.stopPropagation();
-    sound.init();
-    settings[key] = !settings[key];
-    saveSettings(settings);
-    showSettings();
-  });
+function changed() {
+  saveSettings(settings);
+  showSettings();
 }
+// a click in the settings must not start the game; it may start the sound (it is a user gesture)
+settingsEl.addEventListener('click', (e) => e.stopPropagation());
+settingsEl.addEventListener('pointerdown', () => sound.init());
+soundBox.addEventListener('change', () => { settings.sound = soundBox.checked; changed(); });
+musicBox.addEventListener('change', () => { settings.music = musicBox.checked; changed(); });
+soundVol.addEventListener('input', () => { settings.soundVolume = Number(soundVol.value) / 100; changed(); });
+musicVol.addEventListener('input', () => { settings.musicVolume = Number(musicVol.value) / 100; changed(); });
+fpsBox.addEventListener('change', () => { settings.fps = fpsBox.checked; changed(); });
+horizonBox.addEventListener('change', () => { settings.horizon = horizonBox.checked; changed(); });
+radiusSel.addEventListener('change', () => {
+  settings.radius = Number(radiusSel.value);
+  // first the new body (it is set at once, the ground follows), so that the list shows the new size
+  void buildBody(settings.radius);
+  changed();
+});
 showSettings();
 
 // the links on the start screen (back to the game collection, legal notice) must not start the game
@@ -306,7 +343,11 @@ renderer.domElement.addEventListener('click', () => {
 document.addEventListener('pointerlockchange', () => {
   const locked = document.pointerLockElement === renderer.domElement;
   running = locked || AUTOSTART;
-  if (locked) started = true;
+  if (locked) {
+    started = true;
+    // a control on the start screen keeps the focus otherwise, and the game's keys would change it
+    (document.activeElement as HTMLElement | null)?.blur?.();
+  }
   sound.setPaused(!running);
   startEl.classList.toggle('hidden', running);
   document.getElementById('start-go')!.textContent = started ? 'Pausiert · klicken zum Weiterspielen' : 'Klicken zum Starten';
@@ -320,12 +361,6 @@ debug.slider({ label: 'Sprung m/s', get: () => WALK.jump, set: (v) => (WALK.jump
 debug.slider({ label: 'Schwerkraft', get: () => body.walk.g, set: (v) => (body.walk.g = v), min: 0.5, max: 20, step: 0.5 });
 debug.slider({ label: 'Blickhöhe m', get: () => WALK.eye, set: (v) => (WALK.eye = v), min: 0.5, max: 3, step: 0.05 });
 debug.slider({ label: 'Maus', get: () => look.sensitivity * 1000, set: (v) => (look.sensitivity = v / 1000), min: 0.5, max: 6, step: 0.1 });
-debug.choice({
-  label: 'Planetenradius',
-  options: [2500, 5000, 10000, 20000].map((r) => ({ label: `${r / 1000} km${r === MIRA.radius ? ' (GDD)' : ''}`, value: r })),
-  get: () => body.planet.radius,
-  set: (r) => buildBody(r),
-});
 debug.slider({ label: 'Schiff max m/s', get: () => EXPEDITION.maxSpeed, set: (v) => (EXPEDITION.maxSpeed = v), min: 40, max: 400, step: 10 });
 debug.slider({ label: 'Schweben bis m/s', get: () => EXPEDITION.hoverMax, set: (v) => (EXPEDITION.hoverMax = v), min: 5, max: 60, step: 1 });
 debug.slider({ label: 'Beschleunigung', get: () => EXPEDITION.flightAccel, set: (v) => (EXPEDITION.flightAccel = v), min: 4, max: 60, step: 1 });
@@ -333,6 +368,7 @@ debug.slider({ label: 'Schweben Beschl.', get: () => EXPEDITION.hoverAccel, set:
 debug.slider({ label: 'Drehrate rad/s', get: () => EXPEDITION.turnRate, set: (v) => (EXPEDITION.turnRate = v), min: 0.3, max: 4, step: 0.1 });
 debug.slider({ label: 'Griff 1/s', get: () => EXPEDITION.grip, set: (v) => (EXPEDITION.grip = v), min: 0.3, max: 10, step: 0.1 });
 debug.slider({ label: 'Steigen m/s', get: () => EXPEDITION.liftSpeed, set: (v) => (EXPEDITION.liftSpeed = v), min: 2, max: 40, step: 1 });
+debug.slider({ label: 'Landehang °', get: () => EXPEDITION.landMaxSlope, set: (v) => (EXPEDITION.landMaxSlope = v), min: 5, max: 40, step: 1 });
 debug.slider({ label: 'Boost ×', get: () => EXPEDITION.boost, set: (v) => (EXPEDITION.boost = v), min: 1, max: 3, step: 0.1 });
 debug.slider({ label: 'Kamera m', get: () => shipCam.dist, set: (v) => (shipCam.dist = v), min: 10, max: 80, step: 1 });
 debug.button('Zurück zur Absturzstelle', () => void rescue());
@@ -390,16 +426,35 @@ function wreckView(cam: Vector3, q: Quaternion) {
   q.setFromRotationMatrix(lookM);
 }
 
-/** out of the landed ship: beside its left wing, looking along the ship */
-function getOut() {
-  const at = shipPoint(ship, 9, 0, 1, new Vector3()).normalize();
-  walker = newWalker(body.walk, at, new Vector3(0, 0, 1).applyQuaternion(ship.q));
-  inShip = false;
-  toast('Ausgestiegen');
+const eye = new Vector3(), cam = new Vector3(), q = new Quaternion(), tmp = new Vector3();
+
+const camFrom = new Vector3(), qFrom = new Quaternion(), camTo = new Vector3(), qTo = new Quaternion();
+function startBoarding(kind: 'in' | 'out') {
+  // the camera starts where the last frame had it
+  camFrom.copy(cam);
+  qFrom.copy(q);
+  if (kind === 'in') {
+    ship.aim.copy(walker.fwd);
+    ship.aimPitch = 0;
+    shipCam.reset();
+  } else {
+    // out beside the left wing, turned back to the ship to wave to it
+    const at = shipPoint(ship, 9, 0, 1, new Vector3());
+    walker = newWalker(body.walk, at.clone().normalize(), shipPoint(ship, 0, 0, 1.5, new Vector3()).sub(at));
+    inShip = false;
+  }
+  boarding = new Boarding(kind, ship, walker);
+}
+
+function endBoarding(b: Boarding) {
+  boarding = null;
+  if (b.kind === 'in') {
+    inShip = true;
+    toast('Eingestiegen · G starten');
+  }
 }
 
 // ---------- loop ----------
-const eye = new Vector3(), cam = new Vector3(), q = new Quaternion(), tmp = new Vector3();
 
 const crosshair = document.getElementById('crosshair')!;
 const horizon = new Horizon(document.body);
@@ -409,6 +464,9 @@ let stride = 0;
 /** how much air is around the camera: 1 on the ground, 0 in space */
 let atm = 1;
 let wasSpace = false;
+const seatQ = new Quaternion();
+/** when the frame rate in the corner is written next (performance.now(), ms) */
+let fpsNext = 0;
 /** single presses and mouse movement wait here for the next physics step: a frame shorter than one step
  * (120 Hz screens, a short frame after a long one) runs no step, and they would be lost at its end */
 const pend = { land: false, autoLand: false, yaw: 0, pitch: 0 };
@@ -423,11 +481,11 @@ function frame(now: number) {
   // H: the artificial horizon in the ship on or off (remembered)
   if (running && inShip && input.hit('KeyH')) {
     settings.horizon = !settings.horizon;
-    saveSettings(settings);
+    changed();
     toast(settings.horizon ? 'Künstlicher Horizont an' : 'Künstlicher Horizont aus');
   }
   // N twice: the emergency call; the first press only asks
-  if (running && ready && input.hit('KeyN')) {
+  if (running && ready && !boarding && input.hit('KeyN')) {
     if (now < rescueAsk) {
       rescueAsk = 0;
       void rescue();
@@ -440,30 +498,43 @@ function frame(now: number) {
   const near = !inShip && shipPoint(ship, 0, CENTRE_Y, 0, tmp).distanceTo(walker.pos) < BOARD_REACH;
   if (inShip) shipCam.zoom(input.wheel());
   else views.zoom(input.wheel());
-  if (running && ready && input.hit('KeyV')) {
+  if (running && ready && !boarding && input.hit('KeyV')) {
     if (inShip) shipCam.toggle();
     else views.next();
   }
   // E: get in when close, get out once landed (in flight E rolls)
-  if (running && ready && input.hit('KeyE')) {
+  if (running && ready && !boarding && input.hit('KeyE')) {
     if (!inShip && near) {
-      inShip = true;
-      ship.aim.copy(walker.fwd);
-      ship.aimPitch = 0;
-      shipCam.reset();
-      toast('Eingestiegen · G starten');
+      startBoarding('in');
     } else if (inShip && ship.mode === 'landed') {
-      getOut();
+      startBoarding('out');
     } else if (inShip && ship.mode === 'hover') {
       toast('Erst landen (G)');
     }
   }
-  if (!running || !ready) {
+  if (!running || !ready || boarding) {
     // paused or waiting for the ground: nothing carries over
     pend.land = pend.autoLand = false;
     pend.yaw = pend.pitch = 0;
   }
-  if (running && ready) {
+  // getting in or out: no control until it is over (getting out, moving cuts the wave short)
+  if (boarding && running && ready) {
+    gameTime += dt;
+    for (const cue of boarding.update(dt)) {
+      if (cue === 'open' || cue === 'close') sound.hiss(cue === 'open');
+      else if (cue === 'hop') {
+        sound.hop();
+        // the ship springs up a little when the pilot jumps off
+        if (boarding.kind === 'out') shipModel.bump(-0.8);
+      } else if (cue === 'seat') {
+        sound.thump(0.3, 900);
+        shipModel.bump(1.4);
+      } else if (cue === 'touch') sound.thump(0.45);
+    }
+    if (boarding.canSkip && (input.axis(BACK, FWD) || input.axis(LEFT, RIGHT) || input.held('Space'))) boarding.finish();
+    if (boarding.done) endBoarding(boarding);
+  }
+  if (running && ready && !boarding) {
     pend.yaw += m.dx * look.sensitivity;
     pend.pitch -= m.dy * look.sensitivity;
     if (inShip) {
@@ -541,13 +612,29 @@ function frame(now: number) {
   }
 
   body.setMoving(inShip ? [] : shipColliders(ship));
-  shipModel.update(ship, dt);
+  shipModel.update(ship, running ? dt : 0, { canopy: boarding?.canopy ?? 0, pilot: inShip || !!boarding?.seated });
+  // hovering low: a ring on the ground says whether the ship can land here
+  const ground: GroundCheck | null = inShip && !boarding && ship.mode === 'hover' && gearClearance(ship, body.walk) < EXPEDITION.landMaxHeight
+    ? landingCheck(ship, shipWorld(), EXPEDITION) : null;
+  marker.show(ground, now / 1000);
   const up = (inShip ? ship.pos : walker.pos).clone().normalize();
   const speed = inShip ? ship.vel.length() : walker.vel.clone().addScaledVector(up, -walker.vel.dot(up)).length();
-  avatar.update(walker, speed, running && !inShip ? dt : 0);
-  avatar.root.visible = !inShip && views.view !== 'first';
+  const adt = running ? dt : 0;
+  if (boarding) avatar.pose(boarding.pose(), adt);
+  else if (inShip) {
+    // the pilot in the seat, bouncing and wobbling with the ship's body
+    avatar.pose({ pos: shipModel.seat(tmp), q: seatQuat(ship, seatQ), vel: ship.vel, pitch: 0, speed: 0, airborne: false, sitting: true }, adt);
+  } else avatar.update(walker, speed, adt);
   crosshair.classList.toggle('hidden', inShip || views.view !== 'first');
-  if (inShip) {
+  if (boarding) {
+    // glide from the old view to the new one, through a gentle rise so as not to cut through the ship
+    if (boarding.kind === 'in') shipCam.place(ship, body.walk, dt, camTo, qTo);
+    else views.place(walker, body.walk, camTo, qTo);
+    const e = boarding.camBlend;
+    cam.copy(camFrom).lerp(camTo, e).addScaledVector(up, Math.sin(Math.PI * e) * 3);
+    q.copy(qFrom).slerp(qTo, e);
+    eye.copy(cam);
+  } else if (inShip) {
     shipCam.place(ship, body.walk, dt, cam, q);
     // after a crash: look at the place from the side and a little above
     if (ship.mode === 'wrecked') wreckView(cam, q);
@@ -562,6 +649,8 @@ function frame(now: number) {
     eyePos(walker, eye);
     views.place(walker, body.walk, cam, q);
   }
+  // the figure is hidden when the camera is in its head (first person, cockpit) and while the ship is wrecked
+  avatar.root.visible = !(inShip && ship.mode === 'wrecked') && cam.distanceTo(tmp.copy(avatar.root.position).addScaledVector(up, 1.2)) > 1.1;
   root.position.copy(cam).negate();
   camera.quaternion.copy(q);
   body.update(inShip ? cam : eye);
@@ -593,7 +682,7 @@ function frame(now: number) {
   sun.target.position.set(0, 0, 0);
 
   prompt.textContent = 'E einsteigen';
-  prompt.classList.toggle('hidden', !(near && running && ready));
+  prompt.classList.toggle('hidden', !(near && running && ready && !boarding));
   if (toastUntil && now > toastUntil) {
     toastEl.classList.add('off');
     toastUntil = 0;
@@ -621,7 +710,8 @@ function frame(now: number) {
       : ship.mode === 'hover' ? 'W/S Schub · Leertaste/C steigen/sinken · G landen · L Landeautomatik · X bremsen'
       : 'Maus lenken · W/S Schub · Shift Boost · Q/E rollen · X bremsen · L Landeautomatik';
     const label = ship.auto ? 'Landeautomatik' : MODE_LABEL[ship.mode];
-    hud.innerHTML = `<div class="place">${body.planet.name} · ${label}${ship.landing ? ' · Landeanflug' : ''}${atm < 0.02 ? ' · Weltraum' : ''}</div>`
+    const groundInfo = ground ? ` · <span style="color:${ground.ok ? '#7dff9a' : '#ff8f80'}">Landen: ${ground.why}</span>` : '';
+    hud.innerHTML = `<div class="place">${body.planet.name} · ${label}${ship.landing ? ' · Landeanflug' : ''}${atm < 0.02 ? ' · Weltraum' : ''}${groundInfo}</div>`
       + `<div class="dim">${overGround.toFixed(0)} m über Grund · ${ship.vel.length().toFixed(0)} m/s · Schub ${(ship.throttle * 100).toFixed(0)} % · ${SHIP_VIEW_LABEL[shipCam.view]} · ${where}</div>`
       + `<div class="keys-hint">${keys}</div>`;
   } else {
@@ -629,6 +719,11 @@ function frame(now: number) {
   }
 
   const f = debug.frameStats(), st = body.terrain.stats(), info = renderer.info.render;
+  // the frame rate in the corner, four times a second (rewriting it every frame would be work for nothing)
+  if (settings.fps && now > fpsNext) {
+    fpsEl.textContent = `${f.fps.toFixed(0)} fps · ${f.median.toFixed(1)} ms`;
+    fpsNext = now + 250;
+  }
   debug.show([
     `${f.fps.toFixed(0)} fps · Bild ${f.median.toFixed(1)} ms · 5 % ${f.p95.toFixed(1)} ms`,
     `Arbeit ${work.toFixed(1)} ms · Draw Calls ${info.calls} · Dreiecke ${(info.triangles / 1000).toFixed(0)} k`,

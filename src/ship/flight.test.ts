@@ -5,7 +5,7 @@ import { EXPEDITION } from '../data/ships/expedition';
 import { MIRA_SITES } from '../data/sites/mira';
 import { makeGround } from '../gen/height';
 import type { WalkWorld } from '../player/walker';
-import { footing, gearClearance, newShip, noShipInput, stepShip, surfaceR, type Ship, type ShipInput } from './flight';
+import { footing, gearClearance, landingCheck, newShip, noShipInput, stepShip, surfaceR, type Ship, type ShipInput } from './flight';
 
 const ground = makeGround(MIRA, MIRA_SITES);
 const world: WalkWorld = { radius: MIRA.radius, g: MIRA.g, seaLevel: MIRA.seaLevel, height: ground.height, colliders: [] };
@@ -104,7 +104,7 @@ describe('ship', () => {
     expect(msgs).not.toContain('Absturz');
     expect(msgs).toContain('Gelandet');
     expect(s.mode).toBe('landed');
-    expect(footing(s, world).spread).toBeLessThan(EXPEDITION.landMaxSpread);
+    expect(footing(s, world).slope).toBeLessThanOrEqual(EXPEDITION.landMaxSlope);
 
     // from 1500 m over the ground, hovering
     press(s, { land: true });
@@ -137,7 +137,7 @@ describe('ship', () => {
     expect(s.vel.length()).toBeLessThan(0.5);
   });
 
-  it('refuses to land on a steep slope', () => {
+  it('over a steep slope, G finds a place nearby and lands there instead', () => {
     // look around the crash site for ground too steep for the gear
     let steep: Ship | null = null;
     for (let i = 0; i < 400 && !steep; i++) {
@@ -146,16 +146,21 @@ describe('ship', () => {
       const dir = start.clone().addScaledVector(north, (Math.cos(a) * r) / MIRA.radius).addScaledVector(east, (Math.sin(a) * r) / MIRA.radius).normalize();
       const s = newShip(world, dir, north);
       const f = footing(s, world);
-      if (!f.wet && f.spread > 3) steep = s;
+      if (!f.wet && f.slope > EXPEDITION.landMaxSlope + 8) steep = s;
     }
     expect(steep).not.toBeNull();
     const s = steep!;
     press(s, { land: true });
     run(s, 2, { lift: 1 });
     run(s, 3);
-    expect(press(s, { land: true })).toContain('Landeanflug');
-    const msgs = run(s, 12);
-    expect(msgs).toContain('Zu steil zum Landen');
-    expect(s.mode).toBe('hover');
+    expect(landingCheck(s, world, EXPEDITION).why).toMatch(/zu steil \(\d+°\)/);
+    expect(press(s, { land: true }).join()).toMatch(/Hier zu steil \(\d+°\) · Landeplatz in \d+ m/);
+    const from = s.pos.clone();
+    const msgs = run(s, 40);
+    expect(msgs).toContain('Gelandet');
+    expect(s.mode).toBe('landed');
+    expect(footing(s, world).slope).toBeLessThanOrEqual(EXPEDITION.landMaxSlope);
+    // a short hop, not a long flight
+    expect(s.pos.distanceTo(from)).toBeLessThan(130);
   });
 });

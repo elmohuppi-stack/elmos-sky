@@ -114,8 +114,10 @@ export interface ShipSpec {
   landSpeed: number;
   landMaxHeight: number;
   landMaxSpeed: number;
-  /** most height difference between the four gear feet that still allows a landing, m */
-  landMaxSpread: number;
+  /** steepest ground the ship lands on, degrees (the slope of the plane through the four feet), and the most
+   * a foot may stand off that plane (the ground twisted under the ship), m */
+  landMaxSlope: number;
+  landMaxTwist: number;
   /** hitting the ground or an obstacle faster than this (m/s, into the surface) destroys the ship */
   crashSpeed: number;
   /** landing automatic (L): top speed over the ground, fastest sinking, least height on the way, m/s and m */

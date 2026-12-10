@@ -23,13 +23,24 @@
         background: radial-gradient(circle at 50% 40%, rgba(20, 40, 60, 0.55), rgba(5, 10, 18, 0.85));
         cursor: pointer;
       }
-      #start .card { max-width: 30rem; padding: 2rem 2.4rem; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+      #start .card { max-width: 54rem; max-height: calc(100vh - 2rem); box-sizing: border-box; overflow: auto; padding: 2rem 2.4rem; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+      #start .cols { display: flex; flex-wrap: wrap; gap: 1.4rem 2.4rem; }
+      #start .cols > div { flex: 1.4 1 23rem; }
+      #start .cols > #settings { flex: 1 1 17rem; }
+      #settings { cursor: default; padding-left: 2.4rem; border-left: 1px solid var(--line); font-size: 0.92rem; }
+      #settings .set-row { display: grid; grid-template-columns: 9.5rem 1fr 2.8rem; gap: 0.5rem; align-items: center; margin: 0.45rem 0; }
+      #settings .set-row > label:only-child { grid-column: 1 / -1; }
+      #settings label { display: flex; gap: 0.45rem; align-items: center; cursor: pointer; }
+      #settings input { accent-color: var(--accent); margin: 0; }
+      #settings input[type='range'] { width: 100%; }
+      #settings input:disabled { opacity: 0.4; }
+      #settings output { text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; }
+      #settings select { grid-column: 2 / 4; padding: 0.2rem 0.3rem; border-radius: 6px; border: 1px solid var(--line); background: rgba(10, 18, 28, 0.8); color: var(--text); font: inherit; }
+      #settings .note { color: var(--dim); font-size: 0.8rem; margin: 0.2rem 0 0; }
+      @media (max-width: 47rem) { #settings { padding-left: 0; border-left: 0; } }
       #start h1 { margin: 0; letter-spacing: 0.3em; font-weight: 600; }
       #start .sub { color: var(--dim); margin: 0.2rem 0 1.2rem; }
       #start .go { margin-top: 1.4rem; color: var(--accent); font-weight: 600; }
-      #start .toggles { display: flex; gap: 0.6rem; margin-top: 1.1rem; }
-      #start .toggles button { flex: 1; padding: 0.45rem 0.6rem; border-radius: 8px; border: 1px solid var(--accent); background: rgba(143, 240, 255, 0.12); color: var(--text); font: inherit; font-size: 0.9rem; cursor: pointer; }
-      #start .toggles button.off { border-color: var(--line); background: transparent; color: var(--dim); }
       #start .version { margin-top: 1rem; color: var(--dim); font-size: 0.8rem; }
       #start .links { display: flex; justify-content: space-between; margin-top: 0.8rem; font-size: 0.78rem; color: var(--dim); }
       #start .links a { color: inherit; }
@@ -50,6 +61,7 @@
       #fade { position: fixed; inset: 0; background: #000; opacity: 0; transition: opacity 0.35s; pointer-events: none; }
       #fade.on { opacity: 1; }
       #prompt { position: fixed; left: 50%; bottom: 22%; transform: translateX(-50%); padding: 0.35rem 0.8rem; background: var(--panel); border-radius: 8px; font-size: 0.9rem; pointer-events: none; }
+      #fps { position: fixed; left: 0.8rem; top: 0.6rem; padding: 0.2rem 0.5rem; background: var(--panel); border-radius: 6px; font: 12px ui-monospace, monospace; pointer-events: none; }
       #version { position: fixed; right: 0.6rem; bottom: 0.4rem; color: rgba(255, 255, 255, 0.55); font: 11px ui-monospace, monospace; pointer-events: none; }
 
       .debug { position: fixed; top: 0.8rem; right: 0.8rem; width: 19rem; padding: 0.6rem 0.8rem; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; font-size: 0.78rem; }
@@ -67,6 +79,8 @@
       <div class="card">
         <h1>FRONTIER</h1>
         <p class="sub">Phase 1 · Mira, an der Absturzstelle</p>
+        <div class="cols">
+        <div>
         <table class="keys">
           <tr><td>W A S D</td><td>gehen</td></tr>
           <tr><td>Maus</td><td>umsehen</td></tr>
@@ -78,7 +92,7 @@
         </table>
         <p class="sub" style="margin-top: 0.9rem">Im Schiff</p>
         <table class="keys">
-          <tr><td>G</td><td>starten, landen</td></tr>
+          <tr><td>G</td><td>starten, landen; ist es zu steil, landet es am nächsten passenden Platz</td></tr>
           <tr><td>W / S</td><td>Schub: langsam schweben, schneller fliegen</td></tr>
           <tr><td>Maus</td><td>Richtung</td></tr>
           <tr><td>Leertaste / C</td><td>steigen / sinken</td></tr>
@@ -88,15 +102,33 @@
           <tr><td>H</td><td>künstlicher Horizont an / aus</td></tr>
           <tr><td>Pfeiltasten</td><td>wie W A S D</td></tr>
         </table>
-        <p class="sub" style="margin-top: 0.4rem">Zu hart aufschlagen zerstört das Schiff; ein neues wartet an der Absturzstelle.</p>
+        <p class="sub" style="margin-top: 0.4rem">Im Schweben zeigt ein Ring am Boden, ob das Schiff hier landen kann: grün ja, rot nein. Zu hart aufschlagen zerstört das Schiff; ein neues wartet an der Absturzstelle.</p>
         <table class="keys" style="margin-top: 0.6rem">
           <tr><td>N, zweimal</td><td>Notruf: Schiff und du zurück zur Absturzstelle</td></tr>
           <tr><td>F2</td><td>Debug-Panel</td></tr>
-          <tr><td>Esc</td><td>Pause, Maus frei für das Debug-Panel</td></tr>
+          <tr><td>Esc</td><td>Pause und Einstellungen, Maus frei für das Debug-Panel</td></tr>
         </table>
-        <div class="toggles">
-          <button id="opt-sound" type="button">Geräusche: an</button>
-          <button id="opt-music" type="button">Musik: an</button>
+        </div>
+        <div id="settings">
+          <p class="sub" style="margin-top: 0">Einstellungen</p>
+          <div class="set-row">
+            <label><input type="checkbox" id="opt-sound" /> Geräusche</label>
+            <input type="range" id="vol-sound" min="0" max="100" step="5" aria-label="Lautstärke der Geräusche" />
+            <output id="vol-sound-out"></output>
+          </div>
+          <div class="set-row">
+            <label><input type="checkbox" id="opt-music" /> Musik</label>
+            <input type="range" id="vol-music" min="0" max="100" step="5" aria-label="Lautstärke der Musik" />
+            <output id="vol-music-out"></output>
+          </div>
+          <div class="set-row"><label><input type="checkbox" id="opt-fps" /> FPS anzeigen</label></div>
+          <div class="set-row"><label><input type="checkbox" id="opt-horizon" /> Künstlicher Horizont (H)</label></div>
+          <div class="set-row">
+            <label for="opt-radius">Planetenradius</label>
+            <select id="opt-radius"></select>
+          </div>
+          <p class="note">Ein anderer Radius baut Mira neu. Schiff und Spielfigur bleiben an ihrer Stelle.</p>
+        </div>
         </div>
         <div class="go" id="start-go">Klicken zum Starten</div>
         <div class="version" id="start-version"></div>
@@ -108,6 +140,7 @@
     <div id="fade"></div>
     <div id="toast" class="off"></div>
     <div id="prompt" class="hidden"></div>
+    <div id="fps" class="hidden"></div>
     <div id="version"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

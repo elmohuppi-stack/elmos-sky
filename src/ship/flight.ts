@@ -3,8 +3,11 @@
 // stays level and drifts where the mouse looks. Above it flies: the nose follows the mouse with some
 // inertia, the flight path follows the nose, it banks into turns and rolls back to the horizon by itself.
 // No fuel, no orbital mechanics, gravity is carried by the engines (VISION: arcade flying).
-// Landing with G checks the four gear feet for slope and water. The landing automatic (L) picks a flat,
-// dry place near where the ship would stop, flies there and lands. Touching the ground or an obstacle
+// Landing with G checks the ground under the four gear feet: the slope of the plane through them, how far the
+// ground is twisted off that plane, water and trees. Where it does not fit, G looks for the nearest place that
+// does and glides there (10.12.2026: on hilly Mira the next good place is mostly only a few metres away, but
+// one could not see it). The landing automatic (L) picks a flat, dry place near where the ship would stop,
+// flies there and lands. Touching the ground or an obstacle
 // gently bounces; faster than crashSpeed into the surface destroys the ship (mode 'wrecked').
 // No DOM, no WebGL.
 import { Matrix4, Quaternion, Vector3 } from 'three';
@@ -15,10 +18,12 @@ export type ShipMode = 'landed' | 'hover' | 'flight' | 'wrecked';
 
 export const MODE_LABEL: Record<ShipMode, string> = { landed: 'Gelandet', hover: 'Schweben', flight: 'Flug', wrecked: 'Zerstört' };
 
-/** the landing automatic: where it lands (a unit direction), and whether the place was checked up close */
+/** the landing automatic: where it lands (a unit direction), whether the place was checked up close, and
+ * whether it is a short hop to a place nearby (G over unfit ground): then it stays low */
 export interface AutoLand {
   spot: Vector3;
   checked: boolean;
+  near?: boolean;
 }
 
 export interface Ship {
@@ -76,8 +81,8 @@ const HULL: [number, number, number][] = [
 export const HULL_SPHERES: [number, number, number, number][] = [
   [0, 1.9, 3.4, 1.7], [0, 1.9, 0, 1.7], [0, 1.9, -3.4, 1.7], [4.2, 1.5, -1.2, 1.1], [-4.2, 1.5, -1.2, 1.1],
 ];
-/** the cockpit, ship frame, and the centre of the hull for camera and obstacles */
-export const COCKPIT = new Vector3(0, 3.0, 2.6);
+/** the cockpit camera at the pilot's eyes under the bubble, ship frame, and the centre of the hull for camera and obstacles */
+export const COCKPIT = new Vector3(0, 3.95, 2.35);
 export const CENTRE_Y = 1.9;
 /** radius of the hull against trees and rocks */
 const BODY_R = 4;
@@ -115,7 +120,34 @@ export function gearClearance(s: Ship, world: WalkWorld): number {
   return min;
 }
 
-/** where the four feet would stand: ground points under them, and whether that is water */
+/** the plane that fits ground points best (least squares, heights along up): its normal, its slope in
+ * degrees, and how far the farthest point lies off it (m) */
+export function fitPlane(pts: Vector3[], up: Vector3) {
+  const t1 = fA.set(1, 0, 0).addScaledVector(up, -up.x);
+  if (t1.lengthSq() < 0.1) t1.set(0, 1, 0).addScaledVector(up, -up.y);
+  t1.normalize();
+  const t2 = fB.crossVectors(up, t1);
+  const c = fC.set(0, 0, 0);
+  for (const p of pts) c.add(p);
+  c.divideScalar(pts.length);
+  let sxx = 0, szz = 0, sxz = 0, sxh = 0, szh = 0;
+  const loc = pts.map((p) => {
+    const v = fD.subVectors(p, c);
+    const x = v.dot(t1), z = v.dot(t2), h = v.dot(up);
+    sxx += x * x; szz += z * z; sxz += x * z; sxh += x * h; szh += z * h;
+    return [x, z, h];
+  });
+  const det = sxx * szz - sxz * sxz || 1e-9;
+  const b = (sxh * szz - szh * sxz) / det, k = (szh * sxx - sxh * sxz) / det;
+  let twist = 0;
+  for (const [x, z, h] of loc) twist = Math.max(twist, Math.abs(h - b * x - k * z));
+  const normal = new Vector3().copy(up).addScaledVector(t1, -b).addScaledVector(t2, -k).normalize();
+  return { normal, slope: (Math.atan(Math.hypot(b, k)) * 180) / Math.PI, twist };
+}
+const fA = new Vector3(), fB = new Vector3(), fC = new Vector3(), fD = new Vector3();
+
+/** where the four feet would stand: ground points under them, whether that is water, the slope of the plane
+ * through them (degrees) and how far the ground is twisted off it (m) */
 export function footing(s: Ship, world: WalkWorld) {
   const pts: Vector3[] = [];
   let lo = Infinity, hi = -Infinity, wet = false;
@@ -128,7 +160,40 @@ export function footing(s: Ship, world: WalkWorld) {
     hi = Math.max(hi, r);
     pts.push(dir.multiplyScalar(r));
   }
-  return { pts, spread: hi - lo, wet };
+  const { normal, slope, twist } = fitPlane(pts, s.pos.clone().normalize());
+  return { pts, spread: hi - lo, wet, slope, twist, normal };
+}
+
+/** whether the ground under the ship fits a landing, and why not (for the landing marker and G) */
+export interface GroundCheck {
+  ok: boolean;
+  /** 'passt', or what is wrong, for the player */
+  why: string;
+  slope: number;
+  /** the middle between the four feet on the ground, and the ground's normal there */
+  centre: Vector3;
+  normal: Vector3;
+}
+
+export function landingCheck(s: Ship, world: WalkWorld, spec: ShipSpec): GroundCheck {
+  const f = footing(s, world);
+  const centre = f.pts.reduce((a, p) => a.add(p), new Vector3()).multiplyScalar(0.25);
+  let why = 'passt';
+  if (f.wet) why = 'Wasser';
+  else if (f.slope > spec.landMaxSlope) why = `zu steil (${f.slope.toFixed(0)}°)`;
+  else if (f.twist > spec.landMaxTwist) why = 'zu uneben';
+  else if (treeNear(world, centre, centre.clone().normalize(), 0)) why = 'Bäume im Weg';
+  return { ok: why === 'passt', why, slope: f.slope, centre, normal: f.normal };
+}
+
+/** a tree or big rock within the ship's reach (plus margin, m) of a place on the ground */
+function treeNear(world: WalkWorld, at: Vector3, u: Vector3, margin: number): boolean {
+  for (const c of world.colliders) {
+    const away = sN.subVectors(c.center, at);
+    away.addScaledVector(u, -away.dot(u));
+    if (away.length() < c.radius + BODY_R + margin) return true;
+  }
+  return false;
 }
 
 /** puts the ship on its feet: the plane through the four ground points, heading along the aim */
@@ -177,7 +242,9 @@ function surfaceNormal(world: WalkWorld, dir: Vector3, out: Vector3): Vector3 {
 }
 const sN = new Vector3(), sA = new Vector3(), sB = new Vector3(), sC = new Vector3();
 
-/** the ground around direction dir is fit to land on: dry, flat enough for the feet in any heading, no tree */
+/** the ground around direction dir is fit to land on: dry, flat enough for the feet in any heading, no tree.
+ * Returns its slope (lower is better), Infinity when it does not fit. A little stricter than landingCheck,
+ * so a place found here also passes there. */
 function goodSpot(world: WalkWorld, dir: Vector3, spec: ShipSpec): number {
   const u = dir;
   const h0 = world.height(u);
@@ -187,24 +254,18 @@ function goodSpot(world: WalkWorld, dir: Vector3, spec: ShipSpec): number {
   t1.normalize();
   const t2 = sB.crossVectors(u, t1);
   // a ring through the feet (they stand 3.7 to 4.1 m from the middle), so the heading does not matter
-  const most = spec.landMaxSpread * 0.85;
-  let lo = h0, hi = h0;
+  const pts = [u.clone().multiplyScalar(world.radius + h0)];
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2, r = 4.1 / world.radius;
-    const h = world.height(sC.copy(u).addScaledVector(t1, Math.cos(a) * r).addScaledVector(t2, Math.sin(a) * r).normalize());
+    const d = sC.copy(u).addScaledVector(t1, Math.cos(a) * r).addScaledVector(t2, Math.sin(a) * r).normalize();
+    const h = world.height(d);
     if (world.seaLevel !== null && h < world.seaLevel + 0.3) return Infinity;
-    lo = Math.min(lo, h);
-    hi = Math.max(hi, h);
-    if (hi - lo > most) return Infinity;
+    pts.push(d.clone().multiplyScalar(world.radius + h));
   }
-  const spread = hi - lo;
-  const at = sC.copy(u).multiplyScalar(world.radius + h0);
-  for (const c of world.colliders) {
-    const away = sN.subVectors(c.center, at);
-    away.addScaledVector(u, -away.dot(u));
-    if (away.length() < c.radius + BODY_R + 3) return Infinity;
-  }
-  return spread;
+  const { slope, twist } = fitPlane(pts, u);
+  if (slope > spec.landMaxSlope * 0.85 || twist > spec.landMaxTwist * 0.8) return Infinity;
+  if (treeNear(world, pts[0], u, 3)) return Infinity;
+  return slope;
 }
 
 /** the nearest good landing place around direction centre, within reach metres; null if there is none */
@@ -232,6 +293,20 @@ export function findLandingSpot(world: WalkWorld, centre: Vector3, spec: ShipSpe
     if (best) return best;
   }
   return null;
+}
+
+/** G over ground that does not fit: the nearest place that does, a short hop away, and down there */
+function landNear(s: Ship, world: WalkWorld, spec: ShipSpec, why: string, msgs: string[]) {
+  const spot = findLandingSpot(world, s.pos, spec, 120);
+  if (!spot) {
+    msgs.push(`Hier ${why}, kein Landeplatz in der Nähe`);
+    return;
+  }
+  s.auto = { spot, checked: true, near: true };
+  s.landing = false;
+  s.throttle = 0;
+  const far = spot.distanceTo(s.pos.clone().normalize()) * world.radius;
+  msgs.push(`Hier ${why} · Landeplatz in ${far.toFixed(0)} m`);
 }
 
 /** switches the landing automatic on: aims for a place near where the ship would come to a stop */
@@ -281,8 +356,11 @@ function flyAuto(s: Ship, world: WalkWorld, spec: ShipSpec, dt: number, msgs: st
   let floor = surfaceR(world, up);
   for (const t of [1.5, 3, 5]) floor = Math.max(floor, surfaceR(world, d.copy(s.pos).addScaledVector(target, t).normalize()));
   const alt = r - floor;
-  // the lowest allowed height: a cone around the place (at most 50 m), and 8 m over it until right above
-  const low = dist > 4 ? Math.max(spec.autoClearance, Math.min(50, dist * 0.25)) : 8;
+  // the lowest allowed height: a cone around the place (at most 50 m), and 8 m over it until right above;
+  // a short hop to a place nearby stays lower, over the treetops
+  const low = a.near
+    ? (dist > 4 ? Math.min(spec.autoClearance, 12 + dist * 0.2) : 6)
+    : (dist > 4 ? Math.max(spec.autoClearance, Math.min(50, dist * 0.25)) : 8);
   const vz = alt < low ? Math.min(25, (low - alt) * 1.5) : -Math.min(spec.autoSink, Math.sqrt(spec.flightAccel * (alt - low)));
   target.addScaledVector(up, vz);
   const dv = d.subVectors(target, s.vel), most = spec.flightAccel * dt;
@@ -353,9 +431,12 @@ export function stepShip(s: Ship, inp: ShipInput, world: WalkWorld, spec: ShipSp
     } else if (s.mode === 'flight' || s.vel.length() > spec.landMaxSpeed || clear > spec.landMaxHeight) {
       msgs.push(`Zum Landen tiefer als ${spec.landMaxHeight} m und langsamer als ${spec.landMaxSpeed} m/s (X bremst)`);
     } else {
-      s.landing = true;
-      s.throttle = 0;
-      msgs.push('Landeanflug');
+      const g = landingCheck(s, world, spec);
+      if (g.ok) {
+        s.landing = true;
+        s.throttle = 0;
+        msgs.push('Landeanflug');
+      } else landNear(s, world, spec, g.why, msgs);
     }
   }
   if (s.landing && (inp.lift > 0 || inp.throttle > 0)) {
@@ -460,18 +541,18 @@ export function stepShip(s: Ship, inp: ShipInput, world: WalkWorld, spec: ShipSp
     if (!s.landing && s.mode === 'flight' && into > 5) msgs.push('Bodenberührung');
   }
 
-  // touchdown
+  // touchdown: where the feet do not fit after all, up again and on to the nearest place that does (once;
+  // a place the automatic chose and that fails up close ends with a message, so it cannot go round in circles)
   if (s.landing && gearClearance(s, world) <= 0.05) {
     const f = footing(s, world);
-    if (f.wet || f.spread > spec.landMaxSpread) s.auto = null;
-    if (f.wet) {
+    const why = f.wet ? 'Wasser' : f.slope > spec.landMaxSlope ? `zu steil (${f.slope.toFixed(0)}°)` : f.twist > spec.landMaxTwist ? 'zu uneben' : null;
+    if (why) {
+      const retry = !s.auto;
+      s.auto = null;
       s.landing = false;
       s.vel.copy(up).multiplyScalar(3);
-      msgs.push('Kein Landeplatz: Wasser');
-    } else if (f.spread > spec.landMaxSpread) {
-      s.landing = false;
-      s.vel.copy(up).multiplyScalar(3);
-      msgs.push('Zu steil zum Landen');
+      if (retry) landNear(s, world, spec, why, msgs);
+      else msgs.push(f.wet ? 'Kein Landeplatz: Wasser' : 'Zu steil zum Landen');
     } else {
       settle(s, world);
       msgs.push('Gelandet');
