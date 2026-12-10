@@ -126,7 +126,7 @@ Offen: Abnahme und Entscheidungspunkt mit einem Testspieler.
 Ziel: Nahtlos von Mira nach Pip.
 
 - [x] Sonnensystem als Daten, Kreisbahnen, Bezugssystem-Wechsel (0.1.8, `src/universe/frames.ts`)
-- [ ] Logarithmischer Tiefenpuffer oder Reversed-Z (entscheiden)
+- [x] Logarithmischer Tiefenpuffer oder Reversed-Z (entscheiden): logarithmisch, seit dem Anfang (`logarithmicDepthBuffer`); Reversed-Z nur, wenn eine Messung es verlangt
 - [x] Atmosphären-Hülle mit Übergang zu Schwarz und Sternen (*aus Oliversum*: Atmosphärenrand aus `src/world/sky.ts`); erste Fassung seit 0.1.1, mit Streuung seit 0.1.12 (für Mira; Pip hat keine Luft, die fernen Planeten bleiben Scheiben mit Rand)
 - [x] Raummodus des Schiffs, Pulsantrieb mit automatischem Abbremsen (0.1.9)
 - [x] Pip mit 300 m Radius und niedriger Schwerkraft, **Mindestgriff der Füße** (*aus Oliversum*: Griff 25 m/s² × max(0,35; √(g / 9,81))). *Den Mindestgriff braucht FRONTIER nicht: Die Füße beschleunigen hier unabhängig von der Schwerkraft, Gehen auf Pip (1,6 m/s²) ist nicht zäh.*
@@ -178,9 +178,16 @@ Offen damals in Phase 2 (Raummodus, Pulsantrieb und die Messstrecke sind seit 0.
 - Auf dem Weg nach oben wird der Himmel zwischen etwa 1 und 3 km schwarz. Aus dem All trägt Mira einen leuchtenden blauen Rand, und die Tag-Nacht-Grenze ist zu sehen. Der Raummodus beginnt weiter bei 7 km.
 - Gefunden und behoben: ein scharfer Bogen am Himmel. Der weiche Rand des Planetenschattens reichte auch in die Tagseite, darum sprang das Licht dort, wo die Sonne genau seitlich steht. Ein Test prüft jetzt, dass der Himmel von Grad zu Grad keine Sprünge macht.
 - Der Tiefenpuffer ist seit dem Anfang logarithmisch (`logarithmicDepthBuffer`). Damit ist die Frage „logarithmisch oder Reversed-Z“ praktisch beantwortet, solange keine Messung etwas anderes zeigt.
-- Messung: Die Bilder sind im Mittel 0,5 bis 1 ms langsamer als in 0.1.11. Die Lufthülle hat zwei Materialien, eines für innen und eines für außen. Ein einziges Material, dessen Seite wechselt, ließ three.js beim Durchfliegen des Randes das Programm neu bauen (60 bis 70 ms). Offen: Nur im vollen Messlauf baut ein Programm im Steigflug von Mira bei etwa 1 km noch einmal neu (ein Bild mit 58 bis 75 ms). Die Abnahmestrecke allein bleibt unter 25 ms.
+- Messung: Die Bilder sind im Mittel 0,5 bis 1 ms langsamer als in 0.1.11. Die Lufthülle hat zwei Materialien, eines für innen und eines für außen. Ein einziges Material, dessen Seite wechselt, ließ three.js beim Durchfliegen des Randes das Programm neu bauen (60 bis 70 ms). Offen damals: Im vollen Messlauf kamen kurz nach dem Abheben vier lange Bilder hintereinander (bis 58 ms), dazu einzelne mit 90 ms im Abstieg und im Sturzflug. Vermutet wurde ein Programm, das neu gebaut wird.
 
-Offen in Phase 2: das Fernbild nur, wenn eine Messung es verlangt.
+**Nachgeprüft am 10. Dezember 2026:** Das Spiel zählt jetzt jedes Programm, das nach dem Vorbauen noch entsteht, und die Messung nennt sie (`neue_programme`). Ein voller Lauf und die Abnahmestrecke allein, beide mit `--schonend` (60 Hz, wenig Last), ergeben:
+- Nach dem Start entsteht kein einziges Programm.
+- Kein Bild dauert länger als 50 ms. Das längste hat 42 ms, bei der Landeautomatik auf Mira. Auf der Abnahmestrecke dauert keines länger als 16 ms.
+- Dieselbe Gruppe langer Bilder kurz nach dem Abheben stand schon in der Messung von 0.1.10, also vor der Atmosphäre.
+
+Die Ausreißer im Lauf ohne 60-Hz-Bremse kommen also nicht von einem Shader. Wahrscheinlich ist der Rechner dort voll ausgelastet. Die nächste reguläre Messung zeigt mit der neuen Zählung sofort, falls doch ein Programm fehlt.
+
+Offen in Phase 2: das Fernbild nur, wenn eine Messung es verlangt, und die Veröffentlichung der Flug-Demo.
 
 **Veröffentlichung:** Flug-Demo in der Spielesammlung online stellen (wie Oliversum und Benweltall: nichts von fremden Servern, Rücklink, Impressum, Datenschutz; Ablauf *aus Oliversum*: `scripts/to-games.sh`) und Rückmeldungen sammeln.
 

@@ -1,0 +1,47 @@
+{
+  "version": "0.1.12",
+  "commit": "71ad502+",
+  "date": "2026-12-10T17:28:31.169Z",
+  "machine": "Apple M2 · 8 Kerne · darwin",
+  "query": " --nur abnahme --schonend",
+  "pip_hin": {
+    "mittel_ms": 13.3,
+    "p95_ms": 14,
+    "laengstes_ms": 14,
+    "haenger_ueber_50ms": 0,
+    "lange_bilder": "–",
+    "kacheln_wartend_erste_s": 0,
+    "kacheln_wartend_danach_max": 5,
+    "fertig_nach_s": 0,
+    "dauer_s": 64.8,
+    "zustand": "landed auf Pip",
+    "hoehe_ueber_grund_m": 0,
+    "tempo_ms": 0
+  },
+  "pip_laufen": {
+    "mittel_ms": 13.3,
+    "p95_ms": 14.3,
+    "laengstes_ms": 15,
+    "haenger_ueber_50ms": 0,
+    "lange_bilder": "–",
+    "kacheln_wartend_erste_s": 4,
+    "kacheln_wartend_danach_max": 8,
+    "fertig_nach_s": 0
+  },
+  "pip_zurueck": {
+    "mittel_ms": 13.3,
+    "p95_ms": 14.1,
+    "laengstes_ms": 15,
+    "haenger_ueber_50ms": 0,
+    "lange_bilder": "–",
+    "kacheln_wartend_erste_s": 0,
+    "kacheln_wartend_danach_max": 12,
+    "fertig_nach_s": 0,
+    "dauer_s": 67.9,
+    "zustand": "landed auf Mira",
+    "hoehe_ueber_grund_m": 0,
+    "tempo_ms": 0
+  },
+  "neue_programme": [],
+  "fehler": []
+}

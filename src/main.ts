@@ -516,6 +516,25 @@ debug.slider({ label: 'Boost ×', get: () => EXPEDITION.boost, set: (v) => (EXPE
 debug.slider({ label: 'Kamera m', get: () => shipCam.dist, set: (v) => (shipCam.dist = v), min: 10, max: 80, step: 1 });
 debug.button('Zurück zur Absturzstelle', () => void rescue());
 
+/** programs the renderer built after the game was ready. Building one can hold a frame 50 ms and more, so
+ * warmUp should have built them all; one that shows up here says what it missed (where and which program) */
+const newPrograms: { t: number; alt: number; body: string; name: string; key: string }[] = [];
+let programsKnown = -1;
+function noteNewPrograms(alt: number) {
+  const progs = renderer.info.programs ?? [];
+  if (!ready) {
+    programsKnown = progs.length;
+    return;
+  }
+  for (let i = Math.max(0, programsKnown); i < progs.length; i++) {
+    const p = progs[i] as unknown as { name: string; cacheKey: string };
+    const n = { t: +(performance.now() / 1000).toFixed(1), alt: Math.round(alt), body: body.planet.id, name: p.name, key: p.cacheKey };
+    newPrograms.push(n);
+    console.warn(`Neues Programm nach dem Start: ${n.name} (${n.body}, ${n.alt} m)`, n.key);
+  }
+  programsKnown = progs.length;
+}
+
 /** for automated checks (scripts/messung.mjs): when set, it fills in the ship's input before every physics
  * step, after the keyboard, as a pilot would (per step, so no press is lost in a frame without one) */
 let drive: ((s: Ship, inp: ShipInput, dt: number) => void) | null = null;
@@ -540,6 +559,8 @@ Object.assign(window, {
     bus,
     get finds() { return body.finds; },
     set drive(f: typeof drive) { drive = f; },
+    /** shader programs built after the warm-up: each one may stall a frame (scripts/messung.mjs counts them) */
+    newPrograms,
   },
 });
 
@@ -917,6 +938,7 @@ function frame(now: number) {
   if (showHorizon) horizon.update(ship, body.planet.radius, ship.auto?.spot ?? null);
 
   renderer.render(scene, camera);
+  noteNewPrograms(camAlt);
   const work = performance.now() - t0;
   debug.frame(ms);
 

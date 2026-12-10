@@ -28,8 +28,12 @@ const arg = (name, def) => {
 const extra = arg('--query', '');
 /** --nur abnahme: only the acceptance route of phase 2 (own file name, compared only with its kind) */
 const only = arg('--nur', '');
+/** --schonend: Chrome mit seiner 60-Hz-Bremse (weniger Last, der Lüfter bleibt ruhig); taugt, um Hänger und
+ * neu gebaute Programme zu finden, nicht für die Zeit pro Bild. Eigener Dateiname, verglichen nur mit seinesgleichen */
+const gentle = process.argv.includes('--schonend');
 const version = JSON.parse(readFileSync('package.json', 'utf8')).version;
-const slug = (extra + (only ? ` nur ${only}` : '')).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
+const tag = extra + (only ? ` --nur ${only}` : '') + (gentle ? ' --schonend' : '');
+const slug = tag.replace(/--/g, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
 const file = `${version}${slug ? '-' + slug : ''}`;
 const commit = execSync('git rev-parse --short HEAD').toString().trim();
 const dirty = execSync('git status --porcelain').toString().trim() !== '';
@@ -38,10 +42,10 @@ console.log('Baue …');
 await build({ logLevel: 'error' });
 const server = await preview({ logLevel: 'error', preview: { port: 0 } });
 const url = server.resolvedUrls.local[0] + `?autostart${extra}`;
-const browser = await chromium.launch({ channel: 'chrome', headless: false, args: ['--window-size=1470,920', '--disable-gpu-vsync', '--disable-frame-rate-limit'] });
+const browser = await chromium.launch({ channel: 'chrome', headless: false, args: ['--window-size=1470,920', ...(gentle ? [] : ['--disable-gpu-vsync', '--disable-frame-rate-limit'])] });
 const result = {
   version, commit: commit + (dirty ? '+' : ''), date: new Date().toISOString(),
-  machine: `${cpus()[0]?.model ?? '?'} · ${cpus().length} Kerne · ${platform()}`, query: extra + (only ? ` --nur ${only}` : ''),
+  machine: `${cpus()[0]?.model ?? '?'} · ${cpus().length} Kerne · ${platform()}`, query: tag,
 };
 try {
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 810 } })).newPage();
@@ -50,6 +54,11 @@ try {
   page.on('crash', () => console.log('  Die Seite ist abgestürzt.'));
   page.on('close', () => console.log('  Die Seite wurde geschlossen.'));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  // Programme, die das Spiel nach dem Vorbauen (warmUp) noch bauen musste; vor jedem Neuladen eingesammelt
+  const programs = [];
+  const takePrograms = async () => {
+    for (const p of await page.evaluate(() => window.frontier?.newPrograms ?? []).catch(() => [])) programs.push(p);
+  };
   const ready = () => page.waitForFunction(() => window.frontier?.ready, null, { timeout: 120000 });
 
   // der erste Start füllt den Cache des Browsers; gezählt werden die drei danach
@@ -59,6 +68,7 @@ try {
   await ready();
   const loads = [];
   for (let i = 0; i < 3; i++) {
+    await takePrograms();
     await page.goto(url);
     await ready();
     loads.push(await page.evaluate(() => performance.now()));
@@ -152,6 +162,7 @@ try {
 
   // mit dem Schiff und dem echten Flugmodell: die Seite neu, im Schiff an der Absturzstelle; ein Pilot im
   // Browser (frontier.drive) gibt jedes Bild die Eingaben, die Folgekamera bleibt dabei
+  await takePrograms();
   await page.goto(url + '&ship');
   await ready();
   await page.waitForTimeout(3000);
@@ -249,6 +260,7 @@ try {
   }
 
   // ---------- Abnahme Phase 2: Mira → Pip → Mira (ein Pilot im Browser, das echte Flugmodell) ----------
+  await takePrograms();
   await page.goto(url + '&ship');
   await ready();
   await page.waitForTimeout(3000);
@@ -386,6 +398,8 @@ try {
   const back = await record(300, "o.ship.mode === 'wrecked' || (o.ship.mode === 'landed' && o.body.planet.id === 'mira')", travel.toString());
   console.log('  ' + back.trace.join('\n  '));
   result.pip_zurueck = shipStats(back);
+  await takePrograms();
+  result.neue_programme = programs.map((p) => `${p.name} (${p.body}, ${p.alt} m, ${p.t} s)`);
   result.fehler = errors.slice(0, 5);
 } finally {
   await browser.close();
@@ -420,5 +434,6 @@ for (const [part, name] of PARTS) {
   console.log(` ${name}`);
   for (const [k, v] of Object.entries(result[part])) row(k, v, earlier?.[part]?.[k]);
 }
+if (result.neue_programme?.length) console.log('\nNach dem Start neu gebaute Programme (fehlen im Vorbauen):\n  ' + result.neue_programme.join('\n  '));
 if (result.fehler.length) console.log('\nFehler im Browser:\n  ' + result.fehler.join('\n  '));
 console.log(`\nGespeichert: messungen/${file}.json`);
