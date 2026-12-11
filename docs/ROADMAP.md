@@ -195,7 +195,7 @@ Die Ausreißer im Lauf ohne 60-Hz-Bremse kommen also nicht von einem Shader. Wah
 
 - [x] **Stil-Mockup zuerst:** zwei bis drei Varianten des Toon-Looks nebeneinander, bewusst mit Abstand zu Benweltall (wie Oliversums Stil-Mockups A/B/C). Gebaut am 11.12.2026 als `stil.html`; **gewählt: D · Kräftig mit Ferne**, im Spiel seit 0.1.13 (siehe unten)
 - [x] Planetenwerkstatt: Mira allein aus festen Blicken, Regler, Falschfarben für Höhe und Steilheit, Bildschirmfoto per Skript (*aus Oliversum*). Gebaut am 11.12.2026 als `werkstatt.html`, Bildblätter in `docs/werkstatt/`
-- [ ] Detail pro Bildpunkt aus der Nähe nur, wenn es zum Toon-Look passt (*aus Oliversum*, im Stil-Mockup entscheiden)
+- [x] Detail pro Bildpunkt aus der Nähe nur, wenn es zum Toon-Look passt (*aus Oliversum*, im Stil-Mockup entscheiden). *Im Mockup verglichen und gewählt am 11.12.2026, im Spiel seit 0.1.16 (siehe unten)*
 - [x] Toon-Material, Farbpalette, Biome nach Höhe und Feuchte. *Das Material mit dem Look D steht seit 0.1.13 (`src/render/look.ts`), die Biome seit 0.1.15 (`src/render/biome.ts`, siehe unten)*
 - [ ] ~~Outlines~~ *Entfällt vorerst: Look D kommt ohne Umrisse aus (11.12.2026). Im Stil-Mockup zeigt Variante B, wie Umrisse als Inverted Hull aussähen*
 - [ ] Wasserfläche, Schatten im Nahbereich
@@ -255,6 +255,8 @@ Auffällig war: **Mira hatte keinen Schnee.** Die Schneegrenze lag bei 520 m, de
 - **Fels und Schnee:** nach Steilheit und Höhe wie bisher.
 
 Die Farben gehen ineinander über; die Werkstatt zählt pro Punkt das Biom, das überwiegt (Tabelle oben). Die Höhen ändern sich nicht, die Golden Tests bleiben gleich. Im dichtesten Wald stehen im Umkreis von 650 m rechnerisch etwa 4400 Bäume, das passt in die 6000 Plätze für Bäume. Gemessen wurde die Leistung im Wald noch nicht, die Messstrecke der Abnahme führt nicht hindurch.
+
+**Stand 11. Dezember 2026, Nahdetail (0.1.16):** Aus der Nähe war der Boden glatt wie Plastik, weil er nur eine Farbe pro Meter hat. Jetzt malt das Nahdetail (`src/render/detail.ts`) weiche Flecken von einigen Metern und helle und dunkle Tupfer mit fester Kante darauf, wie Pinselstriche. Die hellen Tupfer sind etwas wärmer, die dunklen etwas kühler. Ab 12 m wird es schwächer, nach 45 m ist es weg. Es ändert nur die Farbe, nicht das Licht: Feines Rauschen in den Normalen würde an den drei Lichtstufen von Look D flackern. Im Stil-Mockup schaltet N es aus und an (`&detail=an|aus`), Vergleichsbilder liegen in `docs/stil/nahdetail-*.jpg`.
 
 ## Phase 4 – Entdecken (ca. 6–8 Wochen)
 

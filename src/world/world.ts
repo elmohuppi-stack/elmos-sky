@@ -5,6 +5,7 @@ import type { FindData, PlanetData, SiteData } from '../data/types';
 import { makeGround, type Ground } from '../gen/height';
 import type { Dir } from '../gen/vec';
 import type { Collider, WalkWorld } from '../player/walker';
+import { withDetail } from '../render/detail';
 import { groundColor } from '../render/palette';
 import { toon } from '../render/toon';
 import { workerSource } from '../terrain/pool';
@@ -30,9 +31,12 @@ export class Body {
   constructor(readonly planet: PlanetData, sites: SiteData[], finds: FindData[], workers = true) {
     const p = planet;
     this.ground = makeGround(p, sites);
+    // the ground: toon look without rim light, painted detail near the camera (render/detail.ts)
+    const groundMat = toon({ vertexColors: true, fog: !p.airless }, { rim: false });
+    withDetail(groundMat);
     this.terrain = new Terrain(
       { radius: p.radius, height: this.ground.height, color: groundColor(p) },
-      toon({ vertexColors: true, fog: !p.airless }, { rim: false }),
+      groundMat,
       workers ? workerSource(p, sites) : null,
     );
     this.group.add(this.terrain.group);

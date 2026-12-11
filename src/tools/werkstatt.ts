@@ -20,6 +20,7 @@ import type { Palette, PlanetData, TerrainParams } from '../data/types';
 import { makeGround } from '../gen/height';
 import { smooth } from '../gen/noise';
 import { BIOME_NAME, type BiomeId, classify } from '../render/biome';
+import { detailUniforms, setDetailOrigin } from '../render/detail';
 import { LOOK } from '../render/look';
 import { Sky } from '../render/sky';
 import { orbitFrame } from '../universe/orbits';
@@ -232,6 +233,7 @@ function place(v: { eye: Vector3; at: Vector3 }) {
   camera.lookAt(v.at.clone().sub(eye));
   camera.updateMatrixWorld();
   L.uCentreView.value.copy(eye).negate().applyMatrix4(camera.matrixWorldInverse);
+  setDetailOrigin(eye);
   const p = planet, sea = p.seaLevel ?? 0;
   const atm = p.airless ? 0 : 1 - smooth(p.sky.fadeStart * k(), p.sky.top * k(), eye.length() - p.radius - sea);
   sky!.update(eye, v.at.clone().sub(eye).normalize(), 0, atm);
@@ -289,6 +291,8 @@ async function show() {
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       L.uLayer.value = LAYERS.findIndex((l) => l.id === state.layer);
+      // the painted detail only in the colours of the game, not over the false colours
+      detailUniforms.uDetail.value.x = L.uLayer.value === 0 ? 1 : 0;
       for (let i = 0; i < views.length; i++) {
         const v = viewOf(views[i]);
         await body!.prebuild(v.eye);

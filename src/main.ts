@@ -30,6 +30,7 @@ import { Boarding, seatQuat } from './ship/boarding';
 import { Explosion } from './ship/explosion';
 import { LandingMarker } from './ship/marker';
 import { ShipModel } from './ship/model';
+import { setDetailOrigin } from './render/detail';
 import { LOOK } from './render/look';
 import { Sky } from './render/sky';
 import { Codex } from './systems/codex';
@@ -871,6 +872,8 @@ function frame(now: number) {
   root.position.copy(cam).negate();
   camera.quaternion.copy(q);
   placeBodies();
+  // the painted detail near the camera needs the eye in the frame of the body underfoot (bodies do not turn)
+  setDetailOrigin(tmp.copy(cam).sub(body.group.position));
   const other = body === mira ? pip : mira;
   other.terrain.scan.on.value = 0;
   // the scan ring on the ground: its centre in view space

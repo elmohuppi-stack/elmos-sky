@@ -1,7 +1,7 @@
 // Bildschirmfotos aus dem Stil-Mockup (stil.html): jede Ansicht mit allen Stilen nebeneinander, bei Tag und
 // am Abend. Kurzer Lauf ohne Fenster; die Seite zeichnet nur, wenn sich etwas ändert.
 //
-//   node scripts/stil.mjs [--out docs/stil] [--view absturz,stele] [--licht tag] [--stil alle] [--breite 1440]
+//   node scripts/stil.mjs [--out docs/stil] [--view absturz,stele] [--licht tag] [--stil alle] [--detail aus,an] [--breite 1440]
 //
 // Die Bilder werden JPEG (Qualität 82), damit sie klein genug für das Repository bleiben.
 import { createServer } from 'vite';
@@ -16,6 +16,7 @@ const out = arg('--out', 'docs/stil');
 const views = arg('--view', 'absturz,stele,weite,anflug').split(',');
 const lights = arg('--licht', 'tag,abend').split(',');
 const stile = arg('--stil', 'alle').split(',');
+const details = arg('--detail', 'aus').split(',');
 const width = +arg('--breite', '1440');
 mkdirSync(out, { recursive: true });
 
@@ -32,17 +33,20 @@ try {
   for (const licht of lights) {
     for (const view of views) {
       for (const stil of stile) {
-        await page.evaluate(async ([v, s, l]) => {
-          const w = window.stil;
-          w.choose('licht', l);
-          w.choose('stil', s);
-          w.choose('view', v);
-          await w.show();
-        }, [view, stil, licht]);
-        await page.waitForFunction(() => document.body.dataset.ready === '1', null, { timeout: 120000 });
-        const file = `${out}/${view}-${licht}${stil === 'alle' ? '' : '-' + stil}.jpg`;
-        await page.screenshot({ path: file, type: 'jpeg', quality: 82 });
-        console.log(file);
+        for (const detail of details) {
+          await page.evaluate(async ([v, s, l, d]) => {
+            const w = window.stil;
+            w.choose('licht', l);
+            w.choose('stil', s);
+            w.choose('detail', d);
+            w.choose('view', v);
+            await w.show();
+          }, [view, stil, licht, detail]);
+          await page.waitForFunction(() => document.body.dataset.ready === '1', null, { timeout: 120000 });
+          const file = `${out}/${view}-${licht}${stil === 'alle' ? '' : '-' + stil}${detail === 'an' ? '-detail' : ''}.jpg`;
+          await page.screenshot({ path: file, type: 'jpeg', quality: 82 });
+          console.log(file);
+        }
       }
     }
   }

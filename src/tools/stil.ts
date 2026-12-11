@@ -3,7 +3,7 @@
 // changes the game: the toon materials of the scene get a few extra lines of shader, and a colour grade is
 // laid over the picture. Draws only when something changes, so the computer stays quiet.
 //
-//   npm run dev, then /stil.html   (?view=absturz|stele|weite|anflug  &stil=heute|A|B|C|alle  &licht=tag|abend
+//   npm run dev, then /stil.html   (?view=absturz|stele|weite|anflug  &stil=heute|A|B|C|alle  &licht=tag|abend  &detail=an|aus
 //                                    &terrain=main builds the ground on the main thread)
 import {
   BackSide, Color, DirectionalLight, Fog, Group, HalfFloatType, HemisphereLight, InstancedMesh, LinearSRGBColorSpace, Mesh, MeshBasicMaterial, type MeshToonMaterial,
@@ -25,6 +25,7 @@ import { orbitFrame } from '../universe/orbits';
 import { startFacing } from '../world/props';
 import { Body } from '../world/world';
 import { RASTER, STILE, type Stil } from './stile';
+import { detailUniforms, setDetailOrigin } from '../render/detail';
 
 const query = new URLSearchParams(location.search);
 const WORKERS = query.get('terrain') !== 'main';
@@ -42,6 +43,8 @@ const state = {
   /** 'alle' shows all looks in a grid, otherwise one of them large */
   stil: STILE.some((s) => s.id === query.get('stil')) ? query.get('stil')! : 'alle',
   licht: query.get('licht') === 'abend' ? 'abend' : 'tag',
+  /** detail per pixel near the camera (render/detail.ts, in the game since 0.1.16), off to compare */
+  detail: query.get('detail') === 'an' ? 'an' : 'aus',
 };
 
 // ---------- renderer and scene, as in the game (main.ts) ----------
@@ -356,6 +359,8 @@ function placeCamera() {
   sky!.update(eye, at.clone().sub(eye).normalize(), 0, atm);
   // the planet's centre in view space, for the contour lines
   T.uCentreView.value.copy(eye).negate().applyMatrix4(camera.matrixWorldInverse);
+  setDetailOrigin(eye);
+  detailUniforms.uDetail.value.x = state.detail === 'an' ? 1 : 0;
   sun.shadow.normalBias = 0.12 / Math.max(0.2, up.dot(sunDir));
   sun.position.copy(sunDir).multiplyScalar(300);
   sun.target.position.set(0, 0, 0);
@@ -442,10 +447,12 @@ function updateBar() {
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-view]')) b.classList.toggle('on', b.dataset.view === state.view);
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-stil]')) b.classList.toggle('on', b.dataset.stil === state.stil);
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-licht]')) b.classList.toggle('on', b.dataset.licht === state.licht);
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-detail]')) b.classList.toggle('on', b.dataset.detail === state.detail);
   const q = new URLSearchParams(location.search);
   q.set('view', state.view);
   q.set('stil', state.stil);
   q.set('licht', state.licht);
+  q.set('detail', state.detail);
   history.replaceState(null, '', '?' + q.toString());
 }
 
@@ -469,6 +476,10 @@ function buildBar() {
     { attr: 'licht', value: 'tag', label: 'Nachmittag', key: 'L' },
     { attr: 'licht', value: 'abend', label: 'Abend', key: 'L' },
   ]);
+  bar('detail', [
+    { attr: 'detail', value: 'aus', label: 'Nahdetail aus', key: 'N' },
+    { attr: 'detail', value: 'an', label: 'an', key: 'N' },
+  ]);
 }
 
 function choose(attr: string, value: string) {
@@ -478,6 +489,7 @@ function choose(attr: string, value: string) {
     state.licht = value;
     setLight(value);
   }
+  if (attr === 'detail') state.detail = value;
   void show();
 }
 
@@ -488,6 +500,7 @@ addEventListener('keydown', (e) => {
   else if (e.key === '0') choose('stil', 'heute');
   else if (STILE.some((s) => s.id === e.key.toUpperCase())) choose('stil', e.key.toUpperCase());
   else if (e.key === 'l' || e.key === 'L') choose('licht', state.licht === 'tag' ? 'abend' : 'tag');
+  else if (e.key === 'n' || e.key === 'N') choose('detail', state.detail === 'an' ? 'aus' : 'an');
 });
 let resizeTimer = 0;
 addEventListener('resize', () => {
