@@ -11,7 +11,7 @@ npm test
 npm run messung    # Leistung im Chrome messen (öffnet ein Fenster)
 ```
 
-Das Stil-Mockup für Phase 3 liegt unter `/stil.html` (mit `npm run dev`): Mira in mehreren Stilvarianten nebeneinander.
+Werkzeuge für Phase 3 (mit `npm run dev`): `/werkstatt.html` ist die Planetenwerkstatt (ein Körper aus festen Blicken, Regler für Gelände und Palette, Falschfarben, Messwerte), `/stil.html` das Stil-Mockup mit den Looks nebeneinander.
 
 Im Browser auf „Klicken zum Starten“ klicken. W A S D oder Pfeiltasten gehen, Maus umsehen, Shift rennen, Leertaste springen, V Ansicht, Mausrad Kameraabstand, N zweimal Notruf (zurück zur Absturzstelle), F2 Debug-Panel, Esc Pause.
 

@@ -208,7 +208,7 @@ Stand der Übersicht: Oliversum 0.6.40 vom 8. Dezember 2026. Die Spalte „Phase
 | Kreisbahnen der Körper als Funktion der Zeit | `src/systems/kepler.ts` | 2 | nur die Bahnen der Körper, **keine** Bahnmechanik für das Schiff; umgesetzt als Kreise in `src/universe/orbits.ts`, mit Bahngeschwindigkeit für den Wechsel |
 | Veröffentlichen in der Spielesammlung | `scripts/to-games.sh` | 2 | Rücklink, Impressum, Datenschutz, relative Pfade (`base: './'` ist schon gesetzt) |
 | Fernbild der Körper in Workern backen, im Browser behalten | `src/world/bake.ts`, `bakePool.ts`, `farCache.worker.ts` | 2, nur bei Bedarf | erst wenn die Messung zeigt, dass ferne Körper zu grob oder zu teuer sind |
-| Planetenwerkstatt: ein Körper aus festen Blicken, Regler, Falschfarben, Bildschirmfoto per Skript | `werkstatt.html`, `src/tools/werkstatt.ts`, `scripts/werkstatt.mjs` | 3 | für Biome, Palette und Stil-Mockup |
+| Planetenwerkstatt: ein Körper aus festen Blicken, Regler, Falschfarben, Bildschirmfoto per Skript | `werkstatt.html`, `src/tools/werkstatt.ts`, `scripts/werkstatt.mjs` | 3 | übernommen (11.12.2026), vereinfacht: ohne Fernbild und Entfernungsleiter; Falschfarben im Boden-Shader statt gebacken, Messwerte über 6000 Punkte; für Palette und Biome |
 | Ton und Musik im Browser erzeugt (Web Audio), ohne Dateien | `src/audio/sound.ts`, `music.ts` | 3 | als Grundlage für Klangflächen; beantwortet Frage 7 |
 | Detail pro Bildpunkt aus der Nähe (Körnung, kleine Unebenheiten) | `src/world/terrain.ts` (seit 0.6.13) | 3 | erst nach dem Stil-Mockup: passt es zum Toon-Look? |
 | Spielstand mit Versionsnummer, Autosave, Export/Import | `src/save.ts` | 4 | IndexedDB statt localStorage; nur Abweichungen vom Seed speichern |

@@ -194,7 +194,7 @@ Die Ausreißer im Lauf ohne 60-Hz-Bremse kommen also nicht von einem Shader. Wah
 ## Phase 3 – Mira wird schön (ca. 6–10 Wochen)
 
 - [x] **Stil-Mockup zuerst:** zwei bis drei Varianten des Toon-Looks nebeneinander, bewusst mit Abstand zu Benweltall (wie Oliversums Stil-Mockups A/B/C). Gebaut am 11.12.2026 als `stil.html`; **gewählt: D · Kräftig mit Ferne**, im Spiel seit 0.1.13 (siehe unten)
-- [ ] Planetenwerkstatt: Mira allein aus festen Blicken, Regler, Falschfarben für Höhe und Steilheit, Bildschirmfoto per Skript (*aus Oliversum*)
+- [x] Planetenwerkstatt: Mira allein aus festen Blicken, Regler, Falschfarben für Höhe und Steilheit, Bildschirmfoto per Skript (*aus Oliversum*). Gebaut am 11.12.2026 als `werkstatt.html`, Bildblätter in `docs/werkstatt/`
 - [ ] Detail pro Bildpunkt aus der Nähe nur, wenn es zum Toon-Look passt (*aus Oliversum*, im Stil-Mockup entscheiden)
 - [ ] Toon-Material, Farbpalette, Biome nach Höhe und Feuchte. *Das Material mit dem Look D steht seit 0.1.13 (`src/render/look.ts`); Palette und Biome folgen*
 - [ ] ~~Outlines~~ *Entfällt vorerst: Look D kommt ohne Umrisse aus (11.12.2026). Im Stil-Mockup zeigt Variante B, wie Umrisse als Inverted Hull aussähen*
@@ -225,7 +225,28 @@ Die Varianten sind Daten in `src/tools/stile.ts`. Am Spiel ändert die Seite nic
 - Sonne 2,7 statt 2,6, Himmelslicht 1,15 statt 1,1.
 - Nicht übernommen: die dunkleren Bildecken (5 %), denn sie bräuchten einen Durchgang über das ganze Bild. Ohne Korrektur bleiben die einfachen Leuchtteile (Glühen, Flammen, Gesicht der Figur), die Sterne und die Sonne.
 
-Das Mockup nutzt seitdem dieselben Uniforms wie das Spiel. „Bis 0.1.12“ zeigt dort den alten Look zum Vergleich. Erst danach kommen die nächsten Punkte dieser Phase, und Frage 15 in [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) wird entschieden.
+Das Mockup nutzt seitdem dieselben Uniforms wie das Spiel. „Bis 0.1.12“ zeigt dort den alten Look zum Vergleich.
+
+**Stand 11. Dezember 2026, Planetenwerkstatt:** `npm run dev`, dann `/werkstatt.html`. Die Werkstatt zeigt Mira oder Pip allein aus fünf festen Blicken: weit weg, Umlaufbahn, hoch, Tiefflug, Boden. Mit S erscheinen alle Blicke zugleich als Blatt. Es gibt drei Ebenen:
+- **Farbe:** wie im Spiel, mit Look D und Dunst.
+- **Höhe:** Falschfarben mit Stufen alle 25 m.
+- **Steilheit:** landbar bis 20°, flach bis 26°, Erde bis 37°, begehbarer Fels bis 45°, darüber zu steil zum Gehen.
+
+Die Falschfarben rechnet der Boden-Shader, die Kacheln kommen weiter aus den Workern. Regler für alle Geländewerte und Farbfelder für die Palette bauen den Körper mit den geänderten Daten neu. „Als Daten“ gibt die Werte als Zeilen für `src/data/planets/` aus, die Adresse hält alle Änderungen fest. Messwerte über den ganzen Körper kommen aus 6000 gleichmäßig verteilten Punkten. `node scripts/werkstatt.mjs` macht die Bildblätter und `docs/werkstatt/messwerte.json`, mit `--query` auch für geänderte Werte.
+
+Die Messwerte heute:
+
+| | Mira | Pip |
+| --- | --- | --- |
+| Meer | 27 %, bis −156 m | – |
+| Land: Mitte / 90 % / höchste | 88 / 252 / 505 m | 6 / 9 / 15 m |
+| landbar (bis 20°) | 67 % | 61 % |
+| bis 26° / bis 37° / bis 45° | 10 / 14 / 5 % | 18 / 17 / 4 % |
+| zu steil zum Gehen | 4 % | 1 % |
+| Strand | 1 % des Landes | – |
+| Schnee (seit 0.1.14) | 4 % des Landes | – |
+
+Auffällig war: **Mira hatte keinen Schnee.** Die Schneegrenze lag bei 520 m, der höchste Gipfel nur bei 505 m. **Seit 0.1.14 liegt sie bei 340 m.** Die höchsten Gipfel tragen jetzt Schneekappen, das sind 4 % des Landes; zu sehen sind sie aus der Luft und beim Anflug. Vom Startplatz aus sieht man sie nicht, denn der nahe Berg ist niedriger und liegt im Dunst. Ausprobiert wurden 380 m (2 %, kaum zu sehen) und 340 m. Die Höhen bleiben gleich, nur die Farbe ändert sich. Strand gibt es kaum (1 % des Landes); das ist eine Frage für Palette und Biome. Erst danach kommen die nächsten Punkte dieser Phase, und Frage 15 in [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) wird entschieden.
 
 ## Phase 4 – Entdecken (ca. 6–8 Wochen)
 

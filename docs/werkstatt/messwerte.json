@@ -1,0 +1,22 @@
+{
+  "mira": {
+    "Meer": "27 %",
+    "tiefste Stelle": "-156 m",
+    "Strand (bis 1,5 m)": "1 % des Landes",
+    "Land: Mitte / 90 % / höchste": "88 / 252 / 505 m",
+    "landbar (bis 20°)": "67 %",
+    "flach (bis 26°)": "10 %",
+    "Erde (bis 37°)": "14 %",
+    "Fels, begehbar (bis 45°)": "5 %",
+    "zu steil (über 45°)": "4 %",
+    "Schnee": "4 %"
+  },
+  "pip": {
+    "Land: Mitte / 90 % / höchste": "6 / 9 / 15 m",
+    "landbar (bis 20°)": "61 %",
+    "flach (bis 26°)": "18 %",
+    "Erde (bis 37°)": "17 %",
+    "Fels, begehbar (bis 45°)": "4 %",
+    "zu steil (über 45°)": "1 %"
+  }
+}

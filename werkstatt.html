@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FRONTIER · Planetenwerkstatt</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root { --panel: rgba(18, 28, 40, 0.85); --line: rgba(190, 225, 255, 0.2); --text: #eaf2fa; --dim: #9fb3c6; --accent: #8ff0ff;
+        font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0f16; color: var(--text); }
+      .app { height: 100%; display: grid; grid-template-rows: auto 1fr; grid-template-columns: 1fr 19rem; }
+      header { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 8px 14px; background: #101822; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+      header h1 { font-size: 15px; font-weight: 600; letter-spacing: 0.2em; margin: 0 6px 0 0; }
+      header h1 small { font-weight: 400; letter-spacing: 0; color: var(--dim); margin-left: 6px; }
+      .seg { display: flex; gap: 3px; background: rgba(255, 255, 255, 0.05); padding: 3px; border-radius: 9px; }
+      button { font: inherit; font-size: 13px; color: var(--dim); background: none; border: 0; padding: 4px 10px; border-radius: 7px; cursor: pointer; }
+      button:hover { color: var(--text); }
+      button.on { background: var(--text); color: #101822; font-weight: 600; }
+      button kbd { font: 10px ui-monospace, monospace; opacity: 0.5; margin-left: 5px; }
+      #status { margin-left: auto; font-size: 12px; color: var(--accent); }
+      #stage { position: relative; overflow: hidden; }
+      #stage canvas { display: block; position: absolute; inset: 0; }
+      #captions { position: absolute; inset: 0; pointer-events: none; }
+      .cap { position: absolute; margin: 6px; padding: 2px 8px; background: var(--panel); border-radius: 6px; font-size: 12px; }
+      aside { overflow: auto; padding: 10px 12px; background: #101822; border-left: 1px solid var(--line); font-size: 12px; }
+      aside h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); margin: 14px 0 6px; font-weight: 600; }
+      aside h2:first-child { margin-top: 0; }
+      .row { display: grid; grid-template-columns: 6.5rem 1fr 3.2rem; gap: 6px; align-items: center; margin: 3px 0; cursor: pointer; }
+      .row input[type='range'] { width: 100%; accent-color: var(--accent); }
+      .row input[type='color'] { width: 100%; height: 18px; border: 0; padding: 0; background: none; }
+      .row output { text-align: right; color: var(--dim); font: 11px ui-monospace, monospace; }
+      table { border-collapse: collapse; width: 100%; }
+      td { padding: 2px 0; }
+      td:last-child { text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; }
+      .note { color: var(--dim); font-size: 11px; line-height: 1.4; }
+      textarea { width: 100%; height: 9rem; box-sizing: border-box; background: #0a0f16; color: var(--text); border: 1px solid var(--line); border-radius: 6px; font: 11px ui-monospace, monospace; }
+      .tools { display: flex; gap: 6px; margin-top: 6px; }
+      .tools button { border: 1px solid var(--line); }
+      #legend { display: none; gap: 4px; flex-wrap: wrap; }
+      #legend[data-layer='height'], #legend[data-layer='slope'] { display: flex; }
+      #legend span { padding: 1px 6px; border-radius: 4px; color: #101822; font-size: 11px; }
+      #legend[data-layer='height'] .s, #legend[data-layer='slope'] .h { display: none; }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header>
+        <h1>FRONTIER<small>Planetenwerkstatt</small></h1>
+        <div class="seg" id="bodies"></div>
+        <div class="seg" id="views"></div>
+        <div class="seg"><button id="sheet">Blatt<kbd>S</kbd></button></div>
+        <div class="seg" id="layers"></div>
+        <span id="status"></span>
+      </header>
+      <div id="stage"><div id="captions"></div></div>
+      <aside>
+        <h2>Ebene</h2>
+        <div id="legend">
+          <span class="h" style="background: #5ab4f0">Meer</span><span class="h" style="background: #4da35a">tief</span><span class="h" style="background: #f2cc5a">mittel</span><span class="h" style="background: #9a6640">hoch</span><span class="h" style="background: #fff">Gipfel</span>
+          <span class="s" style="background: #40b34d">landbar ≤ 20°</span><span class="s" style="background: #b3d95a">≤ 26°</span><span class="s" style="background: #fad94d">Erde ≤ 37°</span><span class="s" style="background: #f28c33">Fels ≤ 45°</span><span class="s" style="background: #d93333">zu steil</span>
+        </div>
+        <p class="note">F wechselt Farbe, Höhe und Steilheit; 1–5 die Blicke, S das Blatt mit allen.</p>
+        <h2>Messwerte (ganzer Körper)</h2>
+        <div id="stats"></div>
+        <h2>Gelände</h2>
+        <div id="terrain"></div>
+        <p class="note">Andere Höhen gelten hier nur zum Ausprobieren. In den Daten des Planeten ändern sie die Golden Tests und brauchen eine höhere GENERATOR_VERSION.</p>
+        <h2>Palette</h2>
+        <div id="palette"></div>
+        <div class="tools"><button id="copy">Als Daten</button><button id="reset">Zurücksetzen</button></div>
+        <textarea id="data" readonly placeholder="„Als Daten“ schreibt hier die Werte für src/data/planets/ hin (und in die Zwischenablage)."></textarea>
+      </aside>
+    </div>
+    <script type="module" src="/src/tools/werkstatt.ts"></script>
+  </body>
+</html>

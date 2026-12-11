@@ -30,7 +30,8 @@ export const MIRA: PlanetData = {
     dirt: 0x9b7b55,
     dryGrass: 0xc4c26a,
     snow: 0xf3f6fa,
-    snowLine: 520,
+    // the highest peaks reach about 505 m: from 340 m up they wear snow caps (4 % of the land, Planetenwerkstatt)
+    snowLine: 340,
   },
   sky: {
     horizon: 0xb9dcf5,
