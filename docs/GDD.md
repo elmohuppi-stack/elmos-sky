@@ -171,6 +171,9 @@ Weitere Orte (je 2–3 pro Planet, ohne Rätselpflicht): Wracks, Kartografen-Ste
 ## 11. Ton
 
 - Jeder Planet hat eine eigene Klangfläche (Wind, Tiere, Grundton), die sich mit Tageszeit und Wetter ändert.
+  - Auf Mira (seit 0.1.20) gibt es Wind in Böen, Blätter im Wald und Brandung an der Küste. Am Tag singen Vögel, in der Savanne Zikaden, nachts Grillen. Das Leben hört man nur nahe am Boden, im Schiff klingt alles gedämpft.
+- Schritte klingen nach dem Boden: Gras, Sand, Fels, Schnee. Ohne Luft (Pip) hört man nur das Klopfen durch den Anzug.
+- Das Triebwerk summt elektrisch, mit einem Puls, der mit dem Schub schneller wird.
 - Scanner, Signal-Fragmente und Resonanzkristalle sind tonal aufeinander abgestimmt – Ton ist Teil der Rätsel.
 - Im All wird es fast still; nur Schiff und Signal sind zu hören.
 - Musik sparsam: kurze Motive bei Erkenntnissen und beim ersten Anflug auf einen Planeten.

@@ -47,6 +47,7 @@ import { Horizon } from './ui/horizon';
 import { ScanMarkers } from './ui/markers';
 import { startFacing } from './world/props';
 import { glowNight } from './world/scatter';
+import { Surroundings } from './world/surroundings';
 import { Body } from './world/world';
 
 const query = new URLSearchParams(location.search);
@@ -559,6 +560,8 @@ Object.assign(window, {
     get walker() { return walker; },
     get ship() { return ship; },
     get inShip() { return inShip; },
+    /** sea, forest and savanna around the listener (world/surroundings.ts) */
+    get around() { return surroundings(); },
     get body() { return body; },
     get mira() { return mira; },
     /** direction to the sun (the same in every frame) */
@@ -660,6 +663,9 @@ const horizon = new Horizon(document.body);
 let last = performance.now();
 let acc = 0;
 let stride = 0;
+/** sea, forest and savanna around the listener, and the ground under the feet, for the sounds */
+let around: Surroundings | null = null;
+const surroundings = () => (around?.ground === mira.ground ? around : (around = new Surroundings(mira.planet, mira.ground)));
 /** how much air is around the camera: 1 on the ground, 0 in space */
 let atm = 1;
 let wasSpace = false;
@@ -795,11 +801,11 @@ function frame(now: number) {
         stepWalker(walker, wi, body.walk, STEP);
         if (!wasOnGround && walker.onGround && fall > 3) sound.thump(Math.min(1, fall / 12));
         if (walker.onGround) {
-          // a step every 0.8 m walked, a little longer when running
+          // a step every 1.6 m walked (about two and a half a second), 2.2 m running
           stride += walker.vel.length() * STEP;
-          if (stride > (wi.run ? 1.1 : 0.8)) {
+          if (stride > (wi.run ? 2.2 : 1.6)) {
             stride = 0;
-            sound.step(atm);
+            sound.step(body === mira ? surroundings().surface(tmp.copy(walker.pos).normalize()) : 'suit', atm, wi.run);
           }
         }
       }
@@ -947,7 +953,17 @@ function frame(now: number) {
     toast(space ? 'Weltraum' : 'Zurück in der Atmosphäre');
     wasSpace = space;
   }
+  // the soundscape: life is heard near the ground, by day other voices than at night
+  const hearDir = hazeDir.copy(camHome).normalize();
+  const overGround = camHome.length() - p.radius - Math.max(mira.ground.height(hearDir), p.seaLevel ?? -Infinity);
+  const sur = surroundings();
+  sur.update(hearDir, now / 1000, dt);
   sound.update({
+    day: skyView.air ? skyView.light.day : 1,
+    near: 1 - smooth(30, 400, overGround),
+    coast: sur.coast,
+    lush: sur.lush,
+    dry: sur.dry,
     engine: ship.mode === 'landed' || ship.mode === 'wrecked' ? 0 : ship.mode === 'hover' ? 0.35 + Math.min(0.3, ship.vel.length() / 40) : 0.35 + ship.throttle * 0.65,
     hover: ship.mode !== 'flight' && ship.mode !== 'space',
     airSpeed: inShip ? ship.vel.length() : walker.vel.length(),

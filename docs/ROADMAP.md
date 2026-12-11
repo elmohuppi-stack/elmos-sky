@@ -201,7 +201,7 @@ Die Ausreißer im Lauf ohne 60-Hz-Bremse kommen also nicht von einem Shader. Wah
 - [x] Wasserfläche, Schatten im Nahbereich. *Seit 0.1.17 (siehe unten)*
 - [x] 5–6 Pflanzenarten und Steine als Instanzen: Die Streuung pro Zelle steht seit Phase 0, die Dichte nach Biom seit 0.1.15. *Sechs Arten seit 0.1.19, gewählt im Pflanzen-Mockup (siehe unten)*
 - [x] Tag-Nacht-Zyklus (Sternenhimmel steht seit 0.1.1). *Seit 0.1.18 (siehe unten)*
-- [ ] Klangfläche für Mira, Schritte, Schiffsgeräusche (*aus Oliversum*: Ton und Musik mit Web Audio erzeugt, ohne Dateien); eine erste Fassung mit Musik steht seit 0.1.1
+- [x] Klangfläche für Mira, Schritte, Schiffsgeräusche (*aus Oliversum*: Ton und Musik mit Web Audio erzeugt, ohne Dateien); eine erste Fassung mit Musik steht seit 0.1.1. *Seit 0.1.20, gewählt im Klang-Mockup (siehe unten)*
 - [ ] Endgültiges Schiffsmodell
 
 **Abnahme:** Ein Bildschirmfoto von Mira wirkt wie ein Spiel mit eigenem Stil, das man nicht mit Benweltall verwechselt. 60 FPS mit voller Vegetation.
@@ -283,6 +283,15 @@ Pips Umlauf dreht sich nicht mit, damit Flug und Wechsel der Bezugssysteme bleib
 Im Stil-Mockup zeigen die Blicke „Küste“ und „Wald“ die Pflanzen im Spiel (`docs/pflanzen/im-spiel-*.jpg`).
 
 Beim Messen fielen auf dem Flug nach Pip Hänger von 53 bis 133 ms auf, mit 0.1.18 unter denselben Bedingungen keiner. Die Ursache: Stufenbäume, Palmen und Leuchtkolben haben an der Absturzstelle noch keine Instanzen, das Vorbauen zeichnete sie deshalb nicht, und der Browser stellte ihre Programme erst beim ersten Anblick im Flug fertig. Die Messung zählte sie nicht als neue Programme, weil sie schon angelegt waren. Seitdem bekommen leere Instanzen beim Vorbauen kurz eine Instanz. Drei Läufe danach: längstes Bild 67, 27 und 14 ms; der eine Hänger von 67 ms kam nicht wieder.
+
+**Stand 11. Dezember 2026, Klang (0.1.20):** Im Klang-Mockup (`klang.html`) gab es Klangfläche, Schritte und Triebwerk in mehreren Varianten zum Anhören. Die Regler waren Ort, Uhrzeit, Boden, Gangart, Schub, Schweben oder Fliegen, innen oder außen und Luft. Gewählt wurden:
+- **Klangfläche A „vertraut“** (`src/audio/ambience.ts`): Wind in Böen überall, Blätterrauschen im Wald, Brandung mit auslaufenden Wellen an der Küste. Am Tag singen Vögel, in der Savanne Zikaden, nachts Grillen. Das Leben ist nur nahe am Boden zu hören (zwischen 30 und 400 m über Grund wird es leiser). Weiter oben bleibt der Wind, im Schiff klingt alles gedämpft.
+- **Schritte A „weich“** (`src/audio/steps.ts`): Gras, Sand, Fels und Schnee klingen leise und unterschiedlich. Auf Pip, ohne Luft, hört man nur das dumpfe Klopfen durch den Anzug. Ein Schritt kommt jetzt alle 1,6 m beim Gehen und alle 2,2 m beim Rennen (vorher alle 0,8 und 1,1 m, also fünf Schritte pro Sekunde).
+- **Triebwerk B „Summen“** (`src/audio/engine.ts`): elektrisch, zwei leicht verstimmte Töne mit Quinte und Unterton. Ein Puls wird mit dem Schub schneller. Beim Schweben klingt es etwas höher und dumpfer als im Flug.
+
+Was um den Hörer liegt, liest `src/world/surroundings.ts` aus denselben Feldern wie Farben und Pflanzen (`render/biome.ts`). Das sind der Anteil Meer auf zwei Ringen in 40 und 120 m, Wald und Savanne aus der Feuchte, und der Boden unter den Füßen aus dem Biom. Gelesen wird dreimal pro Sekunde, die Werte gehen weich ineinander über. Über 3000 Punkte auf Mira verteilt ist der Boden zu 87 % Gras, zu 9 % Fels, zu 3 % Schnee und zu 1 % Sand.
+
+`node scripts/klang.mjs` spielt jede Variante ohne Lautsprecher ab (OfflineAudioContext) und gibt Lautheit und Spitze aus, um die Varianten anzugleichen. Dabei fielen einzelne Knalle der Düse (Variante C) zehnmal zu laut auf; sie brauchten eine lineare Hüllkurve, die bei Stille beginnt. Die Messung von 0.1.20 hat keine Hänger. Jedes Bild dauert eine Bildwiederholung lang (diesmal 60 Hz statt 75 Hz).
 
 ## Phase 4 – Entdecken (ca. 6–8 Wochen)
 

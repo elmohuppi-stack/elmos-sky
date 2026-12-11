@@ -1,6 +1,6 @@
 # Offene Fragen
 
-Stand: 2026-12-08
+Stand: 2026-12-11
 
 Die Dokumente treffen an diesen Stellen eine Annahme. Jede Annahme lässt sich ändern, solange die genannte Phase noch nicht begonnen hat.
 
@@ -18,7 +18,6 @@ Die Dokumente treffen an diesen Stellen eine Annahme. Jede Annahme lässt sich �
 | # | Frage | Aktuelle Annahme | Fällig vor |
 | --- | --- | --- | --- |
 | 6 | Woher kommen 3D-Modelle (Schiff, Module, Ruinen)? | Aus Grundformen im Code erzeugt; Schiff eventuell als Blender-Modell | Phase 3 |
-| 7 | Woher kommen Klänge und Musik? | Klangflächen im Code erzeugt, einzelne freie Aufnahmen | Phase 3 |
 | 8 | Wie fremd sollen die Kartografen wirken – Symbole, eigene Schrift, Stimme? | Nur Symbole und Töne, keine lesbare Schrift | Phase 5 |
 | 9 | Soll der Schiffscomputer eine Persönlichkeit und einen Namen haben? | Ja, knapp und trocken, nur Text | Phase 5 |
 | 10 | Wie lang ist ein Tag auf Mira in Echtzeit? | 20 Minuten | Phase 3 |
@@ -30,6 +29,7 @@ Die Dokumente treffen an diesen Stellen eine Annahme. Jede Annahme lässt sich �
 
 | Frage | Entscheidung | Datum |
 | --- | --- | --- |
+| Woher kommen Klänge und Musik? (früher Frage 7) | **Alles im Browser erzeugt** (Web Audio), ohne Dateien und ohne Aufnahmen: Klangfläche, Schritte, Triebwerk und Musik. Gewählt im Klang-Mockup (`klang.html`), im Spiel seit 0.1.20 | 2026-12-11 |
 | Wie unterscheidet sich der Toon-Look von Benweltall? (früher Frage 15) | **Look D · Kräftig mit Ferne** aus dem Stil-Mockup (`stil.html`, Bilder in `docs/stil/`): kräftige Farben, drei Lichtstufen mit leicht weichen Kanten, etwas Randlicht, keine Umrisse, und die Ferne verblasst ins Himmelsblau. Im Spiel seit 0.1.13 | 2026-12-11 |
 | Wie groß ist Mira? (früher Frage 13) | **5 km Radius** als Vorgabe; im Startbildschirm auf 2,5, 10 oder 20 km umschaltbar. Nach dem Spieltest von Phase 1 entschieden: Fliegen und Laufen passen in dieser Größe | 2026-12-10 |
 | Code aus Oliversum übernehmen oder neu schreiben? | Teile kopieren und vereinfachen (siehe [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md), Abschnitt 11), kein gemeinsames Paket | 2026-12-07 |

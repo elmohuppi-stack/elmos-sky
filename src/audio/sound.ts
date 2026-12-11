@@ -1,8 +1,15 @@
-// Sounds, synthesised with Web Audio (no files, nothing from other servers): the ship's engines, wind,
-// footsteps, thumps and short tones for messages, plus the music (music.ts). Sounds that need air fade out
-// with the atmosphere; in space only the engines are heard, softly, through the hull (GDD, section 11).
-// After Oliversum's sound (src/audio/sound.ts), simplified. Starts only after a click (browser rule).
+// Sounds, synthesised with Web Audio (no files, nothing from other servers): the ship's engines (engine.ts),
+// Mira's soundscape (ambience.ts), footsteps on each ground (steps.ts), wind, thumps and short tones for
+// messages, plus the music (music.ts). Sounds that need air fade out with the atmosphere; in space only the
+// engines are heard, softly, through the hull (GDD, section 11). After Oliversum's sound (src/audio/sound.ts),
+// simplified. Starts only after a click (browser rule).
+import { Ambience, type AmbienceStyle } from './ambience';
+import { Engine, type EngineStyle } from './engine';
 import { Music } from './music';
+import { Steps, type StepStyle, type Surface } from './steps';
+
+/** the styles chosen in the listening mockup (klang.html) */
+const STYLE: { ambience: AmbienceStyle; steps: StepStyle; engine: EngineStyle } = { ambience: 'A', steps: 'A', engine: 'B' };
 
 export interface SoundFrame {
   /** engines 0..1, and whether they point down (hovering) or back (flying) */
@@ -14,6 +21,12 @@ export interface SoundFrame {
   air: number;
   /** in the ship (the engines are near) */
   inShip: boolean;
+  /** for the soundscape: daylight 0..1, nearness to the ground 0..1, and sea, forest and savanna around 0..1 */
+  day: number;
+  near: number;
+  coast: number;
+  lush: number;
+  dry: number;
 }
 
 export type Tone = 'info' | 'warn' | 'land' | 'found' | 'insight';
@@ -23,7 +36,9 @@ export class Sound {
   private sfx!: GainNode;
   private musicBus!: GainNode;
   private noise!: AudioBuffer;
-  private engine!: { gain: GainNode; filter: BiquadFilterNode; hum: OscillatorNode; humGain: GainNode; whine: OscillatorNode; whineGain: GainNode };
+  private engine!: Engine;
+  private ambience!: Ambience;
+  private steps!: Steps;
   private wind!: { gain: GainNode; filter: BiquadFilterNode };
   private music: Music | null = null;
   private soundOn = true;
@@ -68,23 +83,10 @@ export class Sound {
       src.start();
       return { gain, filter };
     };
-    // engines: a rushing noise, a low hum and a soft turbine whine
-    const rush = loop('lowpass', 300, 1.1);
-    const osc = (type: OscillatorType, hz: number, cut: number) => {
-      const o = ctx.createOscillator();
-      o.type = type;
-      o.frequency.value = hz;
-      const f = ctx.createBiquadFilter();
-      f.type = 'lowpass';
-      f.frequency.value = cut;
-      const g = ctx.createGain();
-      g.gain.value = 0;
-      o.connect(f).connect(g).connect(this.sfx);
-      o.start();
-      return { o, g };
-    };
-    const hum = osc('sawtooth', 48, 240), whine = osc('triangle', 600, 3000);
-    this.engine = { ...rush, hum: hum.o, humGain: hum.g, whine: whine.o, whineGain: whine.g };
+    this.engine = new Engine(ctx, this.sfx, this.noise, STYLE.engine);
+    this.ambience = new Ambience(ctx, this.sfx, this.noise, STYLE.ambience);
+    this.steps = new Steps(ctx, this.sfx, this.noise, STYLE.steps);
+    // the wind of moving fast through the air
     this.wind = loop('bandpass', 400, 0.6);
 
     this.music = new Music(ctx, this.musicBus);
@@ -118,16 +120,11 @@ export class Sound {
   /** every frame */
   update(f: SoundFrame) {
     if (!this.ctx) return;
-    const t = this.ctx.currentTime, k = 0.1;
+    const t = this.ctx.currentTime;
     // in the ship the engines are near; outside they are heard through the air only
     const carry = f.inShip ? 0.35 + 0.65 * f.air : f.air * 0.6;
-    const e = f.engine;
-    this.engine.gain.gain.setTargetAtTime(e * 0.35 * carry, t, k);
-    this.engine.filter.frequency.setTargetAtTime((f.hover ? 200 : 300) + e * 1400, t, k);
-    this.engine.hum.frequency.setTargetAtTime((f.hover ? 52 : 42) + e * 50, t, k);
-    this.engine.humGain.gain.setTargetAtTime(e * 0.09 * carry, t, k);
-    this.engine.whine.frequency.setTargetAtTime(500 + e * 900, t, 0.3);
-    this.engine.whineGain.gain.setTargetAtTime(e * 0.018 * carry, t, k);
+    this.engine.update({ engine: f.engine, hover: f.hover, carry });
+    this.ambience.update({ air: f.air, day: f.day, near: f.near, coast: f.coast, lush: f.lush, dry: f.dry, inShip: f.inShip });
     // wind needs air
     const w = Math.min(1, f.airSpeed / 60);
     this.wind.gain.gain.setTargetAtTime(w * w * 0.35 * f.air, t, 0.2);
@@ -245,9 +242,10 @@ export class Sound {
     setTimeout(() => this.thump(0.08, 2500), 420);
   }
 
-  /** one footstep on grass: soft and a little different each time */
-  step(air: number) {
-    if (air > 0.05) this.thump(0.06 + Math.random() * 0.05, 900 + Math.random() * 500);
+  /** one footstep on the ground under the feet (steps.ts); on Pip, without air, the knock through the suit */
+  step(surface: Surface, air: number, run: boolean) {
+    if (!this.ctx || !this.soundOn) return;
+    this.steps.step(surface, air, run);
   }
 
   /** the scan pulse going out: a soft deep swell and a rush of air that rises with the ring */
