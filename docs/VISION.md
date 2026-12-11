@@ -31,7 +31,7 @@ Es gibt zwei weitere Weltraumspiele im Browser mit fast denselben Himmelskörper
 
 Daraus folgt:
 - Was nur dem Fliegen als Können dient (Treibstoff, Bahnen, Manöver), gehört zu Oliversum, nicht hierher.
-- Der Toon-Look darf nicht wie Benweltall aussehen. Vor Phase 3 entsteht deshalb ein Stil-Mockup (siehe [ROADMAP.md](ROADMAP.md)).
+- Der Toon-Look darf nicht wie Benweltall aussehen. Das Stil-Mockup zu Beginn von Phase 3 hat dafür Look D ergeben (siehe [ROADMAP.md](ROADMAP.md)).
 - Technik darf aus Oliversum übernommen werden, Spielideen nur, wenn sie zu den drei Pfeilern passen.
 
 ## Getroffene Entscheidungen
@@ -42,7 +42,7 @@ Daraus folgt:
 | Planeten | Terrestrisch, Wüste, Eis, Vulkan + ein Mini-Mond | Vier klar unterscheidbare Welten; Auslieferung gestaffelt (siehe Roadmap) |
 | Prozedurales Universum | Erst nach v1, als Belohnung für das Ende der Geschichte | Technik ist seed-basiert und dafür vorbereitet |
 | Perspektive | Zu Fuß **1., 3. und 2. Person** (Taste V), im Schiff Third Person + Cockpit | Geändert am 7.12.2026: Die Spielfigur aus Grundformen mit prozeduraler Laufbewegung ist billig (Benweltall zeigt es) und macht Größe und Gelände lesbar |
-| Grafikstil | **Weich-stilisiert (Toon)**: glatte Formen, gestufte Beleuchtung, Outlines | Solo konsistent umsetzbar, eigenständiger Look |
+| Grafikstil | **Weich-stilisiert (Toon)**: glatte Formen, gestufte Beleuchtung, kräftige Farben, die Ferne verblasst ins Himmelsblau (Look D aus dem Stil-Mockup, 11.12.2026); keine Umrisse | Solo konsistent umsetzbar, eigenständiger Look |
 | Survival | **Gefahren als Tore**: Hitze, Kälte – keine Hunger-/Durst-Anzeigen | Ausrüstung öffnet Regionen, keine Pflichtarbeit |
 | Fortschritt | **Wissen + Ressourcen**: Verstehen schaltet Baupläne frei, Ressourcen bauen sie | Der Codex wird zum Forschungssystem |
 | Basenbau | **Fertige Funktionsmodule**, als Ganzes platziert | Klarer Nutzen, wenig Aufwand, später erweiterbar |

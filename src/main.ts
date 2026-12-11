@@ -30,6 +30,7 @@ import { Boarding, seatQuat } from './ship/boarding';
 import { Explosion } from './ship/explosion';
 import { LandingMarker } from './ship/marker';
 import { ShipModel } from './ship/model';
+import { LOOK } from './render/look';
 import { Sky } from './render/sky';
 import { Codex } from './systems/codex';
 import { SCAN, Scanner } from './systems/scanner';
@@ -81,10 +82,11 @@ const sky = MIRA.sky;
 scene.background = new Color(0x000000);
 const fog = new Fog(sky.horizon, sky.fogNear, sky.fogFar);
 scene.fog = fog;
-const hemi = new HemisphereLight(sky.zenith, 0x6b5a45, 1.1);
+const hemi = new HemisphereLight(sky.zenith, 0x6b5a45, LOOK.ambient);
 const SUN_COLOR = new Color(0xfff1dc), SKY_LIGHT = new Color(sky.zenith), NIGHT_LIGHT = new Color(0x34406a);
+const hazeTint = new Color(), hazeDir = new Vector3();
 scene.add(hemi);
-const sun = new DirectionalLight(0xfff1dc, 2.6);
+const sun = new DirectionalLight(0xfff1dc, LOOK.sun);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.bias = -0.0004;
@@ -888,18 +890,27 @@ function frame(now: number) {
   const camAlt = camHome.length() - p.radius - (p.seaLevel ?? 0);
   atm = 1 - smooth(p.sky.fadeStart * k, p.sky.top * k, camAlt);
   const thin = Math.max(atm, 0.001) ** 2;
-  fog.near = p.sky.fogNear / thin;
-  fog.far = p.sky.fogFar / thin;
+  // near the ground the haze over the distance (sky.haze), opening to the fog above with height over the ground
+  const hz = p.sky.haze;
+  let hazed = 0;
+  if (hz) {
+    const dir = hazeDir.copy(camHome).normalize();
+    const overGround = camHome.length() - p.radius - Math.max(mira.ground.height(dir), p.seaLevel ?? -Infinity);
+    hazed = 1 - smooth(hz.low, hz.high, overGround);
+  }
+  fog.near = (hz ? p.sky.fogNear + (hz.near - p.sky.fogNear) * hazed : p.sky.fogNear) / thin;
+  fog.far = (hz ? p.sky.fogFar + (hz.far - p.sky.fogFar) * hazed : p.sky.fogFar) / thin;
   skyView.update(camHome, fwdTmp.set(0, 0, -1).applyQuaternion(q), gameTime, atm);
   if (skyView.air) {
     // the air at the camera (render/scatter.ts): haze in the colour of the horizon where one looks, sunlight
     // reddened by the air and gone on the night side, a sky light that turns dark blue at night
     const L = skyView.light;
     fog.color.copy(L.fog);
+    if (hz) fog.color.lerp(hazeTint.set(hz.tint), hz.amount * hazed);
     sun.color.copy(SUN_COLOR).multiply(L.sun);
     hemi.color.copy(SKY_LIGHT).lerp(NIGHT_LIGHT, 1 - L.day);
-    hemi.intensity = 1.1 * (0.3 + 0.7 * atm * L.day);
-  } else hemi.intensity = 1.1 * (0.3 + 0.7 * atm);
+    hemi.intensity = LOOK.ambient * (0.3 + 0.7 * atm * L.day);
+  } else hemi.intensity = LOOK.ambient * (0.3 + 0.7 * atm);
   const space = atm < 0.02;
   if (space !== wasSpace) {
     toast(space ? 'Weltraum' : 'Zurück in der Atmosphäre');

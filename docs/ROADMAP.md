@@ -21,9 +21,9 @@ Stand: 2026-12-10 · gehört zu [VISION.md](VISION.md), [GDD.md](GDD.md), [TECHN
 | Phase | Ergebnis | Dauer ca. | Veröffentlichung |
 | --- | --- | --- | --- |
 | 0 | Projektgerüst, Mira mit Startplatz, zu Fuß | 1–2 Wochen, **fertig am 8.12.2026** | |
-| 1 | Schiff: Starten, Fliegen, Landen | 2–3 Wochen | |
-| 1b | **Verstehens-Test:** ein Scan, ein Codex-Eintrag, ein Schluss | 1–2 Wochen | |
-| 2 | Weltraum, Mond Pip, nahtloser Übergang | 2–3 Wochen | **Flug-Demo** in der Spielesammlung |
+| 1 | Schiff: Starten, Fliegen, Landen | 2–3 Wochen, **fertig am 10.12.2026** | |
+| 1b | **Verstehens-Test:** ein Scan, ein Codex-Eintrag, ein Schluss | 1–2 Wochen, gebaut; Test mit einem Spieler offen | |
+| 2 | Weltraum, Mond Pip, nahtloser Übergang | 2–3 Wochen, **fertig am 10.12.2026** | **Flug-Demo** in der Spielesammlung (online seit 0.1.8) |
 | 3 | Mira sieht nach Spiel aus: Stil-Mockup, Toon-Look, Biome, Pflanzen, Tag/Nacht, Ton | 6–10 Wochen | |
 | 4 | Scanner, Analyse, Kamera, Codex, Speichern | 6–8 Wochen | |
 | 5 | Ressourcen, Inventar, Baupläne, Schiffsreparatur, erste Tiere | 8–10 Wochen | **v0.5: „Gestrandet auf Mira“** |
@@ -187,17 +187,17 @@ Offen damals in Phase 2 (Raummodus, Pulsantrieb und die Messstrecke sind seit 0.
 
 Die Ausreißer im Lauf ohne 60-Hz-Bremse kommen also nicht von einem Shader. Wahrscheinlich ist der Rechner dort voll ausgelastet. Die nächste reguläre Messung zeigt mit der neuen Zählung sofort, falls doch ein Programm fehlt.
 
-Offen in Phase 2: das Fernbild nur, wenn eine Messung es verlangt, und die Veröffentlichung der Flug-Demo.
+**Phase 2 abgeschlossen am 10. Dezember 2026.** Die Abnahme ist seit 0.1.10 erfüllt und im schonenden Messlauf bestätigt. Das Fernbild bleibt zurückgestellt, bis eine Messung es verlangt.
 
-**Veröffentlichung:** Flug-Demo in der Spielesammlung online stellen (wie Oliversum und Benweltall: nichts von fremden Servern, Rücklink, Impressum, Datenschutz; Ablauf *aus Oliversum*: `scripts/to-games.sh`) und Rückmeldungen sammeln.
+**Veröffentlichung:** Erledigt, die Flug-Demo ist seit 0.1.8 in der Spielesammlung online und wird mit jeder Version aktualisiert. Offen bleibt, Rückmeldungen zu sammeln. Ursprünglich geplant: Flug-Demo in der Spielesammlung online stellen (wie Oliversum und Benweltall: nichts von fremden Servern, Rücklink, Impressum, Datenschutz; Ablauf *aus Oliversum*: `scripts/to-games.sh`) und Rückmeldungen sammeln.
 
 ## Phase 3 – Mira wird schön (ca. 6–10 Wochen)
 
-- [ ] **Stil-Mockup zuerst:** zwei bis drei Varianten des Toon-Looks nebeneinander, bewusst mit Abstand zu Benweltall (wie Oliversums Stil-Mockups A/B/C)
+- [x] **Stil-Mockup zuerst:** zwei bis drei Varianten des Toon-Looks nebeneinander, bewusst mit Abstand zu Benweltall (wie Oliversums Stil-Mockups A/B/C). Gebaut am 11.12.2026 als `stil.html`; **gewählt: D · Kräftig mit Ferne**, im Spiel seit 0.1.13 (siehe unten)
 - [ ] Planetenwerkstatt: Mira allein aus festen Blicken, Regler, Falschfarben für Höhe und Steilheit, Bildschirmfoto per Skript (*aus Oliversum*)
 - [ ] Detail pro Bildpunkt aus der Nähe nur, wenn es zum Toon-Look passt (*aus Oliversum*, im Stil-Mockup entscheiden)
-- [ ] Toon-Material, Farbpalette, Biome nach Höhe und Feuchte
-- [ ] Outlines, zuerst als Inverted Hull für nahe Objekte, Nachbearbeitung nur, wenn der Look sie braucht (Kosten messen)
+- [ ] Toon-Material, Farbpalette, Biome nach Höhe und Feuchte. *Das Material mit dem Look D steht seit 0.1.13 (`src/render/look.ts`); Palette und Biome folgen*
+- [ ] ~~Outlines~~ *Entfällt vorerst: Look D kommt ohne Umrisse aus (11.12.2026). Im Stil-Mockup zeigt Variante B, wie Umrisse als Inverted Hull aussähen*
 - [ ] Wasserfläche, Schatten im Nahbereich
 - [ ] 5–6 Pflanzenarten und Steine als Instanzen: Die Streuung pro Zelle steht seit Phase 0, hier kommen die endgültigen Formen und Biome dazu
 - [ ] Tag-Nacht-Zyklus (Sternenhimmel steht seit 0.1.1)
@@ -205,6 +205,27 @@ Offen in Phase 2: das Fernbild nur, wenn eine Messung es verlangt, und die Verö
 - [ ] Endgültiges Schiffsmodell
 
 **Abnahme:** Ein Bildschirmfoto von Mira wirkt wie ein Spiel mit eigenem Stil, das man nicht mit Benweltall verwechselt. 60 FPS mit voller Vegetation.
+
+**Stand 11. Dezember 2026, Stil-Mockup:** `npm run dev`, dann `/stil.html`. Die Seite zeigt das echte Mira an der Absturzstelle mit Schiff, Figur, Stele, Kristalladern und Pflanzen aus vier festen Blicken (Absturzstelle, Stele, Weite, Anflug), bei Nachmittags- und Abendlicht. Die Varianten erscheinen in einem Raster nebeneinander:
+- **Heute:** das Spiel in 0.1.12, zum Vergleich.
+- **A · Dunst:** weiche Lichtstufen, viel Luft, die Ferne verblasst früh ins Himmelsblau, Schatten hell und bläulich, gedämpfte Farben, keine Umrisse.
+- **B · Vermessung:** Tintenlinien um nahe Dinge (Inverted Hull), Höhenlinien auf dem Boden wie auf einer Karte, harte Stufen, zurückhaltende Farben wie auf Papier. Passt zu den Kartografen und zum Verstehen.
+- **C · Plakat:** zwei harte Lichtstufen, warmes Sonnenlicht gegen violett-kühle Schatten, helles Randlicht, satte Farben, Helligkeit in wenigen Bändern.
+
+**Erste Rückmeldung (11.12.2026):** kräftige Farben wie in Heute oder C, aber die Ferne soll verblassen. Dazu sind zwei Varianten gekommen, die jetzt mit Heute und C im Raster stehen (A und B bleiben einzeln wählbar):
+- **D · Kräftig mit Ferne:** Heute, etwas satter, mit Luftperspektive: Nahes bleibt kräftig, die Ferne verblasst ins Himmelsblau (am Boden Nebel ab etwa 20 m bis 1,1 km statt 600 m bis 6,5 km; aus der Höhe wieder der Nebel des Spiels).
+- **E · Plakat mit Ferne:** C ohne die Helligkeitsbänder, die den Boden fleckig machten, mit derselben Luftperspektive.
+
+Die Varianten sind Daten in `src/tools/stile.ts`. Am Spiel ändert die Seite nichts: Die Toon-Materialien bekommen ein paar Zeilen Shader (Lichtstufen mit weichen Kanten, Randlicht, Höhenlinien), über das Bild legt sich eine Farbkorrektur. Im Spiel gehört diese Korrektur ans Ende der Materialien, nicht in einen eigenen Durchgang. Die Seite zeichnet nur, wenn sich etwas ändert. `node scripts/stil.mjs` macht die Bildschirmfotos in `docs/stil/`.
+
+**Gewählt am 11. Dezember 2026: D.** Mit 0.1.13 ist D im Spiel:
+- Lichtstufen, Randlicht und Farbkorrektur stehen in `src/render/look.ts` und gelten für alle Toon-Materialien. Der Boden bekommt kein Randlicht, sonst würde er in der Ferne leuchten.
+- Die Korrektur sitzt am Ende jedes Materials und braucht keinen Durchgang über das ganze Bild. Auch die Kuppel, die fernen Planeten und die Lufthülle haben sie. Die Lufthülle wird über den Boden gelegt; sie bekommt eine angepasste Korrektur, damit die Summe so aussieht wie im Mockup.
+- Der Dunst ist Planetendaten (`sky.haze` bei Mira): Am Boden reicht der Nebel von 18 m bis 1,1 km. Zwischen 100 m und 1,5 km über Grund öffnet er sich zum Nebel von vorher (600 m bis 6,5 km).
+- Sonne 2,7 statt 2,6, Himmelslicht 1,15 statt 1,1.
+- Nicht übernommen: die dunkleren Bildecken (5 %), denn sie bräuchten einen Durchgang über das ganze Bild. Ohne Korrektur bleiben die einfachen Leuchtteile (Glühen, Flammen, Gesicht der Figur), die Sterne und die Sonne.
+
+Das Mockup nutzt seitdem dieselben Uniforms wie das Spiel. „Bis 0.1.12“ zeigt dort den alten Look zum Vergleich. Erst danach kommen die nächsten Punkte dieser Phase, und Frage 15 in [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) wird entschieden.
 
 ## Phase 4 – Entdecken (ca. 6–8 Wochen)
 

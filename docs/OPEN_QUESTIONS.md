@@ -25,12 +25,12 @@ Die Dokumente treffen an diesen Stellen eine Annahme. Jede Annahme lässt sich �
 | 11 | Soll es einen Kreativ- oder Fotomodus ohne Gefahren geben? | Nein in v1; der Betrachter-Modus über Links deckt einen Teil ab | Phase 6 |
 | 12 | Wie konkret ist das Ende – was sieht man hinter dem Sprungtor? | Offenes Ende mit Ausblick, bis die prozeduralen Systeme existieren | Phase 8 |
 | 14 | **Eigenständigkeit gegenüber Outer Wilds:** Verschwundene Zivilisation mit Nachricht aus Fragmenten, Signal-Empfänger mit Frequenzen und ein Logbuch mit offenen Fragen liegen nah an Outer Wilds. Was ist die eigene Wendung? | Als Genre in Ordnung. Für Kartografen und Signal-Empfänger eine Wendung suchen, die nur FRONTIER hat, etwa: Die Kartografen haben das System vermessen, nicht besiedelt, und ihre Fragmente sind Messdaten, die man mit eigenen Scans vergleicht | Phase 5 |
-| 15 | Wie unterscheidet sich der Toon-Look von Benweltall? | Stil-Mockup mit zwei bis drei Varianten vor dem Bauen | Phase 3 |
 
 ## Entschieden
 
 | Frage | Entscheidung | Datum |
 | --- | --- | --- |
+| Wie unterscheidet sich der Toon-Look von Benweltall? (früher Frage 15) | **Look D · Kräftig mit Ferne** aus dem Stil-Mockup (`stil.html`, Bilder in `docs/stil/`): kräftige Farben, drei Lichtstufen mit leicht weichen Kanten, etwas Randlicht, keine Umrisse, und die Ferne verblasst ins Himmelsblau. Im Spiel seit 0.1.13 | 2026-12-11 |
 | Wie groß ist Mira? (früher Frage 13) | **5 km Radius** als Vorgabe; im Startbildschirm auf 2,5, 10 oder 20 km umschaltbar. Nach dem Spieltest von Phase 1 entschieden: Fliegen und Laufen passen in dieser Größe | 2026-12-10 |
 | Code aus Oliversum übernehmen oder neu schreiben? | Teile kopieren und vereinfachen (siehe [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md), Abschnitt 11), kein gemeinsames Paket | 2026-12-07 |
 | WebGL oder WebGPU? (früher Frage 5) | **WebGL bis mindestens v1.0**, mit `WebGLRenderer` und Shadern in GLSL. Geomorphing, Himmel und Atmosphärenrand lassen sich so fast unverändert aus Oliversum übernehmen; mit `WebGPURenderer` und TSL müsste jedes dieser Teile neu geschrieben werden. Neu prüfen erst, wenn eine Messung zeigt, dass WebGL nicht reicht | 2026-12-08 |

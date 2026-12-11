@@ -32,7 +32,7 @@ export class Body {
     this.ground = makeGround(p, sites);
     this.terrain = new Terrain(
       { radius: p.radius, height: this.ground.height, color: groundColor(p) },
-      toon({ vertexColors: true, fog: !p.airless }),
+      toon({ vertexColors: true, fog: !p.airless }, { rim: false }),
       workers ? workerSource(p, sites) : null,
     );
     this.group.add(this.terrain.group);

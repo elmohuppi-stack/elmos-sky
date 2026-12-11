@@ -108,7 +108,11 @@ export class Terrain {
   constructor(private src: TerrainSource, private mat: Material, private source: ChunkSource | null = null, maxLevel?: number) {
     this.maxLevel = maxLevel ?? Math.max(2, Math.round(Math.log2((src.radius * Math.PI) / 2 / N)));
     this.roots = FACES.map((_, f) => this.chunk(f, 0, -1, -1, 2, null));
-    mat.onBeforeCompile = (sh) => {
+    // the material's own additions (the look, render/look.ts) first
+    const before = mat.onBeforeCompile.bind(mat);
+    const beforeKey = mat.customProgramCacheKey();
+    mat.onBeforeCompile = (sh, r) => {
+      before(sh, r);
       sh.uniforms.uMorphOn = this.morphOn;
       sh.uniforms.uScanCenter = this.scan.center;
       sh.uniforms.uScanRadius = this.scan.radius;
@@ -118,7 +122,7 @@ export class Terrain {
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + VERT_MORPH)
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERT_BODY);
     };
-    mat.customProgramCacheKey = () => 'terrain-morph';
+    mat.customProgramCacheKey = () => beforeKey + '|terrain-morph';
   }
 
   /** whether the chunks come from workers */

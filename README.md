@@ -11,6 +11,8 @@ npm test
 npm run messung    # Leistung im Chrome messen (öffnet ein Fenster)
 ```
 
+Das Stil-Mockup für Phase 3 liegt unter `/stil.html` (mit `npm run dev`): Mira in mehreren Stilvarianten nebeneinander.
+
 Im Browser auf „Klicken zum Starten“ klicken. W A S D oder Pfeiltasten gehen, Maus umsehen, Shift rennen, Leertaste springen, V Ansicht, Mausrad Kameraabstand, N zweimal Notruf (zurück zur Absturzstelle), F2 Debug-Panel, Esc Pause.
 
 Am Schiff: E einsteigen, G (oder Leertaste) starten. W und S stellen den Schub ein: mit wenig Schub schwebt das Schiff und hält die Höhe, mit mehr fliegt es, die Maus lenkt. Leertaste und C steigen und sinken, A und D seitwärts, Q und E rollen im Flug, Shift Boost, X bremst bis zum Stillstand, G landet (unter 40 m und langsamer als 10 m/s), gelandet steigt E aus. V wechselt ins Cockpit. L ruft die Landeautomatik, H blendet den künstlichen Horizont ein und aus. Wer zu hart aufschlägt, verliert das Schiff; ein neues wartet an der Absturzstelle. Die Pfeiltasten wirken wie W A S D.

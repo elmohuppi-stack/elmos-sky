@@ -55,6 +55,10 @@ export interface Sky {
   fogNear: number;
   fogFar: number;
   sea: number;
+  /** haze over the distance near the ground (the look, render/look.ts): there the fog runs from near to far
+   *  metres instead of fogNear to fogFar, its colour drawn towards tint by amount. Between low and high
+   *  metres over the ground it opens to the fog above; none when left out */
+  haze?: { near: number; far: number; low: number; high: number; tint: number; amount: number };
   /** the atmosphere thins from fadeStart up to top (metres over the sea at the reference radius); above
    *  it the sky is black with stars, and the haze of the fog is gone */
   fadeStart: number;

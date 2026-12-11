@@ -14,6 +14,7 @@ import {
 import type { PlanetData, SystemData } from '../data/types';
 import { rng } from '../gen/noise';
 import { bodyPosition, type OrbitFrame } from '../universe/orbits';
+import { gradeUniforms, LOOK_GLSL } from './look';
 import { type Air, airOf, exposed, scatter, SCATTER_GLSL, scatterUniforms, type V3 } from './scatter';
 
 /** radius of the sphere the far things sit on, metres; inside the camera's far plane */
@@ -31,6 +32,7 @@ const DOME_F = `
 uniform vec3 uUp, uSun, uHorizon, uZenith, uSunGlow;
 uniform float uAtm, uOldSky;
 varying vec3 vDir;
+${LOOK_GLSL}
 void main() {
   vec3 d = normalize(vDir);
   float e = dot(d, uUp);
@@ -43,6 +45,7 @@ void main() {
   // with an air shell the dome is space only; the shell lays the sky over it
   gl_FragColor = vec4(mix(space, sky, uAtm * uOldSky), 1.0);
   #include <colorspace_fragment>
+  gl_FragColor.rgb = lookGrade(gl_FragColor.rgb);
 }`;
 
 const PLANET_V = `
@@ -57,6 +60,7 @@ const PLANET_F = `
 uniform vec3 uColor, uRim, uSun, uHaze;
 uniform float uVis, uHasRim;
 varying vec3 vN, vW;
+${LOOK_GLSL}
 void main() {
   vec3 n = normalize(vN);
   float lit = max(dot(n, uSun), 0.0);
@@ -67,6 +71,7 @@ void main() {
   col += uRim * rim * (0.15 + 0.85 * smoothstep(-0.2, 0.3, dot(n, uSun)));
   gl_FragColor = vec4(mix(uHaze, col, uVis), 1.0);
   #include <colorspace_fragment>
+  gl_FragColor.rgb = lookGrade(gl_FragColor.rgb);
 }`;
 
 // the home planet's atmosphere from outside: a glowing rim, lit on the day side; with logarithmic depth
@@ -87,6 +92,7 @@ const RIM_F = `
 uniform vec3 uColor, uSun;
 uniform float uShow;
 varying vec3 vN, vW;
+${LOOK_GLSL}
 void main() {
   #include <logdepthbuf_fragment>
   vec3 n = normalize(vN);
@@ -99,6 +105,7 @@ void main() {
   vec3 col = mix(uColor, vec3(1.0, 0.45, 0.25), dusk * 0.8);
   gl_FragColor = vec4(col * f * max(lit, dusk * 0.7) * uShow, 1.0);
   #include <colorspace_fragment>
+  gl_FragColor.rgb = lookTint(gl_FragColor.rgb);
 }`;
 
 // the home planet's air: a shell to the top of the air, light scattered along each view ray (from the
@@ -121,6 +128,7 @@ const SHELL_F = `
 uniform vec3 uCam, uSun;
 varying vec3 vW;
 ${SCATTER_GLSL}
+${LOOK_GLSL}
 void main() {
   #include <logdepthbuf_fragment>
   vec3 through;
@@ -128,6 +136,8 @@ void main() {
   vec3 light = scatter(uCam, d, uSun, through);
   gl_FragColor = vec4(exposed(light) * groundHaze(uCam, d), dot(through, vec3(0.3333)));
   #include <colorspace_fragment>
+  // graded so that, added over the graded ground, the sum is graded as a whole (render/look.ts)
+  gl_FragColor.rgb = lookOver(gl_FragColor.rgb, gl_FragColor.a);
 }`;
 
 /** what the air does to the light where the camera is, for the CPU: fog, sun and sky light, star visibility */
@@ -199,7 +209,7 @@ export class Sky {
       vertexShader: DOME_V, fragmentShader: DOME_F, side: BackSide, depthTest: false, depthWrite: false,
       uniforms: {
         uUp: { value: new Vector3(0, 1, 0) }, uSun: { value: sunDir.clone() }, uAtm: { value: 1 }, uOldSky: { value: this.air ? 0 : 1 },
-        uHorizon: { value: horizon }, uZenith: { value: zenith }, uSunGlow: { value: new Color(sys.sun.color) },
+        uHorizon: { value: horizon }, uZenith: { value: zenith }, uSunGlow: { value: new Color(sys.sun.color) }, ...gradeUniforms,
       },
     });
     const dome = new Mesh(new SphereGeometry(SKY_R, 48, 24), this.dome);
@@ -245,7 +255,7 @@ export class Sky {
         vertexShader: PLANET_V, fragmentShader: PLANET_F, depthTest: false, depthWrite: false,
         uniforms: {
           uColor: { value: new Color(b.color) }, uRim: { value: new Color(b.atmosphere ?? 0) }, uHasRim: { value: b.atmosphere === null ? 0 : 1 },
-          uSun: { value: new Vector3() }, uHaze: { value: new Color() }, uVis: { value: 1 },
+          uSun: { value: new Vector3() }, uHaze: { value: new Color() }, uVis: { value: 1 }, ...gradeUniforms,
         },
       });
       const mesh = new Mesh(new SphereGeometry(1, 32, 16), mat);
@@ -259,7 +269,7 @@ export class Sky {
       this.rimMat = new ShaderMaterial({
         vertexShader: SHELL_V, fragmentShader: SHELL_F, side: BackSide, transparent: true, depthWrite: false,
         blending: CustomBlending, blendSrc: OneFactor, blendDst: SrcAlphaFactor, blendEquation: AddEquation,
-        uniforms: { ...scatterUniforms(a), uCam: { value: new Vector3() }, uSun: { value: this.sunDir.clone() } },
+        uniforms: { ...scatterUniforms(a), uCam: { value: new Vector3() }, uSun: { value: this.sunDir.clone() }, ...gradeUniforms },
       });
       // the same uniforms object for both, so one update serves both
       const outMat = new ShaderMaterial({
@@ -283,7 +293,7 @@ export class Sky {
     } else {
       this.rimMat = new ShaderMaterial({
         vertexShader: RIM_V, fragmentShader: RIM_F, side: FrontSide, transparent: true, blending: AdditiveBlending, depthWrite: false,
-        uniforms: { uColor: { value: new Color(sky.zenith).lerp(new Color(sky.horizon), 0.4) }, uSun: { value: sunDir.clone() }, uShow: { value: 0 } },
+        uniforms: { uColor: { value: new Color(sky.zenith).lerp(new Color(sky.horizon), 0.4) }, uSun: { value: sunDir.clone() }, uShow: { value: 0 }, ...gradeUniforms },
       });
       // a thin shell that hugs the planet, as seen from space (the real air is far thicker than looks right)
       this.rim.add(new Mesh(new SphereGeometry(planet.radius * 1.07, 96, 48), this.rimMat));

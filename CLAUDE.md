@@ -15,9 +15,12 @@ npm run messung    # Leistung im Chrome messen, Ergebnis in messungen/<version>.
                    # (mit der Abnahme von Phase 2: Mira → Pip → Mira; nur sie: node scripts/messung.mjs --nur abnahme)
                    # --schonend: mit 60-Hz-Bremse, wenig Last; findet Hänger und nachgebaute Programme (neue_programme)
 npm run to-games   # Build in die Spielesammlung kopieren (../games/games/elmos-sky), danach dort committen und deployen
+node scripts/stil.mjs  # Bildschirmfotos aus dem Stil-Mockup (stil.html) nach docs/stil/, kurzer Lauf ohne Fenster
 ```
 
 `?autostart` an der Adresse überspringt den Startbildschirm, `&autowalk` läuft geradeaus, `&view=first|second` wählt die Ansicht, `&ship` startet im Schiff, `&terrain=main` baut das Gelände im Hauptthread statt in Workern (für automatische Prüfungen, Bildschirmfotos und Vergleiche). `&morph=off` schaltet das Geomorphing aus (zum Vergleichen). `window.frontier.ready` meldet, wann der Boden steht; `window.frontier.drive` setzt vor jedem Physikschritt die Eingaben des Schiffs (Pilot für die Messstrecken). `window.frontier.codex`, `.scanner`, `.bus` und `.finds` geben automatischen Prüfungen Zugriff auf Scanner und Codex; `.mira`, `.pip`, `.centre(id)` und `.sun` auf die Körper und das Bezugssystem (`.body` ist der Körper, in dessen System gerechnet wird).
+
+`/stil.html` ist das Stil-Mockup aus Phase 3 (Varianten in `src/tools/stile.ts`); es gehört nicht zum Build. `?view=absturz|stele|weite|anflug&stil=alle|heute|A|B|C&licht=tag|abend` wählt Blick, Stil und Licht.
 
 Vor jeder Messung, die verglichen werden soll, die Version in `package.json` erhöhen. Übernahmen aus Oliversum stehen in der Architektur, Abschnitt 11.
 
