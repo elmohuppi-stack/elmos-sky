@@ -4,10 +4,8 @@
 // as one InstancedMesh whose matrices are relative to an anchor near the player (float32 stays exact).
 // Taken forward from phase 3 on 7 December 2026, because open land without plants read as boring.
 import {
-  Color, ConeGeometry, CylinderGeometry, DodecahedronGeometry, Float32BufferAttribute, Group, InstancedMesh,
-  Matrix4, Quaternion, SphereGeometry, Vector3, type BufferGeometry,
+  Color, DodecahedronGeometry, Group, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, Vector3, type BufferGeometry,
 } from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { PlanetData, SiteData } from '../data/types';
 import type { Ground } from '../gen/height';
 import { fbm, rng, simplex3, smooth } from '../gen/noise';
@@ -15,6 +13,7 @@ import { chord, type Dir } from '../gen/vec';
 import type { Collider } from '../player/walker';
 import { beachWidth, dryness, lushness, moisture } from '../render/biome';
 import { toon } from '../render/toon';
+import { chosenShape, paint } from './plants';
 
 const FACES: [number[], number[], number[]][] = [
   [[1, 0, 0], [0, 0, -1], [0, 1, 0]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]],
@@ -25,7 +24,14 @@ const CELLS = 64;
 /** candidates tried per cell */
 const TRIES = 170;
 
-enum Kind { Tree, Bush, Grass, Rock }
+/** umbrella tree, forest tree, bush, grass, rock, palm, glow plant (plants.ts, series A) */
+enum Kind { Tree, Bush, Grass, Rock, Forest, Palm, Glow }
+const ALL_KINDS = [Kind.Tree, Kind.Bush, Kind.Grass, Kind.Rock, Kind.Forest, Kind.Palm, Kind.Glow];
+
+/** 0 by day, 1 at night: the glow plants light up (set from main.ts with the sky's light) */
+export const glowNight = { value: 0 };
+/** the scan ring the glow plants answer to: the terrain's (Terrain.scan), set per body */
+export interface ScanRing { center: { value: Vector3 }; radius: { value: number }; on: { value: number } }
 
 interface KindSpec {
   /** drawn up to this distance from the player, metres */
@@ -37,7 +43,10 @@ interface KindSpec {
 }
 
 const KINDS: Record<Kind, KindSpec> = {
-  [Kind.Tree]: { reach: 650, capacity: 6000, collide: 0.3, collideY: 1 },
+  [Kind.Tree]: { reach: 650, capacity: 5000, collide: 0.3, collideY: 1 },
+  [Kind.Forest]: { reach: 650, capacity: 5000, collide: 0.3, collideY: 1 },
+  [Kind.Palm]: { reach: 500, capacity: 1500, collide: 0.25, collideY: 1 },
+  [Kind.Glow]: { reach: 220, capacity: 2000, collide: 0, collideY: 0 },
   [Kind.Bush]: { reach: 350, capacity: 5000, collide: 0, collideY: 0 },
   [Kind.Grass]: { reach: 110, capacity: 9000, collide: 0, collideY: 0 },
   [Kind.Rock]: { reach: 450, capacity: 3000, collide: 0.8, collideY: 0.3 },
@@ -67,40 +76,43 @@ function cellOf(d: Dir): { face: number; i: number; j: number } {
   return { face, i: clampI(a), j: clampI(b) };
 }
 
-/** paints a geometry in one colour (linear), for merging parts of different colours */
-function paint(g: BufferGeometry, hex: number): BufferGeometry {
-  const c = new Color(hex), n = g.getAttribute('position').count, a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) c.toArray(a, i * 3);
-  g.setAttribute('color', new Float32BufferAttribute(a, 3));
-  g.deleteAttribute('uv');
-  return g;
+/** Mira's plants, the drafts chosen in the plant mockup (plants.ts), and the rocks */
+function shapes(): { body: Record<Kind, BufferGeometry>; glow: BufferGeometry } {
+  const glow = chosenShape('leucht');
+  return {
+    body: {
+      [Kind.Tree]: chosenShape('schirm').body, [Kind.Forest]: chosenShape('wald').body, [Kind.Bush]: chosenShape('busch').body,
+      [Kind.Grass]: chosenShape('gras').body, [Kind.Palm]: chosenShape('kueste').body, [Kind.Glow]: glow.body,
+      [Kind.Rock]: paint(new DodecahedronGeometry(1, 0), 0x9a9184),
+    },
+    glow: glow.glow!,
+  };
 }
 
-/** Mira's own plants: umbrella trees with flat crowns, round bushes, tufts of blades */
-function shapes(): Record<Kind, BufferGeometry> {
-  const trunk = paint(new CylinderGeometry(0.12, 0.22, 4.4, 5, 1, true).translate(0, 2.2, 0), 0x7a5a3c);
-  const crown = paint(new SphereGeometry(2.3, 8, 5).scale(1, 0.38, 1).translate(0, 4.6, 0), 0x3f8f5a);
-  const crown2 = paint(new SphereGeometry(1.4, 7, 4).scale(1, 0.4, 1).translate(0.5, 5.3, -0.3), 0x56a865);
-  const tree = mergeGeometries([trunk, crown, crown2])!;
-  const bush = mergeGeometries([
-    paint(new SphereGeometry(0.75, 7, 5).translate(0, 0.45, 0), 0x4c9150),
-    paint(new SphereGeometry(0.55, 7, 5).translate(0.6, 0.35, 0.2), 0x5aa25a),
-    paint(new SphereGeometry(0.5, 7, 5).translate(-0.45, 0.3, -0.35), 0x447f47),
-  ])!;
-  const blades: BufferGeometry[] = [];
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    blades.push(paint(new ConeGeometry(0.05, 0.7 + (i % 3) * 0.2, 3).translate(0, 0.35, 0).rotateZ(0.25 * Math.cos(a)).rotateX(0.25 * Math.sin(a)).translate(Math.cos(a) * 0.12, 0, Math.sin(a) * 0.12), i % 2 ? 0x9fd36a : 0x86c25a));
-  }
-  const grass = mergeGeometries(blades)!;
-  const rock = paint(new DodecahedronGeometry(1, 0), 0x9a9184);
-  return { [Kind.Tree]: tree, [Kind.Bush]: bush, [Kind.Grass]: grass, [Kind.Rock]: rock };
+/** the glowing parts: unlit, pale by day, bright at night, and lit up where the scan ring has passed */
+function glowMaterial(scan: ScanRing | null): MeshBasicMaterial {
+  const m = new MeshBasicMaterial({ vertexColors: true });
+  const ring = scan ?? { center: { value: new Vector3() }, radius: { value: 0 }, on: { value: 0 } };
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { uGlowNight: glowNight, uScanCenter: ring.center, uScanRadius: ring.radius, uScanOn: ring.on });
+    sh.vertexShader = 'varying vec3 vGlowView;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvGlowView = mvPosition.xyz;');
+    sh.fragmentShader = 'uniform float uGlowNight, uScanRadius, uScanOn;\nuniform vec3 uScanCenter;\nvarying vec3 vGlowView;\n' + sh.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `float glowScan = step( length( vGlowView - uScanCenter ), uScanRadius ) * uScanOn;
+outgoingLight *= mix( 0.8, 1.7, uGlowNight ) + 1.8 * glowScan;
+#include <opaque_fragment>`,
+    );
+  };
+  m.customProgramCacheKey = () => 'glow-plant';
+  return m;
 }
 
 export class Scatter {
   readonly group = new Group();
   colliders: Collider[] = [];
   private meshes: InstancedMesh[] = [];
+  /** the glowing parts of the glow plants, with the same matrices as their bodies */
+  private glowMesh: InstancedMesh;
   private cells = new Map<string, Thing[]>();
   private wanted: string[] = [];
   private lastCheck = new Vector3(1e9, 0, 0);
@@ -112,21 +124,25 @@ export class Scatter {
   private avoid: { dir: Dir; r: number }[];
 
   /** blocked: where nothing may grow (the finds) */
-  constructor(private p: PlanetData, private ground: Ground, sites: SiteData[], private blocked: (d: Dir) => boolean = () => false) {
+  constructor(private p: PlanetData, private ground: Ground, sites: SiteData[], private blocked: (d: Dir) => boolean = () => false, scan: ScanRing | null = null) {
     this.forest = simplex3(p.seed + 201);
     this.moist = moisture(p);
     this.beach = beachWidth(p);
     this.avoid = sites.filter((s) => s.body === p.id).map((s) => ({ dir: s.dir, r: s.flatRadius + s.blend * 0.6 }));
     const geo = shapes();
-    for (const kind of [Kind.Tree, Kind.Bush, Kind.Grass, Kind.Rock]) {
-      const m = new InstancedMesh(geo[kind], toon({ vertexColors: true }), KINDS[kind].capacity);
+    for (const kind of ALL_KINDS) {
+      const m = new InstancedMesh(geo.body[kind], toon({ vertexColors: true }), KINDS[kind].capacity);
       m.count = 0;
       m.frustumCulled = false; // instances spread around the anchor; the bounding sphere would be stale
-      m.castShadow = kind !== Kind.Grass;
+      m.castShadow = kind !== Kind.Grass && kind !== Kind.Glow;
       m.receiveShadow = true;
       this.meshes[kind] = m;
       this.group.add(m);
     }
+    this.glowMesh = new InstancedMesh(geo.glow, glowMaterial(scan), KINDS[Kind.Glow].capacity);
+    this.glowMesh.count = 0;
+    this.glowMesh.frustumCulled = false;
+    this.group.add(this.glowMesh);
   }
 
   /** call every frame with the eye position (planet frame); generates new cells for at most budgetMs */
@@ -163,7 +179,7 @@ export class Scatter {
   }
 
   dispose() {
-    for (const m of this.meshes) {
+    for (const m of [...this.meshes, this.glowMesh]) {
       m.geometry.dispose();
       m.dispose();
     }
@@ -209,8 +225,14 @@ export class Scatter {
       const roll = r(), yaw = r() * Math.PI * 2, sr = r(), tint = r();
       const d = dirAt(a, b);
       const h = this.ground.height(d);
-      if (h < sea + 0.8 || (p.seaLevel !== null && h - sea < this.beach(d))) continue;
+      if (h < sea + 0.8) continue;
       if (this.avoid.some((s) => chord(d, s.dir, R) < s.r) || this.blocked(d)) continue;
+      // on the beach only a few palms, on its upper half
+      const bw = p.seaLevel !== null ? this.beach(d) : -Infinity;
+      if (h - sea < bw) {
+        if (h - sea > bw * 0.45 && roll < 0.45) out.push(this.thing(Kind.Palm, d, h, yaw, 0.8 + sr * 0.45, tint, 0));
+        continue;
+      }
       const da2 = dirAt(a + da, b), db2 = dirAt(a, b + da);
       const sx = (this.ground.height(da2) - h) / (chord(d, da2, R) || 1), sy = (this.ground.height(db2) - h) / (chord(d, db2, R) || 1);
       const slope = Math.sqrt(sx * sx + sy * sy);
@@ -228,16 +250,29 @@ export class Scatter {
         const bushP = (0.05 + 0.1 * lush + smooth(-0.2, 0.3, f) * 0.08) * (1 - 0.5 * dry);
         const grassP = 0.45 * (1 - smooth(0.3, 0.55, slope));
         const rockP = 0.03 + 0.05 * dry;
-        if (roll < treeP) { kind = Kind.Tree; scale = 0.7 + sr * 0.7; }
-        else if (roll < treeP + bushP) { kind = Kind.Bush; scale = 0.6 + sr * 0.9; }
-        else if (roll < treeP + bushP + grassP) { kind = Kind.Grass; scale = 0.7 + sr * 0.8; }
-        else if (roll < treeP + bushP + grassP + rockP) { kind = Kind.Rock; scale = 0.3 + sr * sr * 1.4; }
+        // palms in a strip behind the beach; glow plants at forest edges and on wet meadows
+        const palmP = p.seaLevel === null ? 0 : 0.35 * (1 - smooth(bw, bw + 10 * k, hs)) * (1 - 0.7 * dry);
+        const glowP = (0.03 + 0.09 * lush * (1 - smooth(0.1, 0.5, Math.abs(f - 0.05) * 2))) * (1 - 0.7 * dry) * (1 - smooth(0.3, 0.5, slope));
+        let at = treeP;
+        if (roll < at) {
+          // the wetter, the more of the trees are forest trees (roll / treeP is even in 0..1)
+          kind = roll / treeP < lush * 0.9 ? Kind.Forest : Kind.Tree;
+          scale = kind === Kind.Forest ? 0.75 + sr * 0.6 : 0.7 + sr * 0.7;
+        } else if (roll < (at += palmP)) { kind = Kind.Palm; scale = 0.8 + sr * 0.45; }
+        else if (roll < (at += glowP)) { kind = Kind.Glow; scale = 0.8 + sr * 0.5; }
+        else if (roll < (at += bushP)) { kind = Kind.Bush; scale = 0.6 + sr * 0.9; }
+        else if (roll < (at += grassP)) { kind = Kind.Grass; scale = 0.7 + sr * 0.8; }
+        else if (roll < (at += rockP)) { kind = Kind.Rock; scale = 0.3 + sr * sr * 1.4; }
       }
       if (kind === null) continue;
-      const rr = R + h - (kind === Kind.Rock ? scale * 0.3 : 0.05);
-      out.push({ kind, x: d.x * rr, y: d.y * rr, z: d.z * rr, yaw, scale, tint, dry });
+      out.push(this.thing(kind, d, h, yaw, scale, tint, dry));
     }
     return out;
+  }
+
+  private thing(kind: Kind, d: Dir, h: number, yaw: number, scale: number, tint: number, dry: number): Thing {
+    const rr = this.p.radius + h - (kind === Kind.Rock ? scale * 0.3 : 0.05);
+    return { kind, x: d.x * rr, y: d.y * rr, z: d.z * rr, yaw, scale, tint, dry };
   }
 
   private rebuild(eye: Vector3) {
@@ -245,7 +280,7 @@ export class Scatter {
     const up = eye.clone().normalize();
     this.anchor.copy(up).multiplyScalar(this.p.radius + this.ground.height(up));
     this.group.position.copy(this.anchor);
-    const counts = [0, 0, 0, 0];
+    const counts = ALL_KINDS.map(() => 0);
     const m = new Matrix4(), q = new Quaternion(), qy = new Quaternion(), s = new Vector3(), pos = new Vector3(), dir = new Vector3();
     const col = new Color(), Y = new Vector3(0, 1, 0);
     this.colliders = [];
@@ -261,6 +296,7 @@ export class Scatter {
         m.compose(pos.clone().sub(this.anchor), q, s);
         const mesh = this.meshes[t.kind], idx = counts[t.kind]++;
         mesh.setMatrixAt(idx, m);
+        if (t.kind === Kind.Glow) this.glowMesh.setMatrixAt(idx, m);
         // brightness, and in the dry the green turns yellow-olive (grass fully, bushes and crowns a little)
         const b = 0.82 + t.tint * 0.3, dy = t.dry * (t.kind === Kind.Grass ? 1 : t.kind === Kind.Rock ? 0 : 0.45);
         mesh.setColorAt(idx, col.setRGB(b * (1 + 0.9 * dy), b * (1 + 0.05 * dy), b * (1 - 0.45 * dy)));
@@ -271,15 +307,16 @@ export class Scatter {
     }
     // upload only the part in use: the buffers hold room for 23 000 things (1.5 MB), and sending all of it
     // each time took up to 30 ms in one frame
-    this.meshes.forEach((mesh, kind) => {
-      mesh.count = counts[kind];
+    const all: [InstancedMesh, number][] = [...this.meshes.map((mesh, kind): [InstancedMesh, number] => [mesh, counts[kind]]), [this.glowMesh, counts[Kind.Glow]]];
+    for (const [mesh, count] of all) {
+      mesh.count = count;
       for (const attr of [mesh.instanceMatrix, mesh.instanceColor]) {
         if (!attr) continue;
         attr.clearUpdateRanges();
-        if (!counts[kind]) continue;
-        attr.addUpdateRange(0, counts[kind] * attr.itemSize);
+        if (!count) continue;
+        attr.addUpdateRange(0, count * attr.itemSize);
         attr.needsUpdate = true;
       }
-    });
+    }
   }
 }

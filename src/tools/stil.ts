@@ -3,7 +3,7 @@
 // changes the game: the toon materials of the scene get a few extra lines of shader, and a colour grade is
 // laid over the picture. Draws only when something changes, so the computer stays quiet.
 //
-//   npm run dev, then /stil.html   (?view=absturz|stele|weite|anflug|kueste  &stil=heute|A|B|C|alle  &licht=tag|abend  &detail=an|aus
+//   npm run dev, then /stil.html   (?view=absturz|stele|weite|anflug|kueste|wald  &stil=heute|A|B|C|alle  &licht=tag|abend  &detail=an|aus
 //                                    &terrain=main builds the ground on the main thread)
 import {
   BackSide, Color, DirectionalLight, Fog, Group, HalfFloatType, HemisphereLight, InstancedMesh, LinearSRGBColorSpace, Mesh, MeshBasicMaterial, type MeshToonMaterial,
@@ -25,6 +25,7 @@ import { orbitFrame } from '../universe/orbits';
 import { startFacing } from '../world/props';
 import { Body } from '../world/world';
 import { RASTER, STILE, type Stil } from './stile';
+import { classify } from '../render/biome';
 import { placeShadow, setupShadow } from '../render/shadow';
 import { detailUniforms, setDetailOrigin } from '../render/detail';
 
@@ -38,6 +39,7 @@ const VIEWS = [
   { id: 'weite', name: 'Weite', key: '3' },
   { id: 'anflug', name: 'Anflug', key: '4' },
   { id: 'kueste', name: 'Küste', key: '5' },
+  { id: 'wald', name: 'Wald', key: '6' },
 ] as const;
 type ViewId = (typeof VIEWS)[number]['id'];
 const state = {
@@ -129,6 +131,27 @@ function nearestShore() {
   return shore!;
 }
 
+/** the forest nearest to the crash site (biome.ts): along 72 directions the first flat place of wet forest */
+let forest: { dir: Vector3; out: Vector3 } | null = null;
+function nearestForest() {
+  if (forest) return forest;
+  const biome = classify(MIRA);
+  let best = Infinity;
+  for (let i = 0; i < 72; i++) {
+    const a = (i / 72) * Math.PI * 2;
+    const t = toStele.clone().multiplyScalar(Math.cos(a)).addScaledVector(side, Math.sin(a));
+    for (let s = 60; s < Math.min(best, 4000); s += 10) {
+      const d = along(startUp, t, s);
+      if (biome(d, mira.ground.height(d), 0.05) === 'wald' && biome(along(startUp, t, s + 40), mira.ground.height(along(startUp, t, s + 40)), 0.05) === 'wald') {
+        best = s;
+        forest = { dir: d, out: t.addScaledVector(d, -t.dot(d)).normalize() };
+        break;
+      }
+    }
+  }
+  return forest!;
+}
+
 function viewOf(id: ViewId): { eye: Vector3; at: Vector3 } {
   const steleDir = unit(steleSite.dir);
   switch (id) {
@@ -158,6 +181,12 @@ function viewOf(id: ViewId): { eye: Vector3; at: Vector3 } {
       const along2 = new Vector3().crossVectors(dir, out);
       const eye = ground(along(dir, out, -14, along2, -4), 1.8);
       return { eye, at: ground(along(dir, out, 40, along2, 14), -2) };
+    }
+    case 'wald': {
+      // at the edge of the nearest wet forest, looking in
+      const { dir, out } = nearestForest();
+      const eye = ground(along(dir, out, -6), 1.9);
+      return { eye, at: ground(along(dir, out, 40), 1.5) };
     }
     case 'anflug': {
       // coming in from high up: the curve of the planet, the air at its edge

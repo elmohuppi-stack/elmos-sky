@@ -46,6 +46,7 @@ import { DebugPanel } from './ui/debug';
 import { Horizon } from './ui/horizon';
 import { ScanMarkers } from './ui/markers';
 import { startFacing } from './world/props';
+import { glowNight } from './world/scatter';
 import { Body } from './world/world';
 
 const query = new URLSearchParams(location.search);
@@ -336,7 +337,15 @@ async function warmUp() {
     seen.add(key);
     show.add(o);
   });
+  // an instanced mesh with no instances yet (forest trees, palms and glow plants far from the crash site) is
+  // not drawn at all, and its program would only be finished when the first one comes into view, in flight
+  const emptied: InstancedMesh[] = [];
   for (const o of show) {
+    const im = o as InstancedMesh;
+    if (im.isInstancedMesh && im.count === 0) {
+      im.count = 1;
+      emptied.push(im);
+    }
     o.visible = true;
     o.frustumCulled = false;
     // its groups have to be visible too
@@ -348,6 +357,7 @@ async function warmUp() {
     }
   }
   renderer.render(scene, camera);
+  for (const im of emptied) im.count = 0;
   // back as it was (the first entry of an object holds its own state)
   for (let i = saved.length - 1; i >= 0; i--) {
     const [o, visible, culled] = saved[i];
@@ -927,6 +937,7 @@ function frame(now: number) {
     hemi.intensity = LOOK.ambient * (0.55 + 0.45 * atm * L.day);
     // the rim light is a bright sky behind things: faint at night
     lookUniforms.uRim.value = LOOK.rim * (0.2 + 0.8 * L.day);
+    glowNight.value = 1 - L.day;
   } else {
     hemi.intensity = LOOK.ambient * (0.3 + 0.7 * atm);
     lookUniforms.uRim.value = LOOK.rim;

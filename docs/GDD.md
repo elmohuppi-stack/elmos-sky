@@ -148,7 +148,7 @@ Kein Stromnetz mit Leitungen: Eine Energieanlage versorgt alles im Umkreis von 5
 - **Bauweise:** Kreaturen entstehen aus wenigen Grundformen mit prozeduraler Bewegung – Schweber, Kriecher, Hüpfer, Läufer mit IK-Beinen, Schwärme. Keine Skelett-Animationen.
 - **Verhalten:** einfache Zustände – ruhen, wandern, fressen, fliehen oder neugierig nähern. Tag- oder nachtaktiv.
 - **Umfang:** 3–4 Tierarten und 5–6 Pflanzenarten pro Planet, auf Pip und Esse weniger.
-- **Mira, erste Pflanzen (Platzhalter, 7.12.2026):** Schirmbäume mit flachen Kronen, Kugelbüsche, Grasbüschel. Bewusst keine Kegel- oder Kugelbäume wie in Benweltall.
+- **Mira, Pflanzen (seit 0.1.19, gewählt im Pflanzen-Mockup am 11.12.2026):** Schirmbaum (Savanne, Wiese), Stufenbaum (feuchter Wald), Kugelbusch, Federpalme (Strand), Leuchtkolben (Waldrand, leuchtet nachts und beim Scan-Puls), Grasbüschel. Bewusst keine Kegel- oder Kugelbäume wie in Benweltall.
 - **Tiere als Hinweis:** Auf jedem Planeten zeigt ein Tierverhalten etwas Nützliches (z. B. graben Dorn-Kriecher nach Wasseradern, die zu einer Ruine führen).
 - Keine feindlichen Tiere in v1.
 

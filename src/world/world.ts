@@ -58,7 +58,7 @@ export class Body {
     const blocked = (d: Dir) => this.finds.blocks(d);
     this.props = buildProps(p, this.ground, sites, blocked);
     this.group.add(this.props.group);
-    this.scatter = p.airless ? null : new Scatter(p, this.ground, sites, blocked);
+    this.scatter = p.airless ? null : new Scatter(p, this.ground, sites, blocked, this.terrain.scan);
     if (this.scatter) this.group.add(this.scatter.group);
     this.walk = { radius: p.radius, g: p.g, seaLevel: p.seaLevel, height: this.ground.height, colliders: [...this.props.colliders, ...this.finds.colliders] };
   }

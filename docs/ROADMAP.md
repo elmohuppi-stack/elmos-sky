@@ -199,7 +199,7 @@ Die Ausreißer im Lauf ohne 60-Hz-Bremse kommen also nicht von einem Shader. Wah
 - [x] Toon-Material, Farbpalette, Biome nach Höhe und Feuchte. *Das Material mit dem Look D steht seit 0.1.13 (`src/render/look.ts`), die Biome seit 0.1.15 (`src/render/biome.ts`, siehe unten)*
 - [ ] ~~Outlines~~ *Entfällt vorerst: Look D kommt ohne Umrisse aus (11.12.2026). Im Stil-Mockup zeigt Variante B, wie Umrisse als Inverted Hull aussähen*
 - [x] Wasserfläche, Schatten im Nahbereich. *Seit 0.1.17 (siehe unten)*
-- [ ] 5–6 Pflanzenarten und Steine als Instanzen: Die Streuung pro Zelle steht seit Phase 0, die Dichte nach Biom seit 0.1.15; hier kommen die endgültigen Formen dazu
+- [x] 5–6 Pflanzenarten und Steine als Instanzen: Die Streuung pro Zelle steht seit Phase 0, die Dichte nach Biom seit 0.1.15. *Sechs Arten seit 0.1.19, gewählt im Pflanzen-Mockup (siehe unten)*
 - [x] Tag-Nacht-Zyklus (Sternenhimmel steht seit 0.1.1). *Seit 0.1.18 (siehe unten)*
 - [ ] Klangfläche für Mira, Schritte, Schiffsgeräusche (*aus Oliversum*: Ton und Musik mit Web Audio erzeugt, ohne Dateien); eine erste Fassung mit Musik steht seit 0.1.1
 - [ ] Endgültiges Schiffsmodell
@@ -268,6 +268,21 @@ Die Farben gehen ineinander über; die Werkstatt zählt pro Punkt das Biom, das 
 - Der Dunst verliert nachts sein Himmelblau, ferne Hügel stehen als dunkle Umrisse vor dem Himmel.
 
 Pips Umlauf dreht sich nicht mit, damit Flug und Wechsel der Bezugssysteme bleiben, wie sie sind; Pip zieht deshalb langsamer über den Himmel, als es bei einem sich drehenden Mira wäre. `&uhr=6.5` startet zu einer Uhrzeit, im Debug-Panel gibt es einen Regler „Uhrzeit“. Bilder: `docs/stil/uhrzeit-06.jpg`, `-12`, `-19`, `-21`.
+
+**Stand 11. Dezember 2026, Pflanzen (0.1.19):** Im Pflanzen-Mockup (`pflanzen.html`, Bilder in `docs/pflanzen/`) standen sechs Arten mit je drei Entwürfen. Gewählt wurde die Serie A (`src/world/plants.ts`, `MIRA_CHOICE`):
+
+| Art | Wo sie wächst |
+| --- | --- |
+| Schirmbaum (zwei flache Kronen) | Savanne und Wiese, in Hainen |
+| Stufenbaum (flache Kronen übereinander) | im feuchten Wald; je feuchter, desto mehr Bäume sind Stufenbäume |
+| Kugelbusch | Wiese und Wald |
+| Federpalme | auf der oberen Hälfte des Strandes und im Streifen bis 10 m dahinter |
+| Leuchtkolben | am Waldrand und auf feuchten Wiesen; leuchtet nachts und flammt auf, wo der Scan-Puls vorbeigezogen ist (GDD 5) |
+| Grasbüschel | überall, wo es nicht zu steil ist |
+
+Im Stil-Mockup zeigen die Blicke „Küste“ und „Wald“ die Pflanzen im Spiel (`docs/pflanzen/im-spiel-*.jpg`).
+
+Beim Messen fielen auf dem Flug nach Pip Hänger von 53 bis 133 ms auf, mit 0.1.18 unter denselben Bedingungen keiner. Die Ursache: Stufenbäume, Palmen und Leuchtkolben haben an der Absturzstelle noch keine Instanzen, das Vorbauen zeichnete sie deshalb nicht, und der Browser stellte ihre Programme erst beim ersten Anblick im Flug fertig. Die Messung zählte sie nicht als neue Programme, weil sie schon angelegt waren. Seitdem bekommen leere Instanzen beim Vorbauen kurz eine Instanz. Drei Läufe danach: längstes Bild 67, 27 und 14 ms; der eine Hänger von 67 ms kam nicht wieder.
 
 ## Phase 4 – Entdecken (ca. 6–8 Wochen)
 
