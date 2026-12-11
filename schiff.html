@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FRONTIER · Schiffs-Mockup</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root { --panel: rgba(18, 28, 40, 0.78); --line: rgba(190, 225, 255, 0.25); --text: #eaf2fa; --dim: #9fb3c6;
+        font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0f16; color: var(--text); }
+      .app { height: 100%; display: grid; grid-template-rows: auto 1fr; }
+      header { display: flex; align-items: center; gap: 14px; padding: 8px 14px; background: #101822; border-bottom: 1px solid var(--line); }
+      header h1 { font-size: 15px; font-weight: 600; letter-spacing: 0.2em; margin: 0 6px 0 0; }
+      header h1 small { font-weight: 400; letter-spacing: 0; color: var(--dim); margin-left: 6px; }
+      header p { margin: 0; font-size: 12px; color: var(--dim); }
+      .seg { display: flex; gap: 3px; background: rgba(255, 255, 255, 0.05); padding: 3px; border-radius: 9px; }
+      .seg button { font: inherit; font-size: 13px; color: var(--dim); background: none; border: 0; padding: 4px 10px; border-radius: 7px; cursor: pointer; }
+      .seg button:hover { color: var(--text); }
+      .seg button.on { background: var(--text); color: #101822; font-weight: 600; }
+      .seg button kbd { font: 10px ui-monospace, monospace; opacity: 0.5; margin-left: 5px; }
+      #stage { position: relative; overflow: hidden; }
+      #stage canvas { display: block; position: absolute; inset: 0; }
+      #captions { position: absolute; inset: 0; pointer-events: none; }
+      .col { position: absolute; top: 0; box-sizing: border-box; padding: 4px 8px; background: #101822; border-right: 1px solid var(--line); font-size: 12px; line-height: 1.25; }
+      .col b { display: block; font-size: 13px; }
+      .col span { color: var(--dim); }
+      .cap { position: absolute; box-sizing: border-box; border: 1px solid rgba(0, 0, 0, 0.45); }
+      .cap span { position: absolute; left: 6px; top: 6px; padding: 3px 8px; background: var(--panel); border-radius: 7px; font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header>
+        <h1>FRONTIER<small>Schiffs-Mockup · Mira</small></h1>
+        <div class="seg">
+          <button data-licht="tag">Tag<kbd>L</kbd></button>
+          <button data-licht="nacht">Nacht<kbd>L</kbd></button>
+        </div>
+        <div class="seg">
+          <button data-kanzel="zu">Kanzel zu<kbd>K</kbd></button>
+          <button data-kanzel="auf">Kanzel auf<kbd>K</kbd></button>
+        </div>
+        <div class="seg">
+          <button data-drehen="aus">Stillstand<kbd>D</kbd></button>
+          <button data-drehen="an">Drehen<kbd>D</kbd></button>
+        </div>
+        <p>Spalten: die Entwürfe · Zeilen: gelandet, schwebend, im Flug · die Figur zum Größenvergleich</p>
+      </header>
+      <div id="stage"><div id="captions"></div></div>
+    </div>
+    <script type="module" src="/src/tools/schiff.ts"></script>
+  </body>
+</html>

@@ -202,7 +202,7 @@ Die Ausreißer im Lauf ohne 60-Hz-Bremse kommen also nicht von einem Shader. Wah
 - [x] 5–6 Pflanzenarten und Steine als Instanzen: Die Streuung pro Zelle steht seit Phase 0, die Dichte nach Biom seit 0.1.15. *Sechs Arten seit 0.1.19, gewählt im Pflanzen-Mockup (siehe unten)*
 - [x] Tag-Nacht-Zyklus (Sternenhimmel steht seit 0.1.1). *Seit 0.1.18 (siehe unten)*
 - [x] Klangfläche für Mira, Schritte, Schiffsgeräusche (*aus Oliversum*: Ton und Musik mit Web Audio erzeugt, ohne Dateien); eine erste Fassung mit Musik steht seit 0.1.1. *Seit 0.1.20, gewählt im Klang-Mockup (siehe unten)*
-- [ ] Endgültiges Schiffsmodell
+- [x] Endgültiges Schiffsmodell. *Der Rochen seit 0.1.21, gewählt im Schiffs-Mockup (siehe unten)*
 
 **Abnahme:** Ein Bildschirmfoto von Mira wirkt wie ein Spiel mit eigenem Stil, das man nicht mit Benweltall verwechselt. 60 FPS mit voller Vegetation.
 
@@ -292,6 +292,24 @@ Beim Messen fielen auf dem Flug nach Pip Hänger von 53 bis 133 ms auf, mit 0.1.
 Was um den Hörer liegt, liest `src/world/surroundings.ts` aus denselben Feldern wie Farben und Pflanzen (`render/biome.ts`). Das sind der Anteil Meer auf zwei Ringen in 40 und 120 m, Wald und Savanne aus der Feuchte, und der Boden unter den Füßen aus dem Biom. Gelesen wird dreimal pro Sekunde, die Werte gehen weich ineinander über. Über 3000 Punkte auf Mira verteilt ist der Boden zu 87 % Gras, zu 9 % Fels, zu 3 % Schnee und zu 1 % Sand.
 
 `node scripts/klang.mjs` spielt jede Variante ohne Lautsprecher ab (OfflineAudioContext) und gibt Lautheit und Spitze aus, um die Varianten anzugleichen. Dabei fielen einzelne Knalle der Düse (Variante C) zehnmal zu laut auf; sie brauchten eine lineare Hüllkurve, die bei Stille beginnt. Die Messung von 0.1.20 hat keine Hänger. Jedes Bild dauert eine Bildwiederholung lang (diesmal 60 Hz statt 75 Hz).
+
+**Stand 11. Dezember 2026, Schiffsmodell (0.1.21):** Im Schiffs-Mockup (`schiff.html`, Bilder in `docs/schiff/`) standen die Retro-Rakete von 0.1.8 und drei neue Entwürfe nebeneinander, jeweils gelandet, schwebend und im Flug, bei Tag und Nacht, mit offener oder geschlossener Kanzel:
+- **A · Hummel:** kurz und rundlich, große Kuppel, Mantelpropeller.
+- **B · Feldwagen:** ein fliegender Geländewagen mit Glaskabine, Dachgepäck und Scheinwerfern als Augen.
+- **C · Rochen:** flacher Rumpf mit breiten Flügeln, die in den Rumpf übergehen, und einer langen Kanzel.
+
+Gewählt wurde **C, der Rochen**. Alle Entwürfe stehen in `src/ship/designs.ts`, welcher im Spiel ist, legt `SHIP_CHOICE` fest. `src/ship/model.ts` bewegt bei jedem Entwurf dieselben Teile: Kanzel, schwenkbare Triebwerke mit Flammen, federnde Beine, Antenne, Positionslichter und das Gesicht. Der Rochen hat:
+- oben türkise Flügel mit kleinen, nach außen geneigten Spitzen und den Positionslichtern;
+- zwei korallenrote Flossen hinten;
+- zwei schlanke Triebwerke hinter der Flügelkante, die beim Schweben und gelandet nach unten zeigen;
+- dünne Beine mit kleinen Kugelfüßen;
+- vorn ein breites Gesicht.
+
+Alle Entwürfe bleiben in der Kollisionshülle von `flight.ts`. Fliegen, Landen, Zusammenstöße und Einsteigen sind deshalb unverändert, und die Cockpitkamera liegt unter dem Glas. Über der Mitte der Kanzel hat der Rochen keine Strebe, sonst stünde sie im Cockpit mitten im Blick. Die Trümmer der Explosion haben jetzt die Farben des Rochens.
+
+Die Messung von 0.1.21 hat keine Hänger. Auf dem Flug nach Pip dauerte ein einzelnes Bild 33 ms, also zwei Bildwiederholungen; alle übrigen Bilder lagen bei 16,7 ms (60 Hz).
+
+**Phase 3 ist damit gebaut.** Offen ist nur ihre Abnahme: Wirkt ein Bildschirmfoto von Mira wie ein Spiel mit eigenem Stil? Das kann nur ein Blick von außen entscheiden. Die 60 FPS mit voller Vegetation halten die schonenden Messungen ein.
 
 ## Phase 4 – Entdecken (ca. 6–8 Wochen)
 

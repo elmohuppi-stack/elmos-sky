@@ -77,8 +77,8 @@ export class Explosion {
       this.root.add(mesh);
     }
 
-    // pieces of the hull, flung outwards and a little along the way the ship flew
-    const mats = [toon({ color: 0xf0e9da }), toon({ color: 0xe2553c }), toon({ color: 0x46b3a8 }), toon({ color: 0x353a44 })];
+    // pieces of the hull in the ray's colours (ship/designs.ts), flung outwards and a little along the way the ship flew
+    const mats = [toon({ color: 0xf0ebe0 }), toon({ color: 0x3f9f97 }), toon({ color: 0xe2643c }), toon({ color: 0x353a44 })];
     const keep = vel.clone().multiplyScalar(0.25);
     keep.addScaledVector(this.up, -Math.min(0, keep.dot(this.up)));
     for (let i = 0; i < 36; i++) {

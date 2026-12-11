@@ -109,6 +109,8 @@ Regeln:
 
 Ein kompaktes VTOL-Expeditionsschiff. Es ist Fahrzeug, Lager, Rücksetzpunkt und Träger des Signal-Empfängers.
 
+**Aussehen (seit 0.1.21):** der **Rochen**, ein flacher Rumpf mit breiten Flügeln, die in den Rumpf übergehen, und einer langen Glaskanzel. Die Farben sind Cremeweiß, oben Türkis und Korallenrot. Zwei schlanke Triebwerke hinter der Flügelkante schwenken zwischen Schweben (nach unten) und Flug (nach hinten). Vorn sitzt ein Gesicht, das schläft, solange niemand im Schiff ist.
+
 ### Flugmodell (Arcade)
 - Maus bestimmt die Richtung, das Schiff folgt mit leichter Trägheit.
 - **Die Schubstufe wählt den Modus** (gebaut in Phase 1): W und S stellen das Wunschtempo ein. Unter 20 m/s schwebt das Schiff, darüber fliegt es. Der Übergang ist fließend, eine eigene Taste dafür gibt es nicht.
