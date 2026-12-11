@@ -29,8 +29,8 @@ const VERT_HEAD = 'varying vec3 vDetailPos;\n';
 /** after project_vertex: the vertex relative to the eye, in world directions (the scene is not rotated) */
 const VERT = 'vDetailPos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\n';
 
-const FRAG_HEAD = `
-uniform vec4 uDetail;
+/** vDetailPos (relative to the eye), uDetailOrigin and the noise below; the water (water.ts) uses them too */
+const POS_HEAD = `
 uniform vec3 uDetailOrigin;
 varying vec3 vDetailPos;
 // value noise on a lattice that repeats every 256 cells: at the frequencies below (1/4 .. 4 per metre) that
@@ -79,15 +79,26 @@ const FRAG = `
 }
 `;
 
+type Shader = { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string };
+
+/** a position fixed to the planet for the fragment shader: vDetailPos + uDetailOrigin, with dNoise and dEdge.
+ * Adds itself once, however many parts of a material ask for it */
+export function addPlanetPos(sh: Shader) {
+  if (sh.fragmentShader.includes('float dNoise(')) return;
+  sh.uniforms.uDetailOrigin = detailUniforms.uDetailOrigin;
+  sh.vertexShader = VERT_HEAD + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + VERT);
+  sh.fragmentShader = POS_HEAD + sh.fragmentShader;
+}
+
 /** the ground's material gets the detail; chains what the material already does */
 export function withDetail(mat: Material) {
   const before = mat.onBeforeCompile.bind(mat);
   const beforeKey = mat.customProgramCacheKey();
   mat.onBeforeCompile = (sh, r) => {
     before(sh, r);
-    Object.assign(sh.uniforms, detailUniforms);
-    sh.vertexShader = VERT_HEAD + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + VERT);
-    sh.fragmentShader = FRAG_HEAD + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + FRAG);
+    addPlanetPos(sh);
+    sh.uniforms.uDetail = detailUniforms.uDetail;
+    sh.fragmentShader = 'uniform vec4 uDetail;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + FRAG);
   };
   mat.customProgramCacheKey = () => beforeKey + '|detail';
   mat.needsUpdate = true;

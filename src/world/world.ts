@@ -8,6 +8,7 @@ import type { Collider, WalkWorld } from '../player/walker';
 import { withDetail } from '../render/detail';
 import { groundColor } from '../render/palette';
 import { toon } from '../render/toon';
+import { waterUniforms, withWaterGround, withWaterSurface, type WaterUniforms } from '../render/water';
 import { workerSource } from '../terrain/pool';
 import { Terrain } from '../terrain/terrain';
 import { Finds } from './finds';
@@ -24,6 +25,8 @@ export class Body {
   readonly scatter: Scatter | null;
   readonly walk: WalkWorld;
   private sea: Mesh | null = null;
+  /** the water's uniforms (render/water.ts); null without sea */
+  private water: WaterUniforms | null;
   /** obstacles that move, like the ship's hull; set every frame */
   private moving: Collider[] = [];
 
@@ -34,6 +37,8 @@ export class Body {
     // the ground: toon look without rim light, painted detail near the camera (render/detail.ts)
     const groundMat = toon({ vertexColors: true, fog: !p.airless }, { rim: false });
     withDetail(groundMat);
+    this.water = waterUniforms(p);
+    if (this.water) withWaterGround(groundMat, this.water);
     this.terrain = new Terrain(
       { radius: p.radius, height: this.ground.height, color: groundColor(p) },
       groundMat,
@@ -42,7 +47,9 @@ export class Body {
     this.group.add(this.terrain.group);
     if (p.seaLevel !== null) {
       // a plain sphere shell: no swimming, no underwater world (GDD); deep water is a wall for the walker
-      this.sea = new Mesh(new SphereGeometry(p.radius + p.seaLevel, 384, 192), toon({ color: p.sky.sea, transparent: true, opacity: 0.88 }));
+      const seaMat = toon({ color: p.sky.sea, transparent: true, opacity: 0.88 });
+      if (this.water) withWaterSurface(seaMat, this.water);
+      this.sea = new Mesh(new SphereGeometry(p.radius + p.seaLevel, 384, 192), seaMat);
       this.sea.receiveShadow = true;
       this.group.add(this.sea);
     }
@@ -70,6 +77,11 @@ export class Body {
     // a body one is not on gets a smaller share
     this.terrain.update(eye, (this.terrain.inWorkers ? 2 : 4) * share);
     if (this.scatter?.update(eye, 3 * share)) this.refreshColliders();
+  }
+
+  /** after the scene has been moved for this frame: where the planet's centre is relative to the eye, for the water */
+  placeWater() {
+    if (this.water) this.group.getWorldPosition(this.water.uWaterCentre.value);
   }
 
   /** obstacles that move (the ship's hull): they join the fixed ones for walking */

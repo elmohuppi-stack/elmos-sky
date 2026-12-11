@@ -22,6 +22,7 @@ import { smooth } from '../gen/noise';
 import { BIOME_NAME, type BiomeId, classify } from '../render/biome';
 import { detailUniforms, setDetailOrigin } from '../render/detail';
 import { LOOK } from '../render/look';
+import { placeShadow, setupShadow } from '../render/shadow';
 import { Sky } from '../render/sky';
 import { orbitFrame } from '../universe/orbits';
 import { Body } from '../world/world';
@@ -95,10 +96,7 @@ scene.fog = fog;
 const hemi = new HemisphereLight(0x5c9de0, 0x6b5a45, LOOK.ambient);
 scene.add(hemi);
 const sun = new DirectionalLight(0xfff1dc, LOOK.sun);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.bias = -0.0004;
-Object.assign(sun.shadow.camera, { left: -70, bottom: -70, right: 70, top: 70, near: 1, far: 600 });
+setupShadow(sun);
 scene.add(sun, sun.target);
 const SUN_COLOR = new Color(0xfff1dc), NIGHT_LIGHT = new Color(0x34406a);
 
@@ -234,6 +232,7 @@ function place(v: { eye: Vector3; at: Vector3 }) {
   camera.updateMatrixWorld();
   L.uCentreView.value.copy(eye).negate().applyMatrix4(camera.matrixWorldInverse);
   setDetailOrigin(eye);
+  body!.placeWater();
   const p = planet, sea = p.seaLevel ?? 0;
   const atm = p.airless ? 0 : 1 - smooth(p.sky.fadeStart * k(), p.sky.top * k(), eye.length() - p.radius - sea);
   sky!.update(eye, v.at.clone().sub(eye).normalize(), 0, atm);
@@ -256,9 +255,8 @@ function place(v: { eye: Vector3; at: Vector3 }) {
     hemi.color.set(0x5c9de0);
     hemi.intensity = LOOK.ambient * (0.3 + 0.7 * atm);
   }
-  sun.shadow.normalBias = 0.12 / Math.max(0.2, up.dot(sunDir));
-  sun.position.copy(sunDir).multiplyScalar(300);
-  sun.target.position.set(0, 0, 0);
+  const ground = up.clone().multiplyScalar(p.radius + Math.max(body!.ground.height(up), p.seaLevel ?? -Infinity));
+  placeShadow(sun, sunDir, eye, ground, up, v.at.clone().sub(eye).normalize());
 }
 
 // ---------- drawing ----------

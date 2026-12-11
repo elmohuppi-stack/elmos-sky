@@ -42,6 +42,8 @@ export const MIRA: PlanetData = {
     // their strong colours, hills a few hundred metres away turn pale; from 1.5 km up the fog above
     haze: { near: 18, far: 1100, low: 100, high: 1500, tint: 0xb4d8fa, amount: 0.3 },
     sea: 0x3f8fb8,
+    // turquoise over the sand near the shore, deep blue from a few metres down, white foam on the beach
+    water: { shallow: 0x52d1c0, deep: 0x1d5a92, foam: 0xf4fbff, clear: 9 },
     // the highest peaks reach about 500 m; the sky turns dark between 1.2 and 7 km
     fadeStart: 1200,
     top: 7000,

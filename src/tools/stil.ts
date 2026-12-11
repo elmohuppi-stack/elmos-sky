@@ -3,7 +3,7 @@
 // changes the game: the toon materials of the scene get a few extra lines of shader, and a colour grade is
 // laid over the picture. Draws only when something changes, so the computer stays quiet.
 //
-//   npm run dev, then /stil.html   (?view=absturz|stele|weite|anflug  &stil=heute|A|B|C|alle  &licht=tag|abend  &detail=an|aus
+//   npm run dev, then /stil.html   (?view=absturz|stele|weite|anflug|kueste  &stil=heute|A|B|C|alle  &licht=tag|abend  &detail=an|aus
 //                                    &terrain=main builds the ground on the main thread)
 import {
   BackSide, Color, DirectionalLight, Fog, Group, HalfFloatType, HemisphereLight, InstancedMesh, LinearSRGBColorSpace, Mesh, MeshBasicMaterial, type MeshToonMaterial,
@@ -25,6 +25,7 @@ import { orbitFrame } from '../universe/orbits';
 import { startFacing } from '../world/props';
 import { Body } from '../world/world';
 import { RASTER, STILE, type Stil } from './stile';
+import { placeShadow, setupShadow } from '../render/shadow';
 import { detailUniforms, setDetailOrigin } from '../render/detail';
 
 const query = new URLSearchParams(location.search);
@@ -36,6 +37,7 @@ const VIEWS = [
   { id: 'stele', name: 'Stele', key: '2' },
   { id: 'weite', name: 'Weite', key: '3' },
   { id: 'anflug', name: 'Anflug', key: '4' },
+  { id: 'kueste', name: 'Küste', key: '5' },
 ] as const;
 type ViewId = (typeof VIEWS)[number]['id'];
 const state = {
@@ -67,14 +69,7 @@ scene.fog = fog;
 const hemi = new HemisphereLight(0xffffff, 0x000000, 1);
 scene.add(hemi);
 const sun = new DirectionalLight(0xfff1dc, 2.6);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.bias = -0.0004;
-const sc = sun.shadow.camera;
-sc.left = sc.bottom = -70;
-sc.right = sc.top = 70;
-sc.near = 1;
-sc.far = 600;
+setupShadow(sun);
 scene.add(sun, sun.target);
 const SUN_COLOR = new Color(0xfff1dc), NIGHT_LIGHT = new Color(0x34406a);
 
@@ -113,6 +108,27 @@ avatar.update(walker, 0, 1 / 60);
 root.add(avatar.root);
 
 /** camera position and the point it looks at, in Mira's frame */
+/** the shore nearest to the crash site: along 72 directions the first point under the sea */
+let shore: { dir: Vector3; out: Vector3 } | null = null;
+function nearestShore() {
+  if (shore) return shore;
+  const sea = MIRA.seaLevel ?? 0;
+  let best = Infinity;
+  for (let i = 0; i < 72; i++) {
+    const a = (i / 72) * Math.PI * 2;
+    const t = toStele.clone().multiplyScalar(Math.cos(a)).addScaledVector(side, Math.sin(a));
+    for (let s = 20; s < Math.min(best, 4000); s += 5) {
+      const d = along(startUp, t, s);
+      if (mira.ground.height(d) < sea) {
+        best = s;
+        shore = { dir: d, out: t.addScaledVector(d, -t.dot(d)).normalize() };
+        break;
+      }
+    }
+  }
+  return shore!;
+}
+
 function viewOf(id: ViewId): { eye: Vector3; at: Vector3 } {
   const steleDir = unit(steleSite.dir);
   switch (id) {
@@ -135,6 +151,13 @@ function viewOf(id: ViewId): { eye: Vector3; at: Vector3 } {
       // over the crash site, looking past the stele's hill to the mountains and along the coast
       const eye = ground(along(startUp, toStele, -120, side, -40), 85);
       return { eye, at: ground(along(startUp, toStele, 700, side, 250), 0) };
+    }
+    case 'kueste': {
+      // on the beach of the nearest shore, looking out over the shallows and along the coast
+      const { dir, out } = nearestShore();
+      const along2 = new Vector3().crossVectors(dir, out);
+      const eye = ground(along(dir, out, -14, along2, -4), 1.8);
+      return { eye, at: ground(along(dir, out, 40, along2, 14), -2) };
     }
     case 'anflug': {
       // coming in from high up: the curve of the planet, the air at its edge
@@ -360,10 +383,10 @@ function placeCamera() {
   // the planet's centre in view space, for the contour lines
   T.uCentreView.value.copy(eye).negate().applyMatrix4(camera.matrixWorldInverse);
   setDetailOrigin(eye);
+  mira.placeWater();
   detailUniforms.uDetail.value.x = state.detail === 'an' ? 1 : 0;
-  sun.shadow.normalBias = 0.12 / Math.max(0.2, up.dot(sunDir));
-  sun.position.copy(sunDir).multiplyScalar(300);
-  sun.target.position.set(0, 0, 0);
+  const ground = up.clone().multiplyScalar(R + Math.max(mira.ground.height(up), MIRA.seaLevel ?? -Infinity));
+  placeShadow(sun, sunDir, eye, ground, up, at.clone().sub(eye).normalize());
   // the hulls of plants and rocks follow the instances, whose number changes as the camera moves
   for (const h of hulls) {
     const im = h.parent as InstancedMesh;

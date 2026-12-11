@@ -32,6 +32,8 @@ import { LandingMarker } from './ship/marker';
 import { ShipModel } from './ship/model';
 import { setDetailOrigin } from './render/detail';
 import { LOOK } from './render/look';
+import { placeShadow, setupShadow } from './render/shadow';
+import { waterTime } from './render/water';
 import { Sky } from './render/sky';
 import { Codex } from './systems/codex';
 import { SCAN, Scanner } from './systems/scanner';
@@ -88,15 +90,7 @@ const SUN_COLOR = new Color(0xfff1dc), SKY_LIGHT = new Color(sky.zenith), NIGHT_
 const hazeTint = new Color(), hazeDir = new Vector3();
 scene.add(hemi);
 const sun = new DirectionalLight(0xfff1dc, LOOK.sun);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.bias = -0.0004;
-sun.shadow.normalBias = 0.12;
-const sc = sun.shadow.camera;
-sc.left = sc.bottom = -70;
-sc.right = sc.top = 70;
-sc.near = 1;
-sc.far = 600;
+setupShadow(sun);
 scene.add(sun, sun.target);
 
 addEventListener('resize', () => {
@@ -658,7 +652,7 @@ let fpsNext = 0;
 /** the find aimed at and the step of the analysis last ticked */
 let aimed: ReturnType<Scanner['aim']> = null;
 let tickStep = 0;
-const fwdTmp = new Vector3(), qInv = new Quaternion();
+const fwdTmp = new Vector3(), qInv = new Quaternion(), shadowGround = new Vector3(), viewDir = new Vector3();
 /** single presses and mouse movement wait here for the next physics step: a frame shorter than one step
  * (120 Hz screens, a short frame after a long one) runs no step, and they would be lost at its end */
 const pend = { land: false, autoLand: false, yaw: 0, pitch: 0 };
@@ -872,6 +866,9 @@ function frame(now: number) {
   root.position.copy(cam).negate();
   camera.quaternion.copy(q);
   placeBodies();
+  mira.placeWater();
+  pip.placeWater();
+  waterTime.value = now / 1000;
   // the painted detail near the camera needs the eye in the frame of the body underfoot (bodies do not turn)
   setDetailOrigin(tmp.copy(cam).sub(body.group.position));
   const other = body === mira ? pip : mira;
@@ -926,11 +923,10 @@ function frame(now: number) {
     air: atm,
     inShip,
   });
-  // the shadow box follows the camera; the lower the sun over the ground here, the more the shadow has to
-  // stand off it, or fine stripes appear (shadow acne: on Pip the sun is often low)
-  sun.shadow.normalBias = 0.12 / Math.max(0.2, up.dot(sunDir));
-  sun.position.copy(sunDir).multiplyScalar(300);
-  sun.target.position.set(0, 0, 0);
+  // the shadow box on the ground ahead of the view (render/shadow.ts)
+  shadowGround.copy(cam).normalize();
+  shadowGround.multiplyScalar(body.planet.radius + Math.max(body.ground.height(shadowGround), body.planet.seaLevel ?? -Infinity));
+  placeShadow(sun, sunDir, cam, shadowGround, tmp.copy(cam).normalize(), viewDir.set(0, 0, -1).applyQuaternion(q));
 
   markers.update(camera, cam, q, now / 1000, markLabel);
   if (aimed) {

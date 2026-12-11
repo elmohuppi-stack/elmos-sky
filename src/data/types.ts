@@ -55,6 +55,9 @@ export interface Sky {
   fogNear: number;
   fogFar: number;
   sea: number;
+  /** the water (render/water.ts): ground under it turns shallow, then deep, fully so at clear metres of
+   *  depth; foam runs up and down the beach. Plain sea surface when left out */
+  water?: { shallow: number; deep: number; foam: number; clear: number };
   /** haze over the distance near the ground (the look, render/look.ts): there the fog runs from near to far
    *  metres instead of fogNear to fogFar, its colour drawn towards tint by amount. Between low and high
    *  metres over the ground it opens to the fog above; none when left out */

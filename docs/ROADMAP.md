@@ -198,7 +198,7 @@ Die Ausreißer im Lauf ohne 60-Hz-Bremse kommen also nicht von einem Shader. Wah
 - [x] Detail pro Bildpunkt aus der Nähe nur, wenn es zum Toon-Look passt (*aus Oliversum*, im Stil-Mockup entscheiden). *Im Mockup verglichen und gewählt am 11.12.2026, im Spiel seit 0.1.16 (siehe unten)*
 - [x] Toon-Material, Farbpalette, Biome nach Höhe und Feuchte. *Das Material mit dem Look D steht seit 0.1.13 (`src/render/look.ts`), die Biome seit 0.1.15 (`src/render/biome.ts`, siehe unten)*
 - [ ] ~~Outlines~~ *Entfällt vorerst: Look D kommt ohne Umrisse aus (11.12.2026). Im Stil-Mockup zeigt Variante B, wie Umrisse als Inverted Hull aussähen*
-- [ ] Wasserfläche, Schatten im Nahbereich
+- [x] Wasserfläche, Schatten im Nahbereich. *Seit 0.1.17 (siehe unten)*
 - [ ] 5–6 Pflanzenarten und Steine als Instanzen: Die Streuung pro Zelle steht seit Phase 0, die Dichte nach Biom seit 0.1.15; hier kommen die endgültigen Formen dazu
 - [ ] Tag-Nacht-Zyklus (Sternenhimmel steht seit 0.1.1)
 - [ ] Klangfläche für Mira, Schritte, Schiffsgeräusche (*aus Oliversum*: Ton und Musik mit Web Audio erzeugt, ohne Dateien); eine erste Fassung mit Musik steht seit 0.1.1
@@ -257,6 +257,10 @@ Auffällig war: **Mira hatte keinen Schnee.** Die Schneegrenze lag bei 520 m, de
 Die Farben gehen ineinander über; die Werkstatt zählt pro Punkt das Biom, das überwiegt (Tabelle oben). Die Höhen ändern sich nicht, die Golden Tests bleiben gleich. Im dichtesten Wald stehen im Umkreis von 650 m rechnerisch etwa 4400 Bäume, das passt in die 6000 Plätze für Bäume. Gemessen wurde die Leistung im Wald noch nicht, die Messstrecke der Abnahme führt nicht hindurch.
 
 **Stand 11. Dezember 2026, Nahdetail (0.1.16):** Aus der Nähe war der Boden glatt wie Plastik, weil er nur eine Farbe pro Meter hat. Jetzt malt das Nahdetail (`src/render/detail.ts`) weiche Flecken von einigen Metern und helle und dunkle Tupfer mit fester Kante darauf, wie Pinselstriche. Die hellen Tupfer sind etwas wärmer, die dunklen etwas kühler. Ab 12 m wird es schwächer, nach 45 m ist es weg. Es ändert nur die Farbe, nicht das Licht: Feines Rauschen in den Normalen würde an den drei Lichtstufen von Look D flackern. Im Stil-Mockup schaltet N es aus und an (`&detail=an|aus`), Vergleichsbilder liegen in `docs/stil/nahdetail-*.jpg`.
+
+**Stand 11. Dezember 2026, Wasser und Schatten (0.1.17):**
+- **Wasser** (`src/render/water.ts`): Das Meer bleibt eine Kugelschale, die Tiefe malt der Boden darunter, denn er kennt seine eigene Höhe. Im flachen Wasser ist er türkis, ab etwa 3 m mit einer festen Stufe tiefblau. Am Strand läuft eine Schaumlinie bis 0,3 m hinauf und zurück, darüber liegt feuchter Sand. Die Oberfläche ist von oben klar und spiegelt zum Horizont hin den Himmel; in der Nähe ziehen Wellenlinien, und die Sonne glitzert. Ohne Tiefentextur und ohne Spiegelung, also ohne zusätzlichen Durchgang. Aus dem All bekommen die Küsten dadurch einen hellen Saum. Die Farben stehen in den Planetendaten (`sky.water`). Bild: `docs/stil/wasser-kueste.jpg`, im Stil-Mockup der Blick „Küste“ (Taste 5).
+- **Schatten** (`src/render/shadow.ts`): Der Schattenkasten liegt jetzt auf dem Boden vor dem Blick statt um die Kamera. Vorher fielen die Schatten aus der Luft bei schräger Sonne neben das Bild, jetzt werfen auch aus dem Schiff die Bäume Schatten. Er wächst mit der Höhe über Grund in Stufen (±70 m zu Fuß, bis ±480 m), rastet auf seinem Texelraster ein, damit die Kanten beim Gehen nicht flimmern, und blendet zum Rand hin aus statt hart zu enden.
 
 ## Phase 4 – Entdecken (ca. 6–8 Wochen)
 
