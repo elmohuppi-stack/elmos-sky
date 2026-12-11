@@ -30,6 +30,7 @@ Punkte mit **[Spike]** sind Annahmen, die der Tech-Spike (Phase 0–2 der [Roadm
 ### 2.2 Bezugssysteme
 
 - Im Einflussbereich eines Körpers rechnet das Spiel im **mitdrehenden System dieses Körpers**: Der Boden steht still, Sonne und andere Planeten wandern am Himmel. So entstehen Tag und Nacht ohne Sonderfälle für Laufen und Landen.
+- **Umgesetzt seit 0.1.18** (`src/universe/day.ts`): Der Himmel (Sonne, ferne Planeten, Sterne) dreht sich um eine Achse durch Mira, `Sky.setSpin` nimmt die Drehung. Vereinfacht: Das System ist für die Physik nicht drehend (keine Coriolis- und Fliehkräfte), und Pips Umlauf dreht sich nicht mit, damit Flug und Wechsel der Bezugssysteme unverändert bleiben. Die Uhr ist die Sonnenzeit der Absturzstelle; eine Stunde dauert bei Tag 150 s und bei Nacht 40 s (`HOME_SYSTEM.day`).
 - Außerhalb gilt das System der Sonne. Beim Wechsel werden Position und Geschwindigkeit umgerechnet; der Wechsel passiert in großer Höhe, wo er nicht auffällt.
 - **Umgesetzt seit 0.1.8** für Mira und Pip (`src/universe/frames.ts`, `main.ts`):
   - Ein Mond wird innerhalb von 8 Radien betreten und ab dem 1,15-Fachen wieder verlassen. Bis zum Pulsantrieb gilt außerhalb Miras System, nicht das der Sonne.

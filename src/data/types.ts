@@ -242,8 +242,12 @@ export interface SkyBody {
 
 /** the home system as data (GDD, section 2): the sun and the bodies one sees from the home planet */
 export interface SystemData {
-  /** the planet the player is on; its own circle round the sun stands still for now (no day yet) */
+  /** the planet the player is on */
   home: string;
   sun: { radius: number; distance: number; color: number };
+  /** the home planet's day (universe/day.ts): seconds of game time per hour by day and by night (nights
+   *  pass faster), and the latitude of the crash site in degrees, which sets the axis the sky turns round
+   *  (the afternoon light at the start lies on the sun's path) */
+  day: { dayHour: number; nightHour: number; latitude: number };
   bodies: SkyBody[];
 }

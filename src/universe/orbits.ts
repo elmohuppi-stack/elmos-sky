@@ -1,7 +1,7 @@
 // Where the bodies of the home system are: circles as a function of game time, no simulation
 // (TECHNICAL_ARCHITECTURE, 2.2). Everything in the frame of the home planet, whose centre is the origin.
-// The home planet's own circle round the sun stands still until day and night come (phase 3): the sun
-// keeps its place in the sky, the other planets wander along their circles.
+// The home planet's own circle round the sun stands still; day and night turn this frame as a whole for the
+// sky (universe/day.ts, Sky.setSpin), not for Pip's circle, which flying needs as it is.
 // Presentation and flight targets only, not the height function: sin and cos are fine here.
 import { Vector3 } from 'three';
 import type { SkyBody, SystemData } from '../data/types';

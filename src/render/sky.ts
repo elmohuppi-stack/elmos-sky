@@ -9,7 +9,7 @@
 // Own GLSL shaders (WebGL until v1.0, OPEN_QUESTIONS); the planets' far look is a stand-in until phase 2.
 import {
   AddEquation, AdditiveBlending, BackSide, BufferGeometry, CanvasTexture, Color, CustomBlending, Float32BufferAttribute, FrontSide,
-  Group, Mesh, OneFactor, Points, PointsMaterial, ShaderMaterial, SphereGeometry, SrcAlphaFactor, Sprite, SpriteMaterial, Vector3,
+  Group, Mesh, OneFactor, Points, PointsMaterial, Quaternion, ShaderMaterial, SphereGeometry, SrcAlphaFactor, Sprite, SpriteMaterial, Vector3,
 } from 'three';
 import type { PlanetData, SystemData } from '../data/types';
 import { rng } from '../gen/noise';
@@ -197,13 +197,19 @@ export class Sky {
   private noon = 1;
   /** sunlight through the air at noon: the light the sun has in the old model, so noon stays as it was */
   private noonSun: V3 = [1, 1, 1];
+  /** the direction to the sun now, and at the start (before the sky turned) */
   private sunDir: Vector3;
+  private sunDir0: Vector3;
+  /** the sky's turn for day and night (universe/day.ts) */
+  private spin = new Quaternion();
+  private starPoints: Points[] = [];
   readonly light: AirLight = { fog: new Color(), sun: new Color(1, 1, 1), zenith: new Color(), day: 1 };
 
   constructor(private sys: SystemData, private planet: PlanetData, private frame: OrbitFrame, sunDir: Vector3) {
     const sky = planet.sky;
     this.air = airOf(planet);
     this.sunDir = sunDir.clone().normalize();
+    this.sunDir0 = this.sunDir.clone();
     const horizon = new Color(sky.horizon), zenith = new Color(sky.zenith);
     this.dome = new ShaderMaterial({
       vertexShader: DOME_V, fragmentShader: DOME_F, side: BackSide, depthTest: false, depthWrite: false,
@@ -238,6 +244,7 @@ export class Sky {
       p.renderOrder = -90;
       p.frustumCulled = false;
       this.stars.push(m);
+      this.starPoints.push(p);
       this.group.add(p);
     }
 
@@ -300,6 +307,16 @@ export class Sky {
     }
   }
 
+  /** turns the sky for the time of day: sun, far planets and stars (universe/day.ts) */
+  setSpin(q: Quaternion) {
+    this.spin.copy(q);
+    this.sunDir.copy(this.sunDir0).applyQuaternion(q);
+    (this.dome.uniforms.uSun.value as Vector3).copy(this.sunDir);
+    (this.rimMat.uniforms.uSun.value as Vector3).copy(this.sunDir);
+    this.sun.position.copy(this.sunDir).multiplyScalar(SKY_R * 0.95);
+    for (const p of this.starPoints) p.quaternion.copy(q);
+  }
+
   /** cam: camera position in the planet frame; view: where the camera looks; t: game time, s; atm: 1 on the ground .. 0 in space */
   update(cam: Vector3, view: Vector3, t: number, atm: number) {
     const sky = this.planet.sky;
@@ -326,8 +343,8 @@ export class Sky {
     const order: { p: FarPlanet; d: number }[] = [];
     for (const p of this.planets) {
       const body = this.sys.bodies.find((b) => b.id === p.id)!;
-      bodyPosition(body, this.frame, t, tmp);
-      toSun.copy(this.frame.sun).sub(tmp).normalize();
+      bodyPosition(body, this.frame, t, tmp).applyQuaternion(this.spin);
+      toSun.copy(this.frame.sun).applyQuaternion(this.spin).sub(tmp).normalize();
       dir.copy(tmp).sub(cam);
       const d = dir.length();
       dir.divideScalar(d);

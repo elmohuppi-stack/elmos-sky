@@ -200,7 +200,7 @@ Die Ausreißer im Lauf ohne 60-Hz-Bremse kommen also nicht von einem Shader. Wah
 - [ ] ~~Outlines~~ *Entfällt vorerst: Look D kommt ohne Umrisse aus (11.12.2026). Im Stil-Mockup zeigt Variante B, wie Umrisse als Inverted Hull aussähen*
 - [x] Wasserfläche, Schatten im Nahbereich. *Seit 0.1.17 (siehe unten)*
 - [ ] 5–6 Pflanzenarten und Steine als Instanzen: Die Streuung pro Zelle steht seit Phase 0, die Dichte nach Biom seit 0.1.15; hier kommen die endgültigen Formen dazu
-- [ ] Tag-Nacht-Zyklus (Sternenhimmel steht seit 0.1.1)
+- [x] Tag-Nacht-Zyklus (Sternenhimmel steht seit 0.1.1). *Seit 0.1.18 (siehe unten)*
 - [ ] Klangfläche für Mira, Schritte, Schiffsgeräusche (*aus Oliversum*: Ton und Musik mit Web Audio erzeugt, ohne Dateien); eine erste Fassung mit Musik steht seit 0.1.1
 - [ ] Endgültiges Schiffsmodell
 
@@ -261,6 +261,13 @@ Die Farben gehen ineinander über; die Werkstatt zählt pro Punkt das Biom, das 
 **Stand 11. Dezember 2026, Wasser und Schatten (0.1.17):**
 - **Wasser** (`src/render/water.ts`): Das Meer bleibt eine Kugelschale, die Tiefe malt der Boden darunter, denn er kennt seine eigene Höhe. Im flachen Wasser ist er türkis, ab etwa 3 m mit einer festen Stufe tiefblau. Am Strand läuft eine Schaumlinie bis 0,3 m hinauf und zurück, darüber liegt feuchter Sand. Die Oberfläche ist von oben klar und spiegelt zum Horizont hin den Himmel; in der Nähe ziehen Wellenlinien, und die Sonne glitzert. Ohne Tiefentextur und ohne Spiegelung, also ohne zusätzlichen Durchgang. Aus dem All bekommen die Küsten dadurch einen hellen Saum. Die Farben stehen in den Planetendaten (`sky.water`). Bild: `docs/stil/wasser-kueste.jpg`, im Stil-Mockup der Blick „Küste“ (Taste 5).
 - **Schatten** (`src/render/shadow.ts`): Der Schattenkasten liegt jetzt auf dem Boden vor dem Blick statt um die Kamera. Vorher fielen die Schatten aus der Luft bei schräger Sonne neben das Bild, jetzt werfen auch aus dem Schiff die Bäume Schatten. Er wächst mit der Höhe über Grund in Stufen (±70 m zu Fuß, bis ±480 m), rastet auf seinem Texelraster ein, damit die Kanten beim Gehen nicht flimmern, und blendet zum Rand hin aus statt hart zu enden.
+
+**Stand 11. Dezember 2026, Tag und Nacht (0.1.18):** Der Himmel dreht sich um eine Achse durch Mira (`src/universe/day.ts`): Sonne, ferne Planeten und Sterne wandern, der Boden steht still. Die Achse liegt so, dass die Absturzstelle auf 42° Breite liegt und das Nachmittagslicht vom Start auf der Sonnenbahn; die Sonne steht 7° nördlich, die Tage sind also etwas länger als die Nächte. Eine Stunde dauert bei Tag 150 s und bei Nacht 40 s, gemessen an der Sonnenhöhe dort, wo man gerade ist. So ergeben sich etwa 32 Minuten Tag und 7 Minuten Nacht. Das Spiel beginnt um 13:47, der erste Abend kommt nach etwa 12 Minuten. Abendrot, Sterne und die Dunkelheit auf der Nachtseite kommen aus der Streuung, die es seit 0.1.12 gibt. Neu sind:
+- Die Nacht ist blau und dunkel, aber man erkennt alles.
+- Das Randlicht wird nachts schwach.
+- Der Dunst verliert nachts sein Himmelblau, ferne Hügel stehen als dunkle Umrisse vor dem Himmel.
+
+Pips Umlauf dreht sich nicht mit, damit Flug und Wechsel der Bezugssysteme bleiben, wie sie sind; Pip zieht deshalb langsamer über den Himmel, als es bei einem sich drehenden Mira wäre. `&uhr=6.5` startet zu einer Uhrzeit, im Debug-Panel gibt es einen Regler „Uhrzeit“. Bilder: `docs/stil/uhrzeit-06.jpg`, `-12`, `-19`, `-21`.
 
 ## Phase 4 – Entdecken (ca. 6–8 Wochen)
 

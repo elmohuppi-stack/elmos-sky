@@ -9,6 +9,10 @@ import type { SystemData } from './types';
 export const HOME_SYSTEM: SystemData = {
   home: 'mira',
   sun: { radius: 30000, distance: 1_200_000, color: 0xfff1dc },
+  // an hour takes 150 s by day and 40 s by night: about 32 minutes of day and 7 of night; the first evening
+  // comes about 12 minutes after the start. At 42° the days are a little longer than the nights (the sun
+  // stands 7° north)
+  day: { dayHour: 150, nightHour: 40, latitude: 42 },
   bodies: [
     { id: 'pip', name: 'Pip', radius: 300, parent: 'mira', orbit: 15000, period: 1500, phase: 2.4, tilt: -0.35, color: 0xbdb6a8, atmosphere: null },
     { id: 'esse', name: 'Esse', radius: 3000, parent: 'sun', orbit: 500_000, period: 2400, phase: -1.2, tilt: 0.05, color: 0xb4573a, atmosphere: 0xff8a50 },

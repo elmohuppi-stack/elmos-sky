@@ -31,7 +31,7 @@ import { Explosion } from './ship/explosion';
 import { LandingMarker } from './ship/marker';
 import { ShipModel } from './ship/model';
 import { setDetailOrigin } from './render/detail';
-import { LOOK } from './render/look';
+import { LOOK, lookUniforms } from './render/look';
 import { placeShadow, setupShadow } from './render/shadow';
 import { waterTime } from './render/water';
 import { Sky } from './render/sky';
@@ -39,6 +39,7 @@ import { Codex } from './systems/codex';
 import { SCAN, Scanner } from './systems/scanner';
 import { loadSettings, RADII, saveSettings } from './settings';
 import { type FrameState, pickFrame, rebase } from './universe/frames';
+import { Day } from './universe/day';
 import { bodyPosition, bodyVelocity, orbitFrame } from './universe/orbits';
 import { CodexView } from './ui/codex';
 import { DebugPanel } from './ui/debug';
@@ -86,7 +87,7 @@ scene.background = new Color(0x000000);
 const fog = new Fog(sky.horizon, sky.fogNear, sky.fogFar);
 scene.fog = fog;
 const hemi = new HemisphereLight(sky.zenith, 0x6b5a45, LOOK.ambient);
-const SUN_COLOR = new Color(0xfff1dc), SKY_LIGHT = new Color(sky.zenith), NIGHT_LIGHT = new Color(0x34406a);
+const SUN_COLOR = new Color(0xfff1dc), SKY_LIGHT = new Color(sky.zenith), NIGHT_LIGHT = new Color(0x4a5c92);
 const hazeTint = new Color(), hazeDir = new Vector3();
 scene.add(hemi);
 const sun = new DirectionalLight(0xfff1dc, LOOK.sun);
@@ -107,11 +108,15 @@ const toStele = new Vector3(steleSite.dir.x, steleSite.dir.y, steleSite.dir.z).s
 toStele.addScaledVector(startUp, -toStele.dot(startUp)).normalize();
 const side = new Vector3().crossVectors(toStele, startUp);
 
-// the sun stands still in the planet frame for now (day and night come in phase 3): afternoon light
-// at the crash site, from the side of the stele
-const sunDir = startUp.clone().multiplyScalar(0.75).addScaledVector(toStele, 0.45).addScaledVector(side, -0.5).normalize();
+// the light at the start: afternoon at the crash site, from the side of the stele
+const sunStart = startUp.clone().multiplyScalar(0.75).addScaledVector(toStele, 0.45).addScaledVector(side, -0.5).normalize();
 // the home system around it: the sun in that direction, the other planets on their circles (data/system.ts)
-const orbits = orbitFrame(HOME_SYSTEM, sunDir, side);
+const orbits = orbitFrame(HOME_SYSTEM, sunStart, side);
+// day and night: the sky turns round an axis through Mira (universe/day.ts); &uhr=6.5 starts at that hour
+const day = new Day(HOME_SYSTEM, startUp, side, sunStart);
+if (query.has('uhr')) day.setHour(Number(query.get('uhr')));
+/** the direction to the sun now (the same in every frame); follows the day */
+const sunDir = day.sunDir.clone();
 /** game time, seconds: moves the planets and Pip */
 let gameTime = 0;
 let skyView: Sky;
@@ -274,7 +279,8 @@ async function buildBody(radius: number) {
   if (onMira) body = mira;
   // sky and Pip's circle belong to this size of Mira: the circle grows with the planet
   skyView?.dispose();
-  skyView = new Sky(HOME_SYSTEM, mira.planet, orbits, sunDir);
+  skyView = new Sky(HOME_SYSTEM, mira.planet, orbits, sunStart);
+  skyView.setSpin(day.spin);
   scene.add(skyView.group);
   root.add(skyView.rim);
   pipSky = { ...PIP_ORBIT, orbit: PIP_ORBIT.orbit * (radius / MIRA.refRadius) };
@@ -493,6 +499,7 @@ debug.slider({ label: 'Rennen m/s', get: () => WALK.run, set: (v) => (WALK.run =
 debug.slider({ label: 'Sprung m/s', get: () => WALK.jump, set: (v) => (WALK.jump = v), min: 1, max: 12, step: 0.1 });
 debug.slider({ label: 'Schwerkraft', get: () => body.walk.g, set: (v) => (body.walk.g = v), min: 0.5, max: 20, step: 0.5 });
 debug.slider({ label: 'Blickhöhe m', get: () => WALK.eye, set: (v) => (WALK.eye = v), min: 0.5, max: 3, step: 0.05 });
+debug.slider({ label: 'Uhrzeit', get: () => day.hours, set: (v) => day.setHour(v), min: 0, max: 24, step: 0.25 });
 debug.slider({ label: 'Maus', get: () => look.sensitivity * 1000, set: (v) => (look.sensitivity = v / 1000), min: 0.5, max: 6, step: 0.1 });
 debug.choice({
   label: 'Geomorphing',
@@ -900,17 +907,30 @@ function frame(now: number) {
   }
   fog.near = (hz ? p.sky.fogNear + (hz.near - p.sky.fogNear) * hazed : p.sky.fogNear) / thin;
   fog.far = (hz ? p.sky.fogFar + (hz.far - p.sky.fogFar) * hazed : p.sky.fogFar) / thin;
+  // the time of day: the sky turns, the sun with it
+  day.advance(adt, up);
+  sunDir.copy(day.sunDir);
+  skyView.setSpin(day.spin);
   skyView.update(camHome, fwdTmp.set(0, 0, -1).applyQuaternion(q), gameTime, atm);
   if (skyView.air) {
     // the air at the camera (render/scatter.ts): haze in the colour of the horizon where one looks, sunlight
     // reddened by the air and gone on the night side, a sky light that turns dark blue at night
     const L = skyView.light;
     fog.color.copy(L.fog);
-    if (hz) fog.color.lerp(hazeTint.set(hz.tint), hz.amount * hazed);
+    // the haze's blue is daylight: at night it goes dark with the sky, or far hills would glow
+    if (hz) fog.color.lerp(hazeTint.set(hz.tint).multiplyScalar(0.12 + 0.88 * L.day), hz.amount * hazed);
+    // at night far hills stand dark against the sky instead of taking on the glow over the horizon
+    fog.color.multiplyScalar(0.4 + 0.6 * L.day);
     sun.color.copy(SUN_COLOR).multiply(L.sun);
     hemi.color.copy(SKY_LIGHT).lerp(NIGHT_LIGHT, 1 - L.day);
-    hemi.intensity = LOOK.ambient * (0.3 + 0.7 * atm * L.day);
-  } else hemi.intensity = LOOK.ambient * (0.3 + 0.7 * atm);
+    // a blue night, dark but readable
+    hemi.intensity = LOOK.ambient * (0.55 + 0.45 * atm * L.day);
+    // the rim light is a bright sky behind things: faint at night
+    lookUniforms.uRim.value = LOOK.rim * (0.2 + 0.8 * L.day);
+  } else {
+    hemi.intensity = LOOK.ambient * (0.3 + 0.7 * atm);
+    lookUniforms.uRim.value = LOOK.rim;
+  }
   const space = atm < 0.02;
   if (space !== wasSpace) {
     toast(space ? 'Weltraum' : 'Zurück in der Atmosphäre');
