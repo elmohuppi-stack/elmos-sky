@@ -196,10 +196,10 @@ Die Ausreißer im Lauf ohne 60-Hz-Bremse kommen also nicht von einem Shader. Wah
 - [x] **Stil-Mockup zuerst:** zwei bis drei Varianten des Toon-Looks nebeneinander, bewusst mit Abstand zu Benweltall (wie Oliversums Stil-Mockups A/B/C). Gebaut am 11.12.2026 als `stil.html`; **gewählt: D · Kräftig mit Ferne**, im Spiel seit 0.1.13 (siehe unten)
 - [x] Planetenwerkstatt: Mira allein aus festen Blicken, Regler, Falschfarben für Höhe und Steilheit, Bildschirmfoto per Skript (*aus Oliversum*). Gebaut am 11.12.2026 als `werkstatt.html`, Bildblätter in `docs/werkstatt/`
 - [ ] Detail pro Bildpunkt aus der Nähe nur, wenn es zum Toon-Look passt (*aus Oliversum*, im Stil-Mockup entscheiden)
-- [ ] Toon-Material, Farbpalette, Biome nach Höhe und Feuchte. *Das Material mit dem Look D steht seit 0.1.13 (`src/render/look.ts`); Palette und Biome folgen*
+- [x] Toon-Material, Farbpalette, Biome nach Höhe und Feuchte. *Das Material mit dem Look D steht seit 0.1.13 (`src/render/look.ts`), die Biome seit 0.1.15 (`src/render/biome.ts`, siehe unten)*
 - [ ] ~~Outlines~~ *Entfällt vorerst: Look D kommt ohne Umrisse aus (11.12.2026). Im Stil-Mockup zeigt Variante B, wie Umrisse als Inverted Hull aussähen*
 - [ ] Wasserfläche, Schatten im Nahbereich
-- [ ] 5–6 Pflanzenarten und Steine als Instanzen: Die Streuung pro Zelle steht seit Phase 0, hier kommen die endgültigen Formen und Biome dazu
+- [ ] 5–6 Pflanzenarten und Steine als Instanzen: Die Streuung pro Zelle steht seit Phase 0, die Dichte nach Biom seit 0.1.15; hier kommen die endgültigen Formen dazu
 - [ ] Tag-Nacht-Zyklus (Sternenhimmel steht seit 0.1.1)
 - [ ] Klangfläche für Mira, Schritte, Schiffsgeräusche (*aus Oliversum*: Ton und Musik mit Web Audio erzeugt, ohne Dateien); eine erste Fassung mit Musik steht seit 0.1.1
 - [ ] Endgültiges Schiffsmodell
@@ -243,10 +243,18 @@ Die Messwerte heute:
 | landbar (bis 20°) | 67 % | 61 % |
 | bis 26° / bis 37° / bis 45° | 10 / 14 / 5 % | 18 / 17 / 4 % |
 | zu steil zum Gehen | 4 % | 1 % |
-| Strand | 1 % des Landes | – |
-| Schnee (seit 0.1.14) | 4 % des Landes | – |
+| Biome (seit 0.1.15), Anteil am Land | Wiese 54 %, Wald 19 %, Savanne 14 %, Fels 8 %, Schnee 3 %, Strand 2 % | – |
 
-Auffällig war: **Mira hatte keinen Schnee.** Die Schneegrenze lag bei 520 m, der höchste Gipfel nur bei 505 m. **Seit 0.1.14 liegt sie bei 340 m.** Die höchsten Gipfel tragen jetzt Schneekappen, das sind 4 % des Landes; zu sehen sind sie aus der Luft und beim Anflug. Vom Startplatz aus sieht man sie nicht, denn der nahe Berg ist niedriger und liegt im Dunst. Ausprobiert wurden 380 m (2 %, kaum zu sehen) und 340 m. Die Höhen bleiben gleich, nur die Farbe ändert sich. Strand gibt es kaum (1 % des Landes); das ist eine Frage für Palette und Biome. Erst danach kommen die nächsten Punkte dieser Phase, und Frage 15 in [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) wird entschieden.
+Auffällig war: **Mira hatte keinen Schnee.** Die Schneegrenze lag bei 520 m, der höchste Gipfel nur bei 505 m. **Seit 0.1.14 liegt sie bei 340 m.** Die höchsten Gipfel tragen jetzt Schneekappen, das sind 4 % des Landes; zu sehen sind sie aus der Luft und beim Anflug. Vom Startplatz aus sieht man sie nicht, denn der nahe Berg ist niedriger und liegt im Dunst. Ausprobiert wurden 380 m (2 %, kaum zu sehen) und 340 m. Die Höhen bleiben gleich, nur die Farbe ändert sich. Strand gab es kaum (1 % des Landes); das haben die Biome geändert (unten). Danach kommen die nächsten Punkte dieser Phase, und Frage 15 in [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) wird entschieden.
+
+**Stand 11. Dezember 2026, Biome (0.1.15):** Ein Feuchtefeld pro Planet (`src/render/biome.ts`) bestimmt die Farbe des Bodens und die Pflanzen zugleich. Es besteht aus großen feuchten und trockenen Gegenden von etwa einem Kilometer, ist nah am Meer feuchter und weiter oben trockener. Daraus ergeben sich die Biome:
+- **Wald:** wo es feucht ist, satteres Grün und dichter Baumbestand.
+- **Savanne:** wo es trocken ist, gelbes Gras, einzelne Schirmbäume und mehr Steine.
+- **Wiese:** dazwischen, mit Hainen wie bisher.
+- **Strand:** zwischen 1,5 und 5,5 m breit, er wechselt entlang der Küste, und auf ihm wächst nichts.
+- **Fels und Schnee:** nach Steilheit und Höhe wie bisher.
+
+Die Farben gehen ineinander über; die Werkstatt zählt pro Punkt das Biom, das überwiegt (Tabelle oben). Die Höhen ändern sich nicht, die Golden Tests bleiben gleich. Im dichtesten Wald stehen im Umkreis von 650 m rechnerisch etwa 4400 Bäume, das passt in die 6000 Plätze für Bäume. Gemessen wurde die Leistung im Wald noch nicht, die Messstrecke der Abnahme führt nicht hindurch.
 
 ## Phase 4 – Entdecken (ca. 6–8 Wochen)
 

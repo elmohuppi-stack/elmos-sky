@@ -13,6 +13,7 @@ import type { Ground } from '../gen/height';
 import { fbm, rng, simplex3, smooth } from '../gen/noise';
 import { chord, type Dir } from '../gen/vec';
 import type { Collider } from '../player/walker';
+import { beachWidth, dryness, lushness, moisture } from '../render/biome';
 import { toon } from '../render/toon';
 
 const FACES: [number[], number[], number[]][] = [
@@ -52,6 +53,8 @@ interface Thing {
   scale: number;
   /** brightness variation */
   tint: number;
+  /** how dry the place is (biome.ts): grass and leaves turn yellow-olive */
+  dry: number;
 }
 
 function cellOf(d: Dir): { face: number; i: number; j: number } {
@@ -104,11 +107,15 @@ export class Scatter {
   private anchor = new Vector3(1e9, 0, 0);
   private dirty = false;
   private forest;
+  private moist;
+  private beach;
   private avoid: { dir: Dir; r: number }[];
 
   /** blocked: where nothing may grow (the finds) */
   constructor(private p: PlanetData, private ground: Ground, sites: SiteData[], private blocked: (d: Dir) => boolean = () => false) {
     this.forest = simplex3(p.seed + 201);
+    this.moist = moisture(p);
+    this.beach = beachWidth(p);
     this.avoid = sites.filter((s) => s.body === p.id).map((s) => ({ dir: s.dir, r: s.flatRadius + s.blend * 0.6 }));
     const geo = shapes();
     for (const kind of [Kind.Tree, Kind.Bush, Kind.Grass, Kind.Rock]) {
@@ -202,28 +209,33 @@ export class Scatter {
       const roll = r(), yaw = r() * Math.PI * 2, sr = r(), tint = r();
       const d = dirAt(a, b);
       const h = this.ground.height(d);
-      if (h < sea + 0.8) continue;
+      if (h < sea + 0.8 || (p.seaLevel !== null && h - sea < this.beach(d))) continue;
       if (this.avoid.some((s) => chord(d, s.dir, R) < s.r) || this.blocked(d)) continue;
       const da2 = dirAt(a + da, b), db2 = dirAt(a, b + da);
       const sx = (this.ground.height(da2) - h) / (chord(d, da2, R) || 1), sy = (this.ground.height(db2) - h) / (chord(d, db2, R) || 1);
       const slope = Math.sqrt(sx * sx + sy * sy);
       const f = fbm(this.forest, d.x, d.y, d.z, 3, 4);
       const hs = h - sea;
+      // the biome (biome.ts): dense forest where it is wet, a few umbrella trees, yellow grass and more
+      // stones in the dry savanna, groves on the meadows between
+      const m = this.moist(d, hs), lush = lushness(m), dry = dryness(m);
       let kind: Kind | null = null, scale = 1;
       if (slope > 0.75) {
         if (roll < 0.35) { kind = Kind.Rock; scale = 0.6 + sr * sr * 2.6; }
       } else {
-        const treeP = smooth(-0.05, 0.4, f) * 0.3 * (1 - smooth(260 * k, 340 * k, hs)) * (1 - smooth(0.4, 0.6, slope));
-        const bushP = 0.08 + smooth(-0.2, 0.3, f) * 0.12;
+        const grove = smooth(-0.05, 0.4, f);
+        const treeP = ((0.03 + 0.14 * grove) * (1 - 0.75 * dry) + 0.3 * lush * smooth(-0.4, 0.2, f)) * (1 - smooth(260 * k, 340 * k, hs)) * (1 - smooth(0.4, 0.6, slope));
+        const bushP = (0.05 + 0.1 * lush + smooth(-0.2, 0.3, f) * 0.08) * (1 - 0.5 * dry);
         const grassP = 0.45 * (1 - smooth(0.3, 0.55, slope));
+        const rockP = 0.03 + 0.05 * dry;
         if (roll < treeP) { kind = Kind.Tree; scale = 0.7 + sr * 0.7; }
         else if (roll < treeP + bushP) { kind = Kind.Bush; scale = 0.6 + sr * 0.9; }
         else if (roll < treeP + bushP + grassP) { kind = Kind.Grass; scale = 0.7 + sr * 0.8; }
-        else if (roll < treeP + bushP + grassP + 0.03) { kind = Kind.Rock; scale = 0.3 + sr * sr * 1.4; }
+        else if (roll < treeP + bushP + grassP + rockP) { kind = Kind.Rock; scale = 0.3 + sr * sr * 1.4; }
       }
       if (kind === null) continue;
       const rr = R + h - (kind === Kind.Rock ? scale * 0.3 : 0.05);
-      out.push({ kind, x: d.x * rr, y: d.y * rr, z: d.z * rr, yaw, scale, tint });
+      out.push({ kind, x: d.x * rr, y: d.y * rr, z: d.z * rr, yaw, scale, tint, dry });
     }
     return out;
   }
@@ -249,7 +261,9 @@ export class Scatter {
         m.compose(pos.clone().sub(this.anchor), q, s);
         const mesh = this.meshes[t.kind], idx = counts[t.kind]++;
         mesh.setMatrixAt(idx, m);
-        mesh.setColorAt(idx, col.setScalar(0.82 + t.tint * 0.3));
+        // brightness, and in the dry the green turns yellow-olive (grass fully, bushes and crowns a little)
+        const b = 0.82 + t.tint * 0.3, dy = t.dry * (t.kind === Kind.Grass ? 1 : t.kind === Kind.Rock ? 0 : 0.45);
+        mesh.setColorAt(idx, col.setRGB(b * (1 + 0.9 * dy), b * (1 + 0.05 * dy), b * (1 - 0.45 * dy)));
         if (spec.collide && dist < 120) {
           this.colliders.push({ center: pos.clone().addScaledVector(dir, spec.collideY * t.scale), radius: spec.collide * t.scale });
         }

@@ -19,6 +19,7 @@ import { HOME_SYSTEM } from '../data/system';
 import type { Palette, PlanetData, TerrainParams } from '../data/types';
 import { makeGround } from '../gen/height';
 import { smooth } from '../gen/noise';
+import { BIOME_NAME, type BiomeId, classify } from '../render/biome';
 import { LOOK } from '../render/look';
 import { Sky } from '../render/sky';
 import { orbitFrame } from '../universe/orbits';
@@ -325,7 +326,8 @@ function stats() {
   const N = 6000, e = 2;
   const land: number[] = [];
   const classes = [0, 0, 0, 0, 0];
-  let water = 0, beach = 0, snow = 0, deepest = 0;
+  let water = 0, deepest = 0;
+  const biome = classify(p), biomes = new Map<BiomeId, number>();
   const d = new Vector3(), a = new Vector3(), b = new Vector3(), pa = new Vector3(), pb = new Vector3(), p0 = new Vector3(), n = new Vector3();
   const golden = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < N; i++) {
@@ -338,8 +340,6 @@ function stats() {
       continue;
     }
     land.push(h - (wet ? sea : 0));
-    if (wet && h - sea < 1.5) beach++;
-    if (h - (wet ? sea : 0) > p.palette.snowLine * k()) snow++;
     // slope from two neighbours e metres away
     a.set(0, 1, 0).cross(d).normalize();
     b.crossVectors(d, a);
@@ -351,20 +351,23 @@ function stats() {
     n.crossVectors(pa, pb).normalize();
     const s = 1 - Math.abs(n.dot(d));
     classes[s < 0.0603 ? 0 : s < 0.1 ? 1 : s < 0.2 ? 2 : s < 0.293 ? 3 : 4]++;
+    const bi = biome(d, h, s);
+    biomes.set(bi, (biomes.get(bi) ?? 0) + 1);
   }
   land.sort((x, y) => x - y);
   const pct = (x: number, of = N) => `${((100 * x) / of).toFixed(0)} %`;
   const at = (f: number) => (land.length ? land[Math.min(land.length - 1, Math.floor(f * land.length))] : 0).toFixed(0);
   const nLand = land.length || 1;
   const rows: [string, string][] = [
-    ...(wet ? ([['Meer', pct(water)], ['tiefste Stelle', `${deepest.toFixed(0)} m`], ['Strand (bis 1,5 m)', pct(beach, nLand) + ' des Landes']] as [string, string][]) : []),
+    ...(wet ? ([['Meer', pct(water)], ['tiefste Stelle', `${deepest.toFixed(0)} m`]] as [string, string][]) : []),
     ['Land: Mitte / 90 % / höchste', `${at(0.5)} / ${at(0.9)} / ${at(1)} m`],
     ['landbar (bis 20°)', pct(classes[0], nLand)],
     ['flach (bis 26°)', pct(classes[1], nLand)],
     ['Erde (bis 37°)', pct(classes[2], nLand)],
     ['Fels, begehbar (bis 45°)', pct(classes[3], nLand)],
     ['zu steil (über 45°)', pct(classes[4], nLand)],
-    ...(snow ? ([['Schnee', pct(snow, nLand)]] as [string, string][]) : []),
+    // the biomes as shares of the land (the colours blend between them; counted is the one that dominates)
+    ...(p.airless ? [] : (['strand', 'wald', 'wiese', 'savanne', 'fels', 'schnee'] as BiomeId[]).map((b): [string, string] => [`Biom ${BIOME_NAME[b]}`, pct(biomes.get(b) ?? 0, nLand)])),
   ];
   document.getElementById('stats')!.innerHTML = `<table>${rows.map(([x, y]) => `<tr><td>${x}</td><td>${y}</td></tr>`).join('')}</table>`;
   (window as unknown as { werkstatt: { figures?: unknown } }).werkstatt.figures = Object.fromEntries(rows);

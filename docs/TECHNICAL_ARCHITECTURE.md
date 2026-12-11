@@ -76,6 +76,7 @@ Das Heimatsystem ist „Seed + Handarbeit“:
 ## 5. Darstellung
 
 - **Toon-Look** (Look D aus dem Stil-Mockup, `src/render/look.ts`, seit 0.1.13): `MeshToonMaterial` mit eigenem Shader-Einschub. Drei Lichtstufen mit leicht weichen Kanten, etwas Randlicht (nicht auf dem Boden), dazu eine Farbkorrektur aus Sättigung, Kontrast und Verstärkung am Ende jedes Materials, ohne Durchgang über das ganze Bild. Die Uniforms teilen sich alle Materialien. Kuppel, ferne Planeten und Lufthülle tragen dieselbe Korrektur; die Lufthülle, die über den Boden addiert wird, bekommt eine passende Form (`lookOver`), damit die Summe korrigiert ist wie ein ganzes Bild. Farben kommen aus einer Palette pro Planet, nicht aus Texturen. Am Boden verblasst die Ferne im Dunst des Planeten (`sky.haze`), der sich mit der Höhe über Grund zum gewöhnlichen Nebel öffnet.
+- **Biome** (`src/render/biome.ts`, seit 0.1.15): Ein Feuchtefeld aus Rauschen, Höhe und Nähe zum Meer, das die Bodenfarbe (`palette.ts`, auch in den Geländeworkern) und die Streuung der Pflanzen (`world/scatter.ts`) gemeinsam lesen. Feucht heißt Wald, trocken heißt Savanne; dazu kommt ein Strand mit wechselnder Breite. Es dient nur der Darstellung, muss also nicht über Browser hinweg bitgenau sein, und ändert keine Höhe.
 - **Outlines:** *Mit Look D vorerst nicht vorgesehen (11.12.2026); falls doch:* zuerst als Inverted Hull für nahe Objekte (Objekt ein zweites Mal leicht vergrößert, dunkel, mit umgedrehten Flächen), ohne zusätzlichen Durchgang. Die GPU des M2 rendert in Kacheln; jeder Vollbild-Durchgang, der Tiefe und Normalen liest, kostet dort viel Speicherbandbreite. Nachbearbeitung aus Tiefen- und Normalenkanten nur, wenn der Look sie braucht. **[Spike]** Kosten auf dem M2 messen; Rückfallebene ist ein Verzicht auf Outlines für das Terrain.
 - **Atmosphäre** (`src/render/scatter.ts`, seit 0.1.12): eine Hüllkugel bis an das Ende der Luft mit Einfachstreuung nach Rayleigh (blau, rote Abende) und Mie (Schein um die Sonne). Das Modell hat außerdem Ozon und einen geschätzten Anteil mehrfach gestreuten Lichts, damit der Himmel abseits einer tiefen Sonne blau bleibt. Der Schatten des Planeten ergibt die Nachtseite.
   - Längs des Blickstrahls liegen 8 Stützpunkte. Der Weg zur Sonne wird nicht abgelaufen, sondern mit der Chapman-Funktion geschätzt (Näherung nach Schüler).
@@ -109,9 +110,9 @@ Das Heimatsystem ist „Seed + Handarbeit“:
 src/
   core/        Hauptschleife, Spielzeit, Ereignisbus, Eingabe
   universe/    Körper, Bahnen, Bezugssysteme
-  gen/         Rauschen, Hash, Höhenfunktion, Biome (rein, ohne Three.js)
+  gen/         Rauschen, Hash, Höhenfunktion (rein, ohne Three.js)
   terrain/     Quadtree, Chunk-Verwaltung, Worker
-  render/      Materialien, Atmosphäre, Nachbearbeitung
+  render/      Materialien, Palette, Biome, Atmosphäre
   player/      Bewegung zu Fuß, Kamera, Werkzeug
   ship/        Flugmodell, Landung, Signal-Empfänger
   world/       Streuung von Pflanzen, Erzen, Orten; Kreaturen
