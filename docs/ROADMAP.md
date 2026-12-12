@@ -328,7 +328,15 @@ Geprüft am 12. Dezember 2026 auf einem Linux-Laptop (i7 der 11. Generation): Ty
 
 **Niedrigere Atmosphäre (0.1.22):** Der Himmel verblasst jetzt zwischen 0,6 und 3,5 km statt zwischen 1,2 und 7 km, und der Raummodus beginnt bei 3,5 km. Wer von der Absturzstelle senkrecht steigt, ist damit etwa doppelt so schnell im All. Die Streuung (Himmelsfarben, Rand aus dem All) ist davon unberührt: Ihre Lufthülle reicht ohnehin nur 3 km hoch. Die Werte stehen in `sky.fadeStart` und `sky.top` in `src/data/planets/mira.ts`. Die Beschreibungen von Phase 2 oben nennen noch 7 km, so war es bis 0.1.21.
 
-**Vorgeschlagen als Nächstes:** Esse, Dorn und Glas als Rohfassung begehbar machen, jeder in seinem Stil (Gelände und Palette in der Planetenwerkstatt, eigenes Bezugssystem wie bei Pip), dazu vielleicht zwei oder drei kleine Monde. Rätsel, Gefahren und Tiere bleiben in den Phasen 6 bis 8. Das ändert die Reihenfolge der Roadmap und ist noch nicht entschieden.
+### Zwischenschritt – Dorn, Esse und Glas begehbar (0.1.23)
+
+Die Reihenfolge der Roadmap hat sich geändert: Vor Phase 4 sind die drei fernen Planeten Rohfassungen mit Boden, eigenem Bezugssystem und Landung.
+
+- [x] **Dorn** (Wüste, 4 km): Dünen, Mesas und trockene Rinnen in Sand und Rostrot, orangefarbener staubiger Himmel, viele Steine, keine Pflanzen. **Esse** (Vulkan, 3 km): dunkles Gestein, steile Grate, Lavameere (das Meer als glühende Lava), roter Himmel mit Asche, glühende Kristalle. **Glas** (Eis, 4 km): weißes und blassblaues Land, gefrorenes Meer, kaltheller Himmel, Eisblöcke und Kristalle. Daten in `src/data/planets/`, alle über die Planetenwerkstatt einstellbar.
+- [x] Das Hauptprogramm kennt beliebig viele Körper: Die fernen Planeten werden gebaut, wenn man ihnen auf 600 km nahekommt, und wieder verworfen jenseits von 1500 km. Das Bezugssystem wechselt wie bei Pip (innerhalb von 8 Radien). Der Pulsantrieb fliegt in das Bezugssystem des Ziels und setzt dort ab; Landeautomatik und Schiffsphysik laufen unverändert.
+- [x] Himmel: Jeder Planet mit schlichter Luft hat seine eigenen Himmelsfarben, Nebel, Dunst und Lichtfarbe, einen schmalen Leuchtsaum von oben und einen eigenen Tag (1500 s, die Sonne läuft um die Achse von Miras Tag). Mira ist von den anderen Planeten aus als Scheibe zu sehen, die fernen Planeten bis 150 km als Scheibe, danach als Körper mit Gelände.
+- [x] `PlanetData.life` stellt ein, wie dicht Pflanzen und Steine wachsen (Anteile an Miras Dichte), `footstep` die Schritte, `type` die Art des Planeten.
+- [ ] Noch offen (Rohfassung): eigene Pflanzen- und Steinformen je Planet (bisher nur Steine und Mira-Formen), Sterne drehen sich nur auf Mira, keine Funde und Scanziele außerhalb von Mira (Phase 4), Wetter und Gefahren (Phasen 6 bis 8), Klang je Planet, Leistungsmessung auf dem M2.
 
 ## Phase 4 – Entdecken (ca. 6–8 Wochen)
 

@@ -8,6 +8,7 @@ export const MIRA: PlanetData = {
   radius: 5000,
   refRadius: 5000,
   g: 9,
+  type: 'Heimatplanet',
   seaLevel: 0,
   terrain: {
     landBias: 0.12,

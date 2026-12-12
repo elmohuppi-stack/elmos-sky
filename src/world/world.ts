@@ -1,12 +1,13 @@
 // One body with everything on it: ground function, terrain mesh, sea, props, finds and the walking world.
 // Rebuilt as a whole when the planet size changes in the debug panel.
-import { Group, Mesh, SphereGeometry, type Vector3 } from 'three';
+import { Color, Group, Mesh, SphereGeometry, type Vector3 } from 'three';
 import type { FindData, PlanetData, SiteData } from '../data/types';
 import { makeGround, type Ground } from '../gen/height';
 import type { Dir } from '../gen/vec';
 import type { Collider, WalkWorld } from '../player/walker';
 import { withDetail } from '../render/detail';
 import { groundColor } from '../render/palette';
+import { PlainRim } from '../render/sky';
 import { toon } from '../render/toon';
 import { waterUniforms, withWaterGround, withWaterSurface, type WaterUniforms } from '../render/water';
 import { workerSource } from '../terrain/pool';
@@ -24,6 +25,11 @@ export class Body {
   /** plants and rocks; none on an airless body */
   readonly scatter: Scatter | null;
   readonly walk: WalkWorld;
+  /** the thin glowing edge seen from space, for a body with plain air (Dorn, Esse, Glas); none for Mira, which has
+   * the scattering shell in the sky, and for airless Pip */
+  readonly rim: PlainRim | null;
+  /** the ground round the first eye is built: the body may be a frame to be in (main.ts) */
+  built = false;
   private sea: Mesh | null = null;
   /** the water's uniforms (render/water.ts); null without sea */
   private water: WaterUniforms | null;
@@ -60,6 +66,8 @@ export class Body {
     this.group.add(this.props.group);
     this.scatter = p.airless ? null : new Scatter(p, this.ground, sites, blocked, this.terrain.scan);
     if (this.scatter) this.group.add(this.scatter.group);
+    this.rim = !p.airless && !p.sky.air ? new PlainRim(p.radius, new Color(p.sky.zenith).lerp(new Color(p.sky.horizon), 0.4).getHex()) : null;
+    if (this.rim) this.group.add(this.rim.mesh);
     this.walk = { radius: p.radius, g: p.g, seaLevel: p.seaLevel, height: this.ground.height, colliders: [...this.props.colliders, ...this.finds.colliders] };
   }
 
@@ -69,6 +77,7 @@ export class Body {
     this.refreshColliders();
     await this.terrain.prebuild(eye);
     this.walk.colliders = [...this.fixedColliders];
+    this.built = true;
   }
 
   /** every frame, with the camera position in the planet frame */
@@ -105,6 +114,7 @@ export class Body {
     disposeProps(this.props);
     this.finds.dispose();
     this.scatter?.dispose();
+    this.rim?.dispose();
     this.group.removeFromParent();
   }
 }

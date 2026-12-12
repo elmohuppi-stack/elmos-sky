@@ -12,6 +12,8 @@ export const PIP: PlanetData = {
   radius: 300,
   refRadius: 300,
   g: 1.6,
+  type: 'Mond',
+  footstep: 'suit',
   seaLevel: null,
   airless: true,
   terrain: {

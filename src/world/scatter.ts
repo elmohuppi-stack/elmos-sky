@@ -6,7 +6,7 @@
 import {
   Color, DodecahedronGeometry, Group, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, Vector3, type BufferGeometry,
 } from 'three';
-import type { PlanetData, SiteData } from '../data/types';
+import type { Life, PlanetData, SiteData } from '../data/types';
 import type { Ground } from '../gen/height';
 import { fbm, rng, simplex3, smooth } from '../gen/noise';
 import { chord, type Dir } from '../gen/vec';
@@ -77,13 +77,13 @@ function cellOf(d: Dir): { face: number; i: number; j: number } {
 }
 
 /** Mira's plants, the drafts chosen in the plant mockup (plants.ts), and the rocks */
-function shapes(): { body: Record<Kind, BufferGeometry>; glow: BufferGeometry } {
+function shapes(rockColor: number): { body: Record<Kind, BufferGeometry>; glow: BufferGeometry } {
   const glow = chosenShape('leucht');
   return {
     body: {
       [Kind.Tree]: chosenShape('schirm').body, [Kind.Forest]: chosenShape('wald').body, [Kind.Bush]: chosenShape('busch').body,
       [Kind.Grass]: chosenShape('gras').body, [Kind.Palm]: chosenShape('kueste').body, [Kind.Glow]: glow.body,
-      [Kind.Rock]: paint(new DodecahedronGeometry(1, 0), 0x9a9184),
+      [Kind.Rock]: paint(new DodecahedronGeometry(1, 0), rockColor),
     },
     glow: glow.glow!,
   };
@@ -122,6 +122,8 @@ export class Scatter {
   private moist;
   private beach;
   private avoid: { dir: Dir; r: number }[];
+  /** how much of each kind grows here (PlanetData.life), Mira's density as 1 */
+  private life: Required<Life>;
 
   /** blocked: where nothing may grow (the finds) */
   constructor(private p: PlanetData, private ground: Ground, sites: SiteData[], private blocked: (d: Dir) => boolean = () => false, scan: ScanRing | null = null) {
@@ -129,7 +131,8 @@ export class Scatter {
     this.moist = moisture(p);
     this.beach = beachWidth(p);
     this.avoid = sites.filter((s) => s.body === p.id).map((s) => ({ dir: s.dir, r: s.flatRadius + s.blend * 0.6 }));
-    const geo = shapes();
+    this.life = { trees: 1, forest: 1, bushes: 1, grass: 1, rocks: 1, glow: 1, palms: 1, scree: 0.35, rockColor: 0x9a9184, ...p.life };
+    const geo = shapes(this.life.rockColor);
     for (const kind of ALL_KINDS) {
       const m = new InstancedMesh(geo.body[kind], toon({ vertexColors: true }), KINDS[kind].capacity);
       m.count = 0;
@@ -210,7 +213,7 @@ export class Scatter {
   private generate(key: string): Thing[] {
     const [face, i, j] = key.split('/').map(Number);
     const [n, u, v] = FACES[face];
-    const p = this.p, R = p.radius, sea = p.seaLevel ?? -Infinity, k = R / p.refRadius;
+    const p = this.p, R = p.radius, sea = p.seaLevel ?? -Infinity, k = R / p.refRadius, L = this.life;
     const r = rng((Math.imul(face + 1, 0x9e3779b1) ^ Math.imul(i + 7, 0x85ebca6b) ^ Math.imul(j + 13, 0xc2b2ae35) ^ p.seed) >>> 0);
     const size = 2 / CELLS, a0 = -1 + i * size, b0 = -1 + j * size;
     const out: Thing[] = [];
@@ -230,7 +233,7 @@ export class Scatter {
       // on the beach only a few palms, on its upper half
       const bw = p.seaLevel !== null ? this.beach(d) : -Infinity;
       if (h - sea < bw) {
-        if (h - sea > bw * 0.45 && roll < 0.45) out.push(this.thing(Kind.Palm, d, h, yaw, 0.8 + sr * 0.45, tint, 0));
+        if (h - sea > bw * 0.45 && roll < 0.45 * L.palms) out.push(this.thing(Kind.Palm, d, h, yaw, 0.8 + sr * 0.45, tint, 0));
         continue;
       }
       const da2 = dirAt(a + da, b), db2 = dirAt(a, b + da);
@@ -243,20 +246,20 @@ export class Scatter {
       const m = this.moist(d, hs), lush = lushness(m), dry = dryness(m);
       let kind: Kind | null = null, scale = 1;
       if (slope > 0.75) {
-        if (roll < 0.35) { kind = Kind.Rock; scale = 0.6 + sr * sr * 2.6; }
+        if (roll < L.scree) { kind = Kind.Rock; scale = 0.6 + sr * sr * 2.6; }
       } else {
         const grove = smooth(-0.05, 0.4, f);
-        const treeP = ((0.03 + 0.14 * grove) * (1 - 0.75 * dry) + 0.3 * lush * smooth(-0.4, 0.2, f)) * (1 - smooth(260 * k, 340 * k, hs)) * (1 - smooth(0.4, 0.6, slope));
-        const bushP = (0.05 + 0.1 * lush + smooth(-0.2, 0.3, f) * 0.08) * (1 - 0.5 * dry);
-        const grassP = 0.45 * (1 - smooth(0.3, 0.55, slope));
-        const rockP = 0.03 + 0.05 * dry;
+        const treeP = ((0.03 + 0.14 * grove) * (1 - 0.75 * dry) + 0.3 * lush * smooth(-0.4, 0.2, f)) * (1 - smooth(260 * k, 340 * k, hs)) * (1 - smooth(0.4, 0.6, slope)) * L.trees;
+        const bushP = (0.05 + 0.1 * lush + smooth(-0.2, 0.3, f) * 0.08) * (1 - 0.5 * dry) * L.bushes;
+        const grassP = 0.45 * (1 - smooth(0.3, 0.55, slope)) * L.grass;
+        const rockP = (0.03 + 0.05 * dry) * L.rocks;
         // palms in a strip behind the beach; glow plants at forest edges and on wet meadows
-        const palmP = p.seaLevel === null ? 0 : 0.35 * (1 - smooth(bw, bw + 10 * k, hs)) * (1 - 0.7 * dry);
-        const glowP = (0.03 + 0.09 * lush * (1 - smooth(0.1, 0.5, Math.abs(f - 0.05) * 2))) * (1 - 0.7 * dry) * (1 - smooth(0.3, 0.5, slope));
+        const palmP = p.seaLevel === null ? 0 : 0.35 * (1 - smooth(bw, bw + 10 * k, hs)) * (1 - 0.7 * dry) * L.palms;
+        const glowP = (0.03 + 0.09 * lush * (1 - smooth(0.1, 0.5, Math.abs(f - 0.05) * 2))) * (1 - 0.7 * dry) * (1 - smooth(0.3, 0.5, slope)) * L.glow;
         let at = treeP;
         if (roll < at) {
           // the wetter, the more of the trees are forest trees (roll / treeP is even in 0..1)
-          kind = roll / treeP < lush * 0.9 ? Kind.Forest : Kind.Tree;
+          kind = roll / treeP < (lush * 0.9 * L.forest) ? Kind.Forest : Kind.Tree;
           scale = kind === Kind.Forest ? 0.75 + sr * 0.6 : 0.7 + sr * 0.7;
         } else if (roll < (at += palmP)) { kind = Kind.Palm; scale = 0.8 + sr * 0.45; }
         else if (roll < (at += glowP)) { kind = Kind.Glow; scale = 0.8 + sr * 0.5; }

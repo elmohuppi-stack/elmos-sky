@@ -16,6 +16,7 @@ import { CATEGORY_LABEL } from './data/codex';
 import { MIRA_FINDS } from './data/finds/mira';
 import { MIRA } from './data/planets/mira';
 import { PIP } from './data/planets/pip';
+import { PLANETS } from './data/planets';
 import { EXPEDITION } from './data/ships/expedition';
 import { MIRA_SITES } from './data/sites/mira';
 import { HOME_SYSTEM } from './data/system';
@@ -34,7 +35,7 @@ import { setDetailOrigin } from './render/detail';
 import { LOOK, lookUniforms } from './render/look';
 import { placeShadow, setupShadow } from './render/shadow';
 import { waterTime } from './render/water';
-import { Sky } from './render/sky';
+import { DISC_FROM, Sky, type LocalSky } from './render/sky';
 import { Codex } from './systems/codex';
 import { SCAN, Scanner } from './systems/scanner';
 import { loadSettings, RADII, saveSettings } from './settings';
@@ -143,11 +144,20 @@ let boarding: Boarding | null = null;
 /** the ground around the player is built: the game can be played (and measured) */
 let ready = false;
 
+/** the far planets with ground (Dorn, Esse, Glas): built when one comes within BUILD_AT of them, dropped again beyond DROP_AT */
+const farBodies = new Map<string, Body>();
+const BUILD_AT = 600_000, DROP_AT = 1_500_000;
+/** every body that is built: Mira, Pip and the far planets met so far */
+const allBodies = (): Body[] => [mira, pip, ...farBodies.values()];
+
 /** where a body's centre is and how it moves, in Mira's frame */
 function stateOf(b: Body, out: FrameState): FrameState {
   if (b === pip) {
     bodyPosition(pipSky, orbits, gameTime, out.pos);
     bodyVelocity(pipSky, orbits, gameTime, out.vel);
+  } else if (b !== mira) {
+    // a far planet on its circle, as the sky draws it (the day's turn included, which stops far from Mira)
+    skyView.farState(b.planet.id, gameTime, out.pos, out.vel);
   } else {
     out.pos.set(0, 0, 0);
     out.vel.set(0, 0, 0);
@@ -272,8 +282,9 @@ function navTargets(): NavTarget[] {
     const s = { pos: new Vector3(), vel: new Vector3() };
     if (!skyView.farState(b.id, gameTime, s.pos, s.vel)) continue;
     rel(s);
-    // the far planets are only discs in the sky so far: the pulse stops a little way off, they cannot be landed on
-    list.push({ id: b.id, name: b.name, kind: 'planet', radius: b.radius, pos: s.pos, vel: s.vel, stop: b.radius * 2.5, landable: false });
+    // the pulse stops just over the air (over the ground where there is none), in the planet's frame from there on
+    const pl = PLANETS[b.id];
+    list.push({ id: b.id, name: b.name, kind: 'planet', radius: b.radius, pos: s.pos, vel: s.vel, stop: b.radius + (pl.airless ? 0 : pl.sky.top) + EXPEDITION.spaceClear, landable: true });
   }
   return list;
 }
@@ -282,10 +293,10 @@ function navTargets(): NavTarget[] {
 function spaceInfo(targets = navTargets()): SpaceInfo {
   const k = mira.planet.radius / mira.planet.refRadius, air = mira.planet.sky.top * k;
   return {
-    // over Mira where its air ends, over airless Pip a little above the ground
-    ceiling: body === mira ? air : EXPEDITION.spaceClear,
-    // Mira and Pip are reached in their frames; the far planets move on their circles, the pulse keeps up
-    targets: targets.map((t) => ({ id: t.id, name: t.name, pos: t.pos, stop: t.stop, vel: t.landable ? undefined : t.vel })),
+    // where the air ends over the body one is at: over airless Pip a little above the ground
+    ceiling: body === mira ? air : body.planet.airless ? EXPEDITION.spaceClear : body.planet.sky.top * (body.planet.radius / body.planet.refRadius),
+    // every body moves in the frame one is in (all but its own), and the pulse keeps up with the target
+    targets: targets.map((t) => ({ id: t.id, name: t.name, pos: t.pos, stop: t.stop, vel: t.vel })),
     selected: navTarget,
     drift: driftAt(targets, ship.pos, new Vector3()) ?? undefined,
   };
@@ -359,9 +370,35 @@ async function buildBody(radius: number) {
 
 /** each body's group at its centre in the frame now, and the atmosphere's rim round Mira */
 function placeBodies() {
-  centreOf(mira, mira.group.position);
-  centreOf(pip, pip.group.position);
+  for (const b of allBodies()) centreOf(b, b.group.position);
   skyView.rim.position.copy(mira.group.position);
+}
+
+/** a far planet is built when one comes within BUILD_AT of it (its ground then streams in as one gets near) and
+ * dropped when one is far from it again; one that is not built yet is only a disc in the sky */
+const building = new Set<string>();
+async function buildFar(id: string, camHome: Vector3) {
+  building.add(id);
+  const b = new Body(PLANETS[id], [], [], TERRAIN_WORKERS);
+  b.terrain.morphing = morphOn;
+  b.group.visible = false;
+  root.add(b.group);
+  farBodies.set(id, b);
+  const s = stateOf(b, { pos: new Vector3(), vel: new Vector3() });
+  await b.prebuild(camHome.clone().sub(s.pos));
+  building.delete(id);
+}
+function manageFar() {
+  const here = stateOf(body, fsA).pos.add(cam), s = { pos: new Vector3(), vel: new Vector3() };
+  for (const f of FAR) {
+    if (!skyView.farState(f.id, gameTime, s.pos, s.vel)) continue;
+    const d = s.pos.distanceTo(here), have = farBodies.get(f.id);
+    if (!have && d < BUILD_AT && !building.has(f.id)) void buildFar(f.id, here);
+    else if (have && have.built && d > DROP_AT && have !== body) {
+      have.dispose();
+      farBodies.delete(f.id);
+    }
+  }
 }
 
 /** builds the shaders of everything in the scene now, hidden or out of view too (the engine flames, the
@@ -572,7 +609,10 @@ debug.choice({
   label: 'Geomorphing',
   options: [{ label: 'an', value: 1 }, { label: 'aus', value: 0 }],
   get: () => (morphOn ? 1 : 0),
-  set: (v) => (mira.terrain.morphing = pip.terrain.morphing = morphOn = v > 0),
+  set: (v) => {
+    morphOn = v > 0;
+    for (const b of allBodies()) b.terrain.morphing = morphOn;
+  },
 });
 debug.slider({ label: 'Schiff max m/s', get: () => EXPEDITION.maxSpeed, set: (v) => (EXPEDITION.maxSpeed = v), min: 40, max: 400, step: 10 });
 debug.slider({ label: 'Schweben bis m/s', get: () => EXPEDITION.hoverMax, set: (v) => (EXPEDITION.hoverMax = v), min: 5, max: 60, step: 1 });
@@ -623,8 +663,10 @@ Object.assign(window, {
     /** direction to the sun (the same in every frame) */
     sun: sunDir,
     get pip() { return pip; },
-    /** a body's centre in the frame now */
-    centre: (id: string) => centreOf(id === 'pip' ? pip : mira, new Vector3()),
+    /** the bodies built so far, by id */
+    bodies: () => Object.fromEntries(allBodies().map((b) => [b.planet.id, b])),
+    /** a body's centre in the frame now (the body has to be built) */
+    centre: (id: string) => centreOf(allBodies().find((b) => b.planet.id === id) ?? mira, new Vector3()),
     get ready() { return ready; },
     debug,
     codex,
@@ -766,6 +808,10 @@ let fpsNext = 0;
 /** the find aimed at and the step of the analysis last ticked */
 let aimed: ReturnType<Scanner['aim']> = null;
 let tickStep = 0;
+/** a day on the planets with plain air, seconds of game time */
+const LOCAL_DAY = 1500;
+const localSpin = new Quaternion();
+const localSky: LocalSky = { up: new Vector3(), horizon: new Color(), zenith: new Color(), atm: 1, stars: 0 };
 const fwdTmp = new Vector3(), qInv = new Quaternion(), shadowGround = new Vector3(), viewDir = new Vector3();
 /** single presses and mouse movement wait here for the next physics step: a frame shorter than one step
  * (120 Hz screens, a short frame after a long one) runs no step, and they would be lost at its end */
@@ -921,7 +967,7 @@ function frame(now: number) {
           stride += walker.vel.length() * STEP;
           if (stride > (wi.run ? 2.2 : 1.6)) {
             stride = 0;
-            sound.step(body === mira ? surroundings().surface(tmp.copy(walker.pos).normalize()) : 'suit', atm, wi.run);
+            sound.step(body === mira ? surroundings().surface(tmp.copy(walker.pos).normalize()) : (body.planet.footstep ?? 'suit'), atm, wi.run);
           }
         }
       }
@@ -957,10 +1003,13 @@ function frame(now: number) {
   // near Pip the ship flies in Pip's frame, away from it in Mira's again (universe/frames.ts)
   if (inShip && ready && !boarding && !explosion && ship.mode !== 'wrecked') {
     const at = stateOf(body, fsA).pos.add(ship.pos);
-    // a pulse towards Mira leaves Pip's frame at once: where it arrives belongs to Mira
-    const id = ship.pulse?.target === 'mira' ? 'home'
-      : pickFrame(body === pip ? 'pip' : 'home', at, [{ id: 'pip', pos: stateOf(pip, fsB).pos, radius: pip.planet.radius }]);
-    setFrame(id === 'pip' ? pip : mira);
+    // on a pulse only the target's frame counts: one towards Mira (or away from where one is) leaves the frame at
+    // once, where it arrives belongs to the target
+    const pt = ship.pulse?.target;
+    const moons = allBodies().filter((b) => b !== mira && b.built && (!pt || b.planet.id === pt))
+      .map((b) => ({ id: b.planet.id, pos: stateOf(b, { pos: new Vector3(), vel: new Vector3() }).pos, radius: b.planet.radius }));
+    const id = pickFrame(body === mira ? 'home' : body.planet.id, at, moons);
+    setFrame(allBodies().find((b) => b.planet.id === id) ?? mira);
   }
 
   body.setMoving(inShip ? [] : shipColliders(ship));
@@ -1005,14 +1054,12 @@ function frame(now: number) {
   avatar.root.visible = !(inShip && ship.mode === 'wrecked') && cam.distanceTo(tmp.copy(avatar.root.position).addScaledVector(up, 1.2)) > 1.1;
   root.position.copy(cam).negate();
   camera.quaternion.copy(q);
+  manageFar();
   placeBodies();
-  mira.placeWater();
-  pip.placeWater();
+  for (const b of allBodies()) b.placeWater();
   waterTime.value = now / 1000;
   // the painted detail near the camera needs the eye in the frame of the body underfoot (bodies do not turn)
   setDetailOrigin(tmp.copy(cam).sub(body.group.position));
-  const other = body === mira ? pip : mira;
-  other.terrain.scan.on.value = 0;
   // the scan ring on the ground: its centre in view space
   const pl = scanner.pulse, ring = body.terrain.scan;
   if (pl) {
@@ -1022,20 +1069,33 @@ function frame(now: number) {
   } else ring.on.value = 0;
   mira.finds.update(adt);
   body.update(inShip ? cam : eye);
-  other.update(tmp.copy(inShip ? cam : eye).sub(other.group.position), 0.5);
+  // the others: as bodies only within DISC_FROM of them, farther off the sky draws them as discs
+  body.group.visible = true;
+  const viewer = inShip ? cam : eye;
+  for (const b of allBodies()) {
+    if (b === body) continue;
+    b.terrain.scan.on.value = 0;
+    const rel = tmp.copy(viewer).sub(b.group.position);
+    const near = b.built && rel.length() < DISC_FROM + b.planet.radius;
+    b.group.visible = near;
+    if (near) b.update(rel, 0.5);
+  }
 
   // the air thins with height over Mira: less haze, a darker sky, stars and planets come out
   const camHome = stateOf(body, fsA).pos.add(cam);
-  const p = mira.planet, k = p.radius / p.refRadius;
-  const camAlt = camHome.length() - p.radius - (p.seaLevel ?? 0);
+  // the air one is in: Mira's, or that of a planet with plain air (Dorn, Esse, Glas) when one is in its frame
+  const lp = body !== mira && !body.planet.airless && !body.planet.sky.air ? body : null;
+  const air = lp ?? mira, camAir = lp ? cam : camHome;
+  const p = air.planet, k = p.radius / p.refRadius;
+  const camAlt = camAir.length() - p.radius - (p.seaLevel ?? 0);
   atm = 1 - smooth(p.sky.fadeStart * k, p.sky.top * k, camAlt);
   const thin = Math.max(atm, 0.001) ** 2;
   // near the ground the haze over the distance (sky.haze), opening to the fog above with height over the ground
   const hz = p.sky.haze;
   let hazed = 0;
   if (hz) {
-    const dir = hazeDir.copy(camHome).normalize();
-    const overGround = camHome.length() - p.radius - Math.max(mira.ground.height(dir), p.seaLevel ?? -Infinity);
+    const dir = hazeDir.copy(camAir).normalize();
+    const overGround = camAir.length() - p.radius - Math.max(air.ground.height(dir), p.seaLevel ?? -Infinity);
     hazed = 1 - smooth(hz.low, hz.high, overGround);
   }
   fog.near = (hz ? p.sky.fogNear + (hz.near - p.sky.fogNear) * hazed : p.sky.fogNear) / thin;
@@ -1047,12 +1107,45 @@ function frame(now: number) {
   if (away < 1) day.advance(adt, up);
   sunDir.copy(day.sunDir);
   skyView.setSpin(day.spin);
-  if (away > 0) {
+  // a day of its own on a planet with plain air: the sun from the planet turns round the axis of Mira's day
+  // (the ground does not turn, the sky does; the stars stand still for now)
+  let dayf = 1;
+  if (lp) {
+    sunDir.copy(orbits.sun).applyQuaternion(day.spin).sub(stateOf(body, fsB).pos).normalize()
+      .applyQuaternion(localSpin.setFromAxisAngle(day.axis, ((gameTime + lp.planet.seed * 0.37) / LOCAL_DAY) * Math.PI * 2));
+    skyView.setSun(sunDir);
+    const upL = hazeDir.copy(cam).normalize();
+    dayf = smooth(-0.12, 0.12, upL.dot(sunDir));
+    const ls = localSky, sk = lp.planet.sky, dark = 0.08 + 0.92 * dayf;
+    ls.up.copy(upL);
+    ls.horizon.set(sk.horizon).multiplyScalar(dark);
+    ls.zenith.set(sk.zenith).multiplyScalar(dark * dark);
+    ls.atm = atm;
+    ls.stars = 1 - dayf * atm;
+    skyView.setLocal(ls);
+  } else {
+    skyView.setLocal(null);
+  }
+  if (!lp && away > 0) {
     sunDir.copy(orbits.sun).applyQuaternion(day.spin).addScaledVector(camHome, -away).normalize();
     skyView.setSun(sunDir);
   }
   skyView.update(camHome, fwdTmp.set(0, 0, -1).applyQuaternion(q), gameTime, atm);
-  if (skyView.air) {
+  // Mira's shell of air belongs to Mira seen from nearby; farther off the disc stands for it
+  skyView.rim.visible = mira.group.visible;
+  // the thin glow round a planet seen from space: of the one one is at
+  for (const b of allBodies()) b.rim?.update(sunDir, b === lp ? Math.min(1, (1 - atm) * 1.5) * 0.9 : 0);
+  if (lp) {
+    // the plain air: fog in the colour of its horizon, sunlight fading with the sun, a sky light that turns dark at night
+    const hzc = lp.planet.sky.haze;
+    fog.color.copy(localSky.horizon);
+    if (hzc) fog.color.lerp(hazeTint.set(hzc.tint).multiplyScalar(0.12 + 0.88 * dayf), hzc.amount * hazed);
+    sun.color.copy(SUN_COLOR).multiplyScalar(dayf);
+    hemi.color.copy(localSky.zenith).lerp(NIGHT_LIGHT, 1 - dayf);
+    hemi.intensity = LOOK.ambient * (0.5 + 0.5 * atm * dayf);
+    lookUniforms.uRim.value = LOOK.rim * (0.2 + 0.8 * dayf);
+    glowNight.value = 1 - dayf;
+  } else if (skyView.air) {
     // the air at the camera (render/scatter.ts): haze in the colour of the horizon where one looks, sunlight
     // reddened by the air and gone on the night side, a sky light that turns dark blue at night
     const L = skyView.light;
@@ -1078,13 +1171,15 @@ function frame(now: number) {
     wasSpace = space;
   }
   // the soundscape: life is heard near the ground, by day other voices than at night
+  const mp = mira.planet;
   const hearDir = hazeDir.copy(camHome).normalize();
-  const overGround = camHome.length() - p.radius - Math.max(mira.ground.height(hearDir), p.seaLevel ?? -Infinity);
+  const overGround = camHome.length() - mp.radius - Math.max(mira.ground.height(hearDir), mp.seaLevel ?? -Infinity);
   const sur = surroundings();
   sur.update(hearDir, now / 1000, dt);
   sound.update({
-    day: skyView.air ? skyView.light.day : 1,
-    near: 1 - smooth(30, 400, overGround),
+    day: lp ? dayf : skyView.air ? skyView.light.day : 1,
+    // Mira's life is heard on Mira only
+    near: lp ? 0 : 1 - smooth(30, 400, overGround),
     coast: sur.coast,
     lush: sur.lush,
     dry: sur.dry,

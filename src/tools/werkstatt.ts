@@ -14,6 +14,9 @@ import {
 import { MIRA_FINDS } from '../data/finds/mira';
 import { MIRA } from '../data/planets/mira';
 import { PIP } from '../data/planets/pip';
+import { DORN } from '../data/planets/dorn';
+import { ESSE } from '../data/planets/esse';
+import { GLAS } from '../data/planets/glas';
 import { MIRA_SITES } from '../data/sites/mira';
 import { HOME_SYSTEM } from '../data/system';
 import type { Palette, PlanetData, TerrainParams } from '../data/types';
@@ -30,6 +33,9 @@ import { Body } from '../world/world';
 const BODIES: Record<string, { planet: PlanetData; sites: typeof MIRA_SITES; finds: typeof MIRA_FINDS; anchor: Vector3 }> = {
   mira: { planet: MIRA, sites: MIRA_SITES, finds: MIRA_FINDS, anchor: new Vector3(MIRA_SITES[0].dir.x, MIRA_SITES[0].dir.y, MIRA_SITES[0].dir.z) },
   pip: { planet: PIP, sites: [], finds: [], anchor: new Vector3(0.3, 0.8, 0.5) },
+  dorn: { planet: DORN, sites: [], finds: [], anchor: new Vector3(0.3, 0.8, 0.5) },
+  esse: { planet: ESSE, sites: [], finds: [], anchor: new Vector3(0.3, 0.8, 0.5) },
+  glas: { planet: GLAS, sites: [], finds: [], anchor: new Vector3(0.3, 0.8, 0.5) },
 };
 const VIEWS = [
   { id: 'weit', name: 'weit weg' },
@@ -251,8 +257,11 @@ function place(v: { eye: Vector3; at: Vector3 }) {
     hemi.color.set(p.sky.zenith).lerp(NIGHT_LIGHT, 1 - light.day);
     hemi.intensity = LOOK.ambient * (0.3 + 0.7 * atm * light.day);
   } else {
+    // a planet with a plain sky (no scattering: Dorn, Esse, Glas): the fog in the colour of its horizon
     sun.color.copy(SUN_COLOR);
-    hemi.color.set(0x5c9de0);
+    fog.color.set(p.sky.horizon);
+    if (hz) fog.color.lerp(new Color(hz.tint), hz.amount * hazed);
+    hemi.color.set(p.sky.zenith);
     hemi.intensity = LOOK.ambient * (0.3 + 0.7 * atm);
   }
   const ground = up.clone().multiplyScalar(p.radius + Math.max(body!.ground.height(up), p.seaLevel ?? -Infinity));
@@ -473,7 +482,7 @@ function buildBar() {
       el.append(b);
     });
   };
-  add('bodies', 'body', [{ id: 'mira', name: 'Mira' }, { id: 'pip', name: 'Pip' }], (id) => choose('body', id));
+  add('bodies', 'body', [{ id: 'mira', name: 'Mira' }, { id: 'pip', name: 'Pip' }, { id: 'dorn', name: 'Dorn' }, { id: 'esse', name: 'Esse' }, { id: 'glas', name: 'Glas' }], (id) => choose('body', id));
   add('views', 'view', VIEWS.map((v) => ({ id: v.id, name: v.name })), (id) => choose('view', id));
   add('layers', 'layer', LAYERS.map((l) => ({ id: l.id, name: l.name })), (id) => choose('layer', id));
   document.getElementById('sheet')!.onclick = () => choose('sheet', '');

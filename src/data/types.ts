@@ -105,6 +105,26 @@ export interface PlanetData {
   terrain: TerrainParams;
   palette: Palette;
   sky: Sky;
+  /** how much of what grows there (world/scatter.ts), as a share of Mira's: all 1 when left out */
+  life?: Life;
+  /** what it is, for the map: 'Heimatplanet', 'Mond', 'Wüste' */
+  type?: string;
+  /** the sound of steps on it (audio/steps.ts), where it does not depend on the biome (everything but Mira) */
+  footstep?: 'grass' | 'sand' | 'rock' | 'snow' | 'suit';
+}
+
+/** shares of Mira's density per kind of plant and stone, 0..; and the colour of the stones */
+export interface Life {
+  trees?: number;
+  forest?: number;
+  bushes?: number;
+  grass?: number;
+  rocks?: number;
+  glow?: number;
+  palms?: number;
+  /** stones on slopes: share of the steep places that carry one (Mira 0.35) */
+  scree?: number;
+  rockColor?: number;
 }
 
 export type SiteKind = 'start' | 'landmark';

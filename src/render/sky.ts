@@ -76,7 +76,7 @@ void main() {
 
 // the home planet's atmosphere from outside: a glowing rim, lit on the day side; with logarithmic depth
 // like the rest of the scene, so the terrain in front of it hides it
-const RIM_V = `
+export const RIM_V = `
 #include <common>
 #include <logdepthbuf_pars_vertex>
 varying vec3 vN, vW;
@@ -87,7 +87,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
   #include <logdepthbuf_vertex>
 }`;
-const RIM_F = `
+export const RIM_F = `
 #include <logdepthbuf_pars_fragment>
 uniform vec3 uColor, uSun;
 uniform float uShow;
@@ -157,6 +157,53 @@ interface FarPlanet {
   radius: number;
   mesh: Mesh;
   mat: ShaderMaterial;
+  /** the home planet itself: it sits at the origin of the home frame, not on a circle */
+  home: boolean;
+}
+
+/** a planet with real ground is drawn as a body within this distance, and as a disc beyond it (metres) */
+export const DISC_FROM = 150000;
+
+/**
+ * The air of a planet without a scattering model (Dorn, Esse, Glas) while one is at it or near it: the dome
+ * takes its colours, up and fade instead of the home planet's. main.ts computes them every frame.
+ */
+export interface LocalSky {
+  up: Vector3;
+  horizon: Color;
+  zenith: Color;
+  /** 1 on the ground .. 0 in space */
+  atm: number;
+  /** 0..1: how many stars show (night, or high up) */
+  stars: number;
+}
+
+/** the thin glowing edge round a planet with plain air, as seen from space (the old rim, for any body) */
+export class PlainRim {
+  readonly mesh: Mesh;
+  private mat: ShaderMaterial;
+
+  constructor(radius: number, color: number) {
+    this.mat = new ShaderMaterial({
+      vertexShader: RIM_V, fragmentShader: RIM_F, side: FrontSide, transparent: true, blending: AdditiveBlending, depthWrite: false,
+      uniforms: { uColor: { value: new Color(color) }, uSun: { value: new Vector3(1, 0, 0) }, uShow: { value: 0 }, ...gradeUniforms },
+    });
+    // a thin shell that hugs the planet (the real air is far thicker than looks right)
+    this.mesh = new Mesh(new SphereGeometry(radius * 1.07, 96, 48), this.mat);
+    this.mesh.visible = false;
+  }
+
+  /** sun: direction to the sun in the planet's frame; show: 0 (from the ground) .. 0.9 (from space) */
+  update(sun: Vector3, show: number) {
+    (this.mat.uniforms.uSun.value as Vector3).copy(sun);
+    this.mat.uniforms.uShow.value = show;
+    this.mesh.visible = show > 0.01;
+  }
+
+  dispose() {
+    this.mesh.geometry.dispose();
+    this.mat.dispose();
+  }
 }
 
 const tmp = new Vector3(), toSun = new Vector3(), dir = new Vector3();
@@ -203,6 +250,10 @@ export class Sky {
   /** the sky's turn for day and night (universe/day.ts) */
   private spin = new Quaternion();
   private starPoints: Points[] = [];
+  /** the air of another planet, while one is at it (setLocal); the dome's own colours to go back to */
+  private local: LocalSky | null = null;
+  private horizon0: Color;
+  private zenith0: Color;
   readonly light: AirLight = { fog: new Color(), sun: new Color(1, 1, 1), zenith: new Color(), day: 1 };
 
   constructor(private sys: SystemData, private planet: PlanetData, private frame: OrbitFrame, sunDir: Vector3) {
@@ -211,6 +262,8 @@ export class Sky {
     this.sunDir = sunDir.clone().normalize();
     this.sunDir0 = this.sunDir.clone();
     const horizon = new Color(sky.horizon), zenith = new Color(sky.zenith);
+    this.horizon0 = horizon.clone();
+    this.zenith0 = zenith.clone();
     this.dome = new ShaderMaterial({
       vertexShader: DOME_V, fragmentShader: DOME_F, side: BackSide, depthTest: false, depthWrite: false,
       uniforms: {
@@ -267,7 +320,21 @@ export class Sky {
       });
       const mesh = new Mesh(new SphereGeometry(1, 32, 16), mat);
       mesh.frustumCulled = false;
-      this.planets.push({ id: b.id, radius: b.radius, mesh, mat });
+      this.planets.push({ id: b.id, radius: b.radius, mesh, mat, home: false });
+      this.group.add(mesh);
+    }
+    // the home planet too, a disc for when it is far off (seen from Dorn): its blue-green with a pale blue edge
+    {
+      const mat = new ShaderMaterial({
+        vertexShader: PLANET_V, fragmentShader: PLANET_F, depthTest: false, depthWrite: false,
+        uniforms: {
+          uColor: { value: new Color(0x4f9a8e) }, uRim: { value: new Color(0x7ab8ff) }, uHasRim: { value: 1 },
+          uSun: { value: new Vector3() }, uHaze: { value: new Color() }, uVis: { value: 1 }, ...gradeUniforms,
+        },
+      });
+      const mesh = new Mesh(new SphereGeometry(1, 32, 16), mat);
+      mesh.frustumCulled = false;
+      this.planets.push({ id: planet.id, radius: planet.radius, mesh, mat, home: true });
       this.group.add(mesh);
     }
 
@@ -323,6 +390,11 @@ export class Sky {
     this.sun.position.copy(this.sunDir).multiplyScalar(SKY_R * 0.95);
   }
 
+  /** the air of another planet while one is at it, or null (main.ts, every frame, before update) */
+  setLocal(l: LocalSky | null) {
+    this.local = l;
+  }
+
   /** where a far planet is and how it moves (home planet frame, with the day's turn), as drawn in the sky */
   farState(id: string, t: number, pos: Vector3, vel: Vector3): boolean {
     const b = this.sys.bodies.find((x) => x.id === id);
@@ -348,28 +420,42 @@ export class Sky {
       this.shellOut!.visible = !inside;
     }
 
+    // the air of another planet (Dorn, Esse, Glas) while one is at it: its colours, its up, its fade
+    const du = this.dome.uniforms, lc = this.local;
+    (du.uHorizon.value as Color).copy(lc ? lc.horizon : this.horizon0);
+    (du.uZenith.value as Color).copy(lc ? lc.zenith : this.zenith0);
+    if (lc) {
+      (du.uUp.value as Vector3).copy(lc.up);
+      du.uAtm.value = lc.atm;
+      du.uOldSky.value = 1;
+      starVis = lc.stars;
+    } else du.uOldSky.value = this.air ? 0 : 1;
     for (const m of this.stars) {
       m.color.setScalar(starVis);
       m.visible = starVis > 0.01;
     }
     // what lies behind a planet in the sky, roughly: so it fades into the day sky
-    this.haze.set(sky.horizon).lerp(new Color(sky.zenith), 0.6).multiplyScalar(atm);
+    if (lc) this.haze.copy(lc.horizon).lerp(lc.zenith, 0.6).multiplyScalar(lc.atm);
+    else this.haze.set(sky.horizon).lerp(new Color(sky.zenith), 0.6).multiplyScalar(atm);
     // nearer planets are drawn later, over farther ones
     const order: { p: FarPlanet; d: number }[] = [];
     for (const p of this.planets) {
-      const body = this.sys.bodies.find((b) => b.id === p.id)!;
-      bodyPosition(body, this.frame, t, tmp).applyQuaternion(this.spin);
+      // (the home planet sits at the origin; the others on their circles, turned with the sky)
+      if (p.home) tmp.set(0, 0, 0);
+      else bodyPosition(this.sys.bodies.find((b) => b.id === p.id)!, this.frame, t, tmp).applyQuaternion(this.spin);
       toSun.copy(this.frame.sun).applyQuaternion(this.spin).sub(tmp).normalize();
       dir.copy(tmp).sub(cam);
       const d = dir.length();
       dir.divideScalar(d);
+      // near enough, the planet is a real body (terrain) and the disc only gets in its way
+      p.mesh.visible = d > DISC_FROM;
       const ang = Math.max(MIN_ANG, Math.asin(Math.min(1, p.radius / d)));
       const at = SKY_R * 0.9;
       p.mesh.position.copy(dir).multiplyScalar(at);
       p.mesh.scale.setScalar(at * Math.tan(ang));
       (p.mat.uniforms.uSun.value as Vector3).copy(toSun);
       (p.mat.uniforms.uHaze.value as Color).copy(this.haze);
-      p.mat.uniforms.uVis.value = 0.3 + 0.7 * (1 - atm);
+      p.mat.uniforms.uVis.value = 0.3 + 0.7 * (1 - (lc ? lc.atm : atm));
       order.push({ p, d });
     }
     order.sort((a, b) => b.d - a.d).forEach((o, i) => (o.p.mesh.renderOrder = -80 + i * 0.01));

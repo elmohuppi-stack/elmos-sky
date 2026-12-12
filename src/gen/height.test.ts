@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MIRA } from '../data/planets/mira';
+import { PLANETS } from '../data/planets';
 import { PIP } from '../data/planets/pip';
 import { MIRA_SITES } from '../data/sites/mira';
 import { GENERATOR_VERSION, makeGround } from './height';
@@ -139,4 +140,22 @@ describe('Pip ground', () => {
       expect(Math.abs(g.height(d) - g.height(n))).toBeLessThan(0.05);
     }
   });
+});
+
+describe('the other planets', () => {
+  for (const p of Object.values(PLANETS).filter((x) => x.id !== 'mira' && x.id !== 'pip')) {
+    it(`${p.name}: finite, repeatable heights with land to walk on`, () => {
+      const g = makeGround(p, []), g2 = makeGround(p, []);
+      const r = rng(11);
+      let land = 0;
+      for (let i = 0; i < 3000; i++) {
+        const d = normalize(r() - 0.5, r() - 0.5, r() - 0.5);
+        const h = g.height(d);
+        expect(Number.isFinite(h)).toBe(true);
+        expect(g2.height(d)).toBe(h);
+        if (h > (p.seaLevel ?? -Infinity)) land++;
+      }
+      expect(land).toBeGreaterThan(900);
+    });
+  }
 });
