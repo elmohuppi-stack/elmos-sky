@@ -39,7 +39,7 @@ Reihenfolge der Erschließung: Mira → Pip → Dorn → Glas → Esse.
 | Schiff in der Atmosphäre | bis 150 m/s |
 | Schiff im All | bis 2 km/s |
 | Pulsantrieb | bis 30 km/s |
-| Atmosphärenhöhe | Mira: der Himmel verblasst zwischen 1,2 und 7 km über Grund zu Schwarz (Daten des Planeten, `sky.fadeStart` und `sky.top`) |
+| Atmosphärenhöhe | Mira: der Himmel verblasst zwischen 0,6 und 3,5 km über Grund zu Schwarz, darüber beginnt das All (bis 0.1.21: 1,2 und 7 km) (Daten des Planeten, `sky.fadeStart` und `sky.top`) |
 | Abstand Mira – Pip | 15 km |
 | Abstand benachbarter Planeten | 300–800 km |
 
@@ -117,7 +117,8 @@ Ein kompaktes VTOL-Expeditionsschiff. Es ist Fahrzeug, Lager, Rücksetzpunkt und
 - **Schwebemodus** nahe am Boden: hält Höhe automatisch, bleibt waagerecht, treibt langsam in Blickrichtung. Landen mit G auf jeder ausreichend flachen Fläche: Die vier Füße dürfen höchstens 1,2 m Höhenunterschied haben, Wasser ist kein Landeplatz. Landen geht unter 40 m über Grund und langsamer als 10 m/s.
 - **Flugmodus** in der Atmosphäre: schnelles Vorwärtsfliegen, die Flugbahn folgt der Nase, Querneigung in Kurven, automatische Stabilisierung zum Horizont.
 - **Raummodus** im All: kein Horizont, freies Rollen, X bremst auf Stillstand.
-- **Pulsantrieb**: nur im All, Ziel anvisieren und halten; bremst vor dem Planeten automatisch ab.
+- **Pulsantrieb**: nur im All, Ziel anvisieren und halten; bremst vor dem Planeten automatisch ab. Seit 0.1.22 fliegt er zum Ziel, das mit T oder auf der Systemkarte (M) gewählt ist, ohne Ziel zu dem Körper vor der Nase. Er erreicht auch Esse, Dorn und Glas und hält dort in 2,5 Radien Abstand. Landen kann man dort erst, wenn die Planeten Gelände bekommen.
+- **Ziel und Systemkarte (seit 0.1.22):** T wählt den Körper vor dem Blick, sonst der Reihe nach den nächsten (zuletzt kein Ziel). Das Ziel hat am Bildschirm einen Rahmen mit Name und Entfernung, außerhalb des Bildes einen Pfeil am Rand. Die Anzeige unten nennt Entfernung zur Oberfläche, Annäherung und Ankunftszeit. Im All tragen alle Körper ihren Namen. Höhen zählen vom nächsten Körper, nicht mehr immer von Mira. M öffnet die Systemkarte: die Sonne mit den Bahnen der Planeten, daneben Mira mit Pip, das Schiff als Pfeil, und eine Liste mit Entfernung, Ankunftszeit und ob man landen kann. Ein Klick oder T wählt das Ziel.
 - Leichte Berührungen mit Boden, Wasser, Bäumen oder Felsen lassen das Schiff abprallen. **Wer schneller als 20 m/s in eine Fläche hineinfliegt (gemessen quer zum Hang), zerstört das Schiff:** Explosion, ein paar Sekunden später steht ein neues Schiff an der Absturzstelle, der Spieler sitzt darin. Es geht nichts verloren (Designregel 5); sobald es Fracht gibt, bleibt sie erhalten.
 - **Landeautomatik (L):** sucht nahe dem Punkt, an dem das Schiff zum Stehen käme, einen trockenen, ebenen Platz ohne Bäume, fliegt dorthin, sinkt über einen Trichter ab und landet. Jede eigene Steuerung (Schub, Steigen, Seitwärts, Bremsen, G, L) übernimmt wieder.
 - **Künstlicher Horizont (H):** eine Kugel mit Himmel und Boden um das Schiff, Querneigungsskala, Himmelsrichtungen, Flugbahnmarke und Landeplatz der Automatik; darunter Kurs, Neigung und Steig- oder Sinkrate (nach Oliversums Navball).
@@ -198,7 +199,8 @@ Weitere Orte (je 2–3 pro Planet, ohne Rätselpflicht): Wracks, Kartografen-Ste
 | Linke Maustaste | Werkzeug (Abbau) |
 | B | Modul platzieren |
 | TAB | Codex und Inventar |
-| M | Karte |
+| M | Karte (seit 0.1.22 die Systemkarte; Klick oder T wählt das Ziel) |
+| T | Ziel wählen (seit 0.1.22) |
 | N, zweimal | Notruf: Schiff und Spieler zurück zum Startplatz |
 | ESC | Pause |
 
@@ -211,7 +213,7 @@ Weitere Orte (je 2–3 pro Planet, ohne Rätselpflicht): Wracks, Kartografen-Ste
 | A / D oder ← / → | Seitwärts |
 | Q / E | Rollen (nur im Flug) |
 | Leertaste / C | Steigen / Sinken; Leertaste gelandet: starten |
-| Shift | Boost; im All halten: Pulsantrieb |
+| Shift | Boost; im All halten: Pulsantrieb zum Ziel |
 | X | Stabilisieren, Stillstand (halten) |
 | G | Landen / Starten |
 | L | Landeautomatik an / aus |
@@ -221,7 +223,9 @@ Weitere Orte (je 2–3 pro Planet, ohne Rätselpflicht): Wracks, Kartografen-Ste
 | V | Cockpit / Third Person |
 | Mausrad | Abstand der Kamera |
 | F | Scan-Puls |
-| T | Signal-Empfänger |
+| T | Ziel wählen (seit 0.1.22) |
+| M | Systemkarte |
+| Signal-Empfänger | Taste noch offen: T ist seit 0.1.22 das Ziel |
 
 Ton und Musik sind im Startbildschirm (auch in der Pause) einzeln an- und ausschaltbar; die Wahl wird im Browser gespeichert.
 

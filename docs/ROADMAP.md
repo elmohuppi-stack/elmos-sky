@@ -311,6 +311,25 @@ Die Messung von 0.1.21 hat keine Hänger. Auf dem Flug nach Pip dauerte ein einz
 
 **Phase 3 ist damit gebaut.** Offen ist nur ihre Abnahme: Wirkt ein Bildschirmfoto von Mira wie ein Spiel mit eigenem Stil? Das kann nur ein Blick von außen entscheiden. Die 60 FPS mit voller Vegetation halten die schonenden Messungen ein.
 
+## Zwischenschritt – Ziel und Systemkarte (0.1.22)
+
+Aus einem Spieltest am 12. Dezember 2026: Beim Flug nach Pip zeigte die Anzeige Höhe und Entfernung immer zu Mira, und man konnte kein Ziel wählen. Vorgezogen, weil weitere Ziele (unten) ohne Navigation nicht zu finden wären.
+
+- [x] **Ziele** (`src/universe/nav.ts`): Mira, Pip, Esse, Dorn und Glas, jeweils mit Mittelpunkt und Bewegung im aktuellen Bezugssystem. Die fernen Planeten stehen dort, wo der Himmel sie zeichnet.
+- [x] **T wählt ein Ziel:** den Körper vor dem Blick, sonst der Reihe nach den nächsten, zuletzt keines. Das geht zu Fuß und im Schiff.
+- [x] **Am Bildschirm** (`src/ui/nav.ts`): ein Rahmen um das Ziel mit Name und Entfernung, außerhalb des Bildes ein Pfeil am Rand. Im All tragen alle Körper ihren Namen.
+- [x] **Anzeige:** Höhen zählen vom nächsten Körper statt immer von Mira. Eine eigene Zeile nennt das Ziel mit Entfernung zur Oberfläche, Annäherung und Ankunftszeit.
+- [x] **Systemkarte (M)** (`src/ui/systemmap.ts`): die Sonne mit den Bahnen der Planeten, daneben Mira mit Pip in eigenem Maßstab, das Schiff als Pfeil. Dazu eine Liste mit Entfernung, Ankunftszeit und ob man landen kann. Die Maus bewegt einen Zeiger, ein Klick oder T wählt das Ziel, ↑ ↓ gehen durch die Liste.
+- [x] **Pulsantrieb zum Ziel:** Shift fliegt zum gewählten Ziel, egal wohin die Nase zeigt, ohne Ziel wie bisher zu dem Körper vor der Nase. Er erreicht jetzt auch Esse, Dorn und Glas. Unterwegs hält er mit ihrer Bahn Schritt, er hält 2,5 Radien vor ihnen an, und in ihrer Nähe treibt das Schiff mit dem Planeten mit. Näher als 1,6 Radien kommt man nicht, denn landen kann man dort noch nicht.
+- [x] **Miras Tag gilt bei Mira:** Jenseits von Pip bleibt die Tageszeit stehen, sonst würden die fernen Planeten mit dem Himmel herumrasen. Die Sonne wird dort von der eigenen Stelle aus gesehen, nicht von Mira aus.
+- [x] Tests für Ziele, Entfernungen, Pulsantrieb zum gewählten und zu einem bewegten Ziel und das Mitführen.
+
+Geprüft am 12. Dezember 2026 auf einem Linux-Laptop (i7 der 11. Generation): Typprüfung, alle Tests und der Build laufen durch. Im Browser getestet: T zu Fuß und im Schiff, Zielrahmen und Pfeil am Rand, die Systemkarte mit Zeiger, Liste und Pfeiltasten, und der Pulsantrieb von Mira zu Dorn. Er kam 10 km vor Dorns Mittelpunkt an und stand dort still zum Planeten. Die Anzeige nennt dort „Bei Dorn“, Geschwindigkeit und Steigrate zählen gegen den nächsten Körper, auch im künstlichen Horizont. Auf diesem Laptop braucht ein Geländetest länger als die 30 s, die für den M2 gesetzt sind; mit längerer Grenze besteht er. Offen: eine Messung auf dem M2, mit der vorigen Version vergleichbar.
+
+**Niedrigere Atmosphäre (0.1.22):** Der Himmel verblasst jetzt zwischen 0,6 und 3,5 km statt zwischen 1,2 und 7 km, und der Raummodus beginnt bei 3,5 km. Wer von der Absturzstelle senkrecht steigt, ist damit etwa doppelt so schnell im All. Die Streuung (Himmelsfarben, Rand aus dem All) ist davon unberührt: Ihre Lufthülle reicht ohnehin nur 3 km hoch. Die Werte stehen in `sky.fadeStart` und `sky.top` in `src/data/planets/mira.ts`. Die Beschreibungen von Phase 2 oben nennen noch 7 km, so war es bis 0.1.21.
+
+**Vorgeschlagen als Nächstes:** Esse, Dorn und Glas als Rohfassung begehbar machen, jeder in seinem Stil (Gelände und Palette in der Planetenwerkstatt, eigenes Bezugssystem wie bei Pip), dazu vielleicht zwei oder drei kleine Monde. Rätsel, Gefahren und Tiere bleiben in den Phasen 6 bis 8. Das ändert die Reihenfolge der Roadmap und ist noch nicht entschieden.
+
 ## Phase 4 – Entdecken (ca. 6–8 Wochen)
 
 Baut auf dem Verstehens-Test aus Phase 1b auf.

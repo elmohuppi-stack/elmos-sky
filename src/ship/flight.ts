@@ -53,23 +53,30 @@ export interface Ship {
   auto: AutoLand | null;
   /** space: mouse turns still to come (rad), so they are spread over a few steps */
   spin: { yaw: number; pitch: number };
-  /** the pulse drive, while it carries the ship: towards which target; asked: Shift held without a target */
-  pulse: { target: string } | null;
+  /** the pulse drive, while it carries the ship: towards which target, and how far the target's own motion is
+   * taken on already (0..1 over the first seconds, so the ship does not jerk); asked: Shift held without a target */
+  pulse: { target: string; mix: number } | null;
   pulseAsked: boolean;
 }
 
-/** a place the pulse drive can go: its centre (frame now) and how far from it the ship stops, m */
+/** a place the pulse drive can go: its centre (frame now) and how far from it the ship stops, m; vel: how
+ * it moves in the frame (the far planets on their circles), the pulse matches it on the way */
 export interface PulseTarget {
   id: string;
   name: string;
   pos: Vector3;
   stop: number;
+  vel?: Vector3;
 }
 
-/** what the ship needs to know about space: where it begins (m over the ground) and where the pulse drive can go */
+/** what the ship needs to know about space: where it begins (m over the ground) and where the pulse drive can go;
+ * selected: the target picked with T or on the map, the pulse goes there wherever the nose points;
+ * drift: how the space the ship floats in moves (near a far planet, its motion), the ship is carried along */
 export interface SpaceInfo {
   ceiling: number;
   targets: PulseTarget[];
+  selected?: string | null;
+  drift?: Vector3;
 }
 
 export interface ShipInput {
@@ -115,6 +122,7 @@ const BODY_R = 4;
 const up = new Vector3(), right = new Vector3(), target = new Vector3(), diff = new Vector3(), d = new Vector3();
 const nose = new Vector3(), want = new Vector3(), sUp = new Vector3(), tmp = new Vector3(), qd = new Quaternion();
 const qt = new Quaternion(), qi = new Quaternion(), m = new Matrix4(), xAxis = new Vector3();
+const carried = new Vector3();
 
 /** the surface under direction dir: the ground, or the sea where it is higher */
 export function surfaceR(world: WalkWorld, dir: Vector3): number {
@@ -438,28 +446,42 @@ function stepSpace(s: Ship, inp: ShipInput, spec: ShipSpec, dt: number, clear: n
   sUp.set(0, 1, 0).applyQuaternion(s.q);
   right.set(-1, 0, 0).applyQuaternion(s.q);
 
-  // the pulse drive: Shift held with Mira or Pip in front of the nose
+  // the pulse drive: Shift held, towards the target picked (T, map) or else the one in front of the nose
   if (!inp.boost) {
     if (s.pulse) msgs.push('Pulsantrieb aus');
     s.pulse = null;
     s.pulseAsked = false;
   } else if (!s.pulse && !s.pulseAsked) {
-    let best: PulseTarget | null = null, bestAngle = (12 * Math.PI) / 180;
-    for (const t of info.targets) {
-      const a = Math.acos(Math.min(1, Math.max(-1, diff.subVectors(t.pos, s.pos).normalize().dot(nose))));
-      if (a < bestAngle && t.pos.distanceTo(s.pos) > t.stop + 50) {
-        bestAngle = a;
-        best = t;
+    const far = (t: PulseTarget) => t.pos.distanceTo(s.pos) > t.stop + 50;
+    let best: PulseTarget | null = info.targets.find((t) => t.id === info.selected) ?? null;
+    if (best && !far(best)) {
+      msgs.push(`Schon bei ${best.name}`);
+      best = null;
+      s.pulseAsked = true;
+    }
+    if (!best && !s.pulseAsked) {
+      let bestAngle = (12 * Math.PI) / 180;
+      for (const t of info.targets) {
+        const a = Math.acos(Math.min(1, Math.max(-1, diff.subVectors(t.pos, s.pos).normalize().dot(nose))));
+        if (a < bestAngle && far(t)) {
+          bestAngle = a;
+          best = t;
+        }
       }
+      if (!best) msgs.push('Pulsantrieb: Ziel wählen (T, Karte M) oder vor die Nase nehmen');
     }
     s.pulseAsked = true;
     if (best) {
-      s.pulse = { target: best.id };
+      s.pulse = { target: best.id, mix: 0 };
       msgs.push(`Pulsantrieb: Kurs auf ${best.name}`);
-    } else msgs.push('Pulsantrieb: Mira oder Pip vor die Nase nehmen');
+    }
   }
   const goal = s.pulse ? info.targets.find((t) => t.id === s.pulse!.target) : undefined;
   if (s.pulse && !goal) s.pulse = null;
+  // speeds count against the space the ship moves in: the target's motion on the way, near a far planet its drift
+  const carry = goal ? (goal.vel ? carried.copy(goal.vel).multiplyScalar(s.pulse!.mix) : undefined) : info.drift;
+  if (goal) s.pulse!.mix = Math.min(1, s.pulse!.mix + dt / 3);
+  if (carry) s.vel.sub(carry);
   let sp = s.vel.length();
   if (goal) {
     diff.subVectors(goal.pos, s.pos);
@@ -480,6 +502,7 @@ function stepSpace(s: Ship, inp: ShipInput, spec: ShipSpec, dt: number, clear: n
       s.vel.set(0, 0, 0);
       msgs.push(`Angekommen bei ${goal.name}`);
     }
+    if (carry) s.vel.add(carry);
     return;
   }
 
@@ -496,6 +519,7 @@ function stepSpace(s: Ship, inp: ShipInput, spec: ShipSpec, dt: number, clear: n
   const room = Math.max(0, clear - info.ceiling * 0.9);
   const cap = spec.maxSpeed + Math.sqrt(2 * spec.spaceAccel * room);
   if (into > cap) s.vel.addScaledVector(up, into - cap);
+  if (carry) s.vel.add(carry);
 }
 
 /** out of space into the air: the heading and pitch from the nose, the roll kept and let go slowly */

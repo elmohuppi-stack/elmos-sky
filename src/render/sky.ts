@@ -13,7 +13,7 @@ import {
 } from 'three';
 import type { PlanetData, SystemData } from '../data/types';
 import { rng } from '../gen/noise';
-import { bodyPosition, type OrbitFrame } from '../universe/orbits';
+import { bodyPosition, bodyVelocity, type OrbitFrame } from '../universe/orbits';
 import { gradeUniforms, LOOK_GLSL } from './look';
 import { type Air, airOf, exposed, scatter, SCATTER_GLSL, scatterUniforms, type V3 } from './scatter';
 
@@ -310,11 +310,26 @@ export class Sky {
   /** turns the sky for the time of day: sun, far planets and stars (universe/day.ts) */
   setSpin(q: Quaternion) {
     this.spin.copy(q);
-    this.sunDir.copy(this.sunDir0).applyQuaternion(q);
+    this.setSun(tmp.copy(this.sunDir0).applyQuaternion(q));
+    for (const p of this.starPoints) p.quaternion.copy(q);
+  }
+
+  /** the direction to the sun as seen from the camera: far from the home planet (at Dorn, say) it is no longer
+   *  the home planet's direction (main.ts, after setSpin) */
+  setSun(dir: Vector3) {
+    this.sunDir.copy(dir).normalize();
     (this.dome.uniforms.uSun.value as Vector3).copy(this.sunDir);
     (this.rimMat.uniforms.uSun.value as Vector3).copy(this.sunDir);
     this.sun.position.copy(this.sunDir).multiplyScalar(SKY_R * 0.95);
-    for (const p of this.starPoints) p.quaternion.copy(q);
+  }
+
+  /** where a far planet is and how it moves (home planet frame, with the day's turn), as drawn in the sky */
+  farState(id: string, t: number, pos: Vector3, vel: Vector3): boolean {
+    const b = this.sys.bodies.find((x) => x.id === id);
+    if (!b || b.parent !== 'sun') return false;
+    bodyPosition(b, this.frame, t, pos).applyQuaternion(this.spin);
+    bodyVelocity(b, this.frame, t, vel).applyQuaternion(this.spin);
+    return true;
   }
 
   /** cam: camera position in the planet frame; view: where the camera looks; t: game time, s; atm: 1 on the ground .. 0 in space */

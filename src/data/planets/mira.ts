@@ -44,9 +44,10 @@ export const MIRA: PlanetData = {
     sea: 0x3f8fb8,
     // turquoise over the sand near the shore, deep blue from a few metres down, white foam on the beach
     water: { shallow: 0x52d1c0, deep: 0x1d5a92, foam: 0xf4fbff, clear: 9 },
-    // the highest peaks reach about 500 m; the sky turns dark between 1.2 and 7 km
-    fadeStart: 1200,
-    top: 7000,
+    // the highest peaks reach about 500 m; the sky turns dark between 0.6 and 3.5 km, and space (the pulse
+    // drive, the free flight) begins at 3.5 km (7 km until 0.1.22: it took too long to get out)
+    fadeStart: 600,
+    top: 3500,
     // a little thicker than Earth's air (1.6 times), squeezed to a scale height of 500 m: from space a thin
     // glowing edge, from the ground the sky turns black on the way up between 1 and 3 km; low sunlight crosses
     // it as over a planet twelve times larger, so evenings are golden even on a small planet

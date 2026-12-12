@@ -40,11 +40,14 @@ import { SCAN, Scanner } from './systems/scanner';
 import { loadSettings, RADII, saveSettings } from './settings';
 import { type FrameState, pickFrame, rebase } from './universe/frames';
 import { Day } from './universe/day';
+import { aimedTarget, closingSpeed, driftAt, eta, fmtDistance, fmtDuration, type NavTarget, nextTarget, surfaceDistance } from './universe/nav';
 import { bodyPosition, bodyVelocity, orbitFrame } from './universe/orbits';
 import { CodexView } from './ui/codex';
 import { DebugPanel } from './ui/debug';
 import { Horizon } from './ui/horizon';
 import { ScanMarkers } from './ui/markers';
+import { NavMarkers } from './ui/nav';
+import { type MapBody, SystemMap } from './ui/systemmap';
 import { startFacing } from './world/props';
 import { glowNight } from './world/scatter';
 import { Surroundings } from './world/surroundings';
@@ -243,18 +246,62 @@ async function rescue() {
   toast('Notruf: zurück an der Absturzstelle');
 }
 
+/** the target picked with T or on the system map (an id from navTargets), or none */
+let navTarget: string | null = null;
+/** the far planets: on their circles, as the sky draws them (the day's turn included) */
+const FAR = HOME_SYSTEM.bodies.filter((b) => b.parent === 'sun');
+/** colours on the map; Mira is not in the sky's list */
+const MIRA_COLOR = 0x6fbf73;
+
+/** everything one can aim at: Mira, Pip and the far planets, centres and motion in the frame now */
+function navTargets(): NavTarget[] {
+  const k = mira.planet.radius / mira.planet.refRadius, air = mira.planet.sky.top * k;
+  const here = stateOf(body, { pos: new Vector3(), vel: new Vector3() });
+  const rel = (s: FrameState) => {
+    s.pos.sub(here.pos);
+    s.vel.sub(here.vel);
+    return s;
+  };
+  const m = rel(stateOf(mira, { pos: new Vector3(), vel: new Vector3() })), p = rel(stateOf(pip, { pos: new Vector3(), vel: new Vector3() }));
+  const list: NavTarget[] = [
+    // just over Mira's air: further out the ship would stop still in Pip's frame (Pip orbits close to it)
+    { id: 'mira', name: 'Mira', kind: 'planet', radius: mira.planet.radius, pos: m.pos, vel: m.vel, stop: mira.planet.radius + air + EXPEDITION.spaceClear, landable: true },
+    { id: 'pip', name: 'Pip', kind: 'moon', radius: pip.planet.radius, pos: p.pos, vel: p.vel, stop: pip.planet.radius + EXPEDITION.spaceClear * 2, landable: true },
+  ];
+  for (const b of FAR) {
+    const s = { pos: new Vector3(), vel: new Vector3() };
+    if (!skyView.farState(b.id, gameTime, s.pos, s.vel)) continue;
+    rel(s);
+    // the far planets are only discs in the sky so far: the pulse stops a little way off, they cannot be landed on
+    list.push({ id: b.id, name: b.name, kind: 'planet', radius: b.radius, pos: s.pos, vel: s.vel, stop: b.radius * 2.5, landable: false });
+  }
+  return list;
+}
+
 /** where space begins over the body one is at, and where the pulse drive can go (ship/flight.ts) */
-function spaceInfo(): SpaceInfo {
+function spaceInfo(targets = navTargets()): SpaceInfo {
   const k = mira.planet.radius / mira.planet.refRadius, air = mira.planet.sky.top * k;
   return {
     // over Mira where its air ends, over airless Pip a little above the ground
     ceiling: body === mira ? air : EXPEDITION.spaceClear,
-    targets: [
-      // just over Mira's air: further out the ship would stop still in Pip's frame (Pip orbits close to it)
-      { id: 'mira', name: 'Mira', pos: centreOf(mira, new Vector3()), stop: mira.planet.radius + air + EXPEDITION.spaceClear },
-      { id: 'pip', name: 'Pip', pos: centreOf(pip, new Vector3()), stop: pip.planet.radius + EXPEDITION.spaceClear * 2 },
-    ],
+    // Mira and Pip are reached in their frames; the far planets move on their circles, the pulse keeps up
+    targets: targets.map((t) => ({ id: t.id, name: t.name, pos: t.pos, stop: t.stop, vel: t.landable ? undefined : t.vel })),
+    selected: navTarget,
+    drift: driftAt(targets, ship.pos, new Vector3()) ?? undefined,
   };
+}
+
+/** the ship may not fly into a far planet's disc: it is kept outside 1.6 radii, the part of its speed inwards taken away */
+function keepOffFar(targets: NavTarget[]) {
+  for (const t of targets) {
+    if (t.landable) continue;
+    const d = tmp.subVectors(ship.pos, t.pos), len = d.length(), min = t.radius * 1.6;
+    if (len >= min || len < 1e-6) continue;
+    d.divideScalar(len);
+    ship.pos.copy(t.pos).addScaledVector(d, min);
+    const into = ship.vel.clone().sub(t.vel).dot(d);
+    if (into < 0) ship.vel.addScaledVector(d, -into);
+  }
 }
 
 /** the world as the ship sees it: trees and rocks, not its own hull */
@@ -380,6 +427,9 @@ const scanner = new Scanner(bus, () => body.finds.targets);
 const codex = new Codex(bus);
 const codexView = new CodexView(document.body, codex);
 const markers = new ScanMarkers(document.body);
+// the target on screen (T) and the system map (M)
+const navMarkers = new NavMarkers(document.body);
+const sysMap = new SystemMap(document.body, orbits);
 const findEntry = new Map(MIRA_FINDS.map((f) => [f.id, f.entry]));
 /** what a scan mark says: the kind while unknown, the name once in the codex */
 function markLabel(find: string) {
@@ -429,6 +479,7 @@ const look = { sensitivity: 0.0022 };
 let running = AUTOSTART;
 let started = AUTOSTART;
 startEl.classList.toggle('hidden', running);
+hud.classList.toggle('hidden', !running);
 
 // ---------- settings on the start screen (it is also the pause screen); sound starts with the first click (browser rule) ----------
 const settingsEl = document.getElementById('settings')!;
@@ -498,8 +549,13 @@ document.addEventListener('pointerlockchange', () => {
     (document.activeElement as HTMLElement | null)?.blur?.();
   }
   sound.setPaused(!running);
-  if (!running) codexView.toggle(false);
+  if (!running) {
+    codexView.toggle(false);
+    sysMap.toggle(false);
+  }
   startEl.classList.toggle('hidden', running);
+  // the start screen (also the pause screen) has the room; the info box would sit over its text
+  hud.classList.toggle('hidden', !running);
   document.getElementById('start-go')!.textContent = started ? 'Pausiert · klicken zum Weiterspielen' : 'Klicken zum Starten';
 });
 
@@ -575,6 +631,11 @@ Object.assign(window, {
     scanner,
     bus,
     get finds() { return body.finds; },
+    /** the bodies one can aim at (T, map), and the target picked: an id or null */
+    nav: () => navTargets(),
+    get target() { return navTarget; },
+    set target(id: string | null) { navTarget = id; },
+    sysMap,
     set drive(f: typeof drive) { drive = f; },
     /** shader programs built after the warm-up: each one may stall a frame (scripts/messung.mjs counts them) */
     newPrograms,
@@ -590,7 +651,7 @@ const RESCUE_ASK = 'Notruf? N noch einmal: Schiff und du zurück zur Absturzstel
 /** m/s, from a kilometre per second on in km/s */
 const fmtSpeed = (v: number) => (v < 1000 ? `${v.toFixed(0)} m/s` : `${(v / 1000).toFixed(v < 10000 ? 2 : 1)} km/s`);
 const TONE: Record<string, Tone> = {
-  'Pulsantrieb: Mira oder Pip vor die Nase nehmen': 'warn',
+  'Pulsantrieb: Ziel wählen (T, Karte M) oder vor die Nase nehmen': 'warn',
   'Zu schnell für die Landeautomatik (X bremst)': 'warn',
   Gelandet: 'land', 'Zu steil zum Landen': 'warn', 'Kein Landeplatz: Wasser': 'warn', 'Erst landen (G)': 'warn',
   'Landeautomatik: kein Landeplatz in der Nähe': 'warn', 'Schon gelandet': 'warn', [RESCUE_ASK]: 'warn',
@@ -656,6 +717,36 @@ function endBoarding(b: Boarding) {
   }
 }
 
+/** a new target (T, the map), or none */
+function pickTarget(id: string | null) {
+  navTarget = id;
+  const t = id ? navTargets().find((x) => x.id === id) : null;
+  toast(t ? `Ziel: ${t.name}${t.landable ? '' : ' (noch nicht landbar)'}` : 'Kein Ziel');
+}
+
+/** what the system map shows: the bodies, the ship (or walker), all in Mira's frame without the day's turn, in
+ * which the planets' circles stand still */
+const unturn = new Quaternion();
+function mapState(nav: NavTarget[]) {
+  unturn.copy(day.spin).invert();
+  const here = stateOf(body, { pos: new Vector3(), vel: new Vector3() }).pos;
+  const who = inShip ? ship.pos : walker.pos, vel = inShip ? ship.vel : walker.vel;
+  const bodies: MapBody[] = nav.map((t) => {
+    const sky = HOME_SYSTEM.bodies.find((b) => b.id === t.id);
+    const orbit = t.id === 'pip' ? pipSky.orbit : (sky?.orbit ?? 0);
+    return {
+      id: t.id, name: t.name, kind: t.kind, radius: t.radius, orbit, landable: t.landable,
+      pos: t.pos.clone().add(here).applyQuaternion(unturn),
+      color: sky?.color ?? MIRA_COLOR,
+      dist: Math.max(0, surfaceDistance(t, who)),
+      here: surfaceDistance(t, who) < t.radius * 0.5,
+      eta: surfaceDistance(t, who) < t.radius * 0.5 ? null : eta(t, who, vel),
+    };
+  });
+  const nose = inShip ? new Vector3(0, 0, 1).applyQuaternion(ship.q) : walker.fwd.clone();
+  return { bodies, ship: who.clone().add(here).applyQuaternion(unturn), heading: nose.applyQuaternion(unturn), selected: navTarget };
+}
+
 // ---------- loop ----------
 
 const crosshair = document.getElementById('crosshair')!;
@@ -704,10 +795,32 @@ function frame(now: number) {
     }
   }
   // TAB: the codex; while it is open the game takes no other keys and no mouse (the physics runs on)
-  if (running && started && input.hit('Tab')) codexView.toggle();
-  const control = running && ready && !boarding && !codexView.open;
+  if (running && started && input.hit('Tab')) {
+    codexView.toggle();
+    sysMap.toggle(false);
+  }
+  // M: the system map; like the codex, the game takes no other keys meanwhile, the mouse moves its pointer
+  if (running && started && ready && input.hit('KeyM')) {
+    sysMap.toggle();
+    codexView.toggle(false);
+  }
+  const control = running && ready && !boarding && !codexView.open && !sysMap.open;
   const m = input.mouse();
-  if (codexView.open) m.dx = m.dy = 0;
+  if (sysMap.open) {
+    sysMap.move(m.dx, m.dy);
+    if (input.hit('ArrowDown') || input.hit('KeyS')) sysMap.step(1);
+    if (input.hit('ArrowUp') || input.hit('KeyW')) sysMap.step(-1);
+    if ((input.hit('Mouse0') || input.hit('KeyT') || input.hit('Enter')) && sysMap.hover) pickTarget(sysMap.hover);
+  }
+  if (codexView.open || sysMap.open) m.dx = m.dy = 0;
+  // T: aim at the body in front of the view; again, or with none in front, the next one (nearest first), then none
+  if (control && input.hit('KeyT')) {
+    const all = navTargets(), view = fwdTmp.set(0, 0, -1).applyQuaternion(q);
+    // the body one is at is no target: its mark would sit under one's feet
+    const here = (t: NavTarget) => surfaceDistance(t, cam) < t.radius * 0.5;
+    const at = aimedTarget(all, cam, view, 0.12, here);
+    pickTarget(at && at.id !== navTarget ? at.id : (nextTarget(all, cam, navTarget, here)?.id ?? null));
+  }
   // F: a scan pulse, on foot from the feet, in the ship from under it
   if (control && input.hit('KeyF') && ship.mode !== 'wrecked') scanner.fire(inShip ? ship.pos : walker.pos);
   if (running && ready) scanner.update(dt);
@@ -789,10 +902,13 @@ function frame(now: number) {
       wi.yaw = pend.yaw;
       wi.pitch = pend.pitch;
     }
-    const sw = shipWorld(), info = spaceInfo();
+    const targets = navTargets();
+    const sw = shipWorld(), info = spaceInfo(targets);
     acc += dt;
     while (acc >= STEP) {
       gameTime += STEP;
+      // the far planets move on during the frame (Mira and Pip only move in a way the frames take care of)
+      for (const t of info.targets) if (t.vel) t.pos.addScaledVector(t.vel, STEP);
       if (inShip && drive) drive(ship, shipIn, STEP);
       // the ship steps also when empty (one can only leave it landed, where it stays put)
       for (const msg of stepShip(ship, shipIn, sw, EXPEDITION, STEP, info)) toast(msg);
@@ -816,6 +932,7 @@ function frame(now: number) {
       pend.yaw = pend.pitch = 0;
       acc -= STEP;
     }
+    keepOffFar(targets);
   }
   input.endFrame();
 
@@ -924,9 +1041,16 @@ function frame(now: number) {
   fog.near = (hz ? p.sky.fogNear + (hz.near - p.sky.fogNear) * hazed : p.sky.fogNear) / thin;
   fog.far = (hz ? p.sky.fogFar + (hz.far - p.sky.fogFar) * hazed : p.sky.fogFar) / thin;
   // the time of day: the sky turns, the sun with it
-  day.advance(adt, up);
+  // (Mira's day is Mira's: away from it, out past Pip, the sky stops turning, or the far planets would race
+  // round with it. The sun is then seen from where one is, not from Mira)
+  const away = smooth(pipSky.orbit * 1.5, pipSky.orbit * 4, camHome.length());
+  if (away < 1) day.advance(adt, up);
   sunDir.copy(day.sunDir);
   skyView.setSpin(day.spin);
+  if (away > 0) {
+    sunDir.copy(orbits.sun).applyQuaternion(day.spin).addScaledVector(camHome, -away).normalize();
+    skyView.setSun(sunDir);
+  }
   skyView.update(camHome, fwdTmp.set(0, 0, -1).applyQuaternion(q), gameTime, atm);
   if (skyView.air) {
     // the air at the camera (render/scatter.ts): haze in the colour of the horizon where one looks, sunlight
@@ -976,6 +1100,12 @@ function frame(now: number) {
   placeShadow(sun, sunDir, cam, shadowGround, tmp.copy(cam).normalize(), viewDir.set(0, 0, -1).applyQuaternion(q));
 
   markers.update(camera, cam, q, now / 1000, markLabel);
+  // the target on screen; in space the other bodies carry their names. The body one stands on or flies low
+  // over has no mark: it would sit under one's feet
+  const nav = navTargets();
+  if (sysMap.open) navMarkers.clear();
+  else navMarkers.update(camera, cam, q, nav, navTarget, atm < 0.3 && started, (t) => surfaceDistance(t, cam) < t.radius * 0.5);
+  if (sysMap.open) sysMap.draw(mapState(nav));
   if (aimed) {
     const e = codex.entry(aimed.entry)!;
     if (analysable) prompt.innerHTML = `E halten: ${CATEGORY_LABEL[e.category]} analysieren<div class="bar"><i style="width:${(progress * 100).toFixed(0)}%"></i></div>`;
@@ -990,9 +1120,13 @@ function frame(now: number) {
     toastUntil = 0;
   }
 
-  const showHorizon = inShip && settings.horizon && ship.mode !== 'wrecked' && started;
+  const showHorizon = inShip && settings.horizon && ship.mode !== 'wrecked' && started && !sysMap.open;
   horizon.visible = showHorizon;
-  if (showHorizon) horizon.update(ship, body.planet.radius, ship.auto?.spot ?? null);
+  if (showHorizon) {
+    // speed and climb against the body nearest to its surface (at Dorn, not against Mira)
+    const nb = nav.reduce((x, y) => (surfaceDistance(y, ship.pos) < surfaceDistance(x, ship.pos) ? y : x));
+    horizon.update(nb.vel.lengthSq() ? { ...ship, vel: ship.vel.clone().sub(nb.vel) } : ship, body.planet.radius, ship.auto?.spot ?? null);
+  }
 
   renderer.render(scene, camera);
   noteNewPrograms(camAlt);
@@ -1003,8 +1137,20 @@ function frame(now: number) {
   const overSea = who.length() - body.planet.radius - (body.planet.seaLevel ?? 0);
   const ll = latLon(who);
   const toStart = up.distanceTo(startUp) * body.planet.radius;
-  const where = body !== mira ? `${((camHome.length() - mira.planet.radius) / 1000).toFixed(1)} km über Mira`
-    : toStart < 60 ? 'an der Absturzstelle' : `${toStart.toFixed(0)} m bis zur Absturzstelle`;
+  // the body nearest to its surface: the heights in the HUD count from it
+  const vel = inShip ? ship.vel : walker.vel;
+  const nearest = nav.reduce((a, b) => (surfaceDistance(b, who) < surfaceDistance(a, who) ? b : a));
+  const nearGround = nearest.id === body.planet.id && surfaceDistance(nearest, who) < 20000;
+  const where = body === mira && nearGround && toStart < 30000
+    ? (toStart < 60 ? 'an der Absturzstelle' : `${fmtDistance(toStart)} bis zur Absturzstelle`)
+    : nearGround ? `auf ${body.planet.name}` : `${fmtDistance(surfaceDistance(nearest, who))} über ${nearest.name}`;
+  const tgt = navTarget ? nav.find((t) => t.id === navTarget) : undefined;
+  let tgtLine = '';
+  if (tgt) {
+    const c = closingSpeed(tgt, who, vel), e = eta(tgt, who, vel);
+    const moving = c >= 1 ? `nähert sich mit ${fmtSpeed(c)}${e === null ? '' : ` · da in ${fmtDuration(e)}`}` : c <= -1 ? `entfernt sich mit ${fmtSpeed(-c)}` : 'Abstand gleich';
+    tgtLine = `<div class="target">Ziel ${tgt.name} · ${fmtDistance(Math.max(0, surfaceDistance(tgt, who)))} · ${moving}${tgt.landable ? '' : ' · noch nicht landbar'}</div>`;
+  }
   const news = codex.unread ? ' · <span style="color:var(--accent)">neu im Codex (TAB)</span>' : '';
   if (inShip) {
     const overGround = Math.max(0, gearClearance(ship, body.walk));
@@ -1013,19 +1159,21 @@ function frame(now: number) {
       : ship.auto ? 'Die Landeautomatik fliegt · L, Schub oder Steigen übernimmt wieder'
       : ship.landing ? 'sinkt zur Landung · G abbrechen'
       : ship.pulse ? 'Pulsantrieb · Shift loslassen bricht ab'
-      : ship.mode === 'space' ? 'Raumflug: Maus lenken · W/S Schub · Q/E rollen · X Stillstand · Shift halten: Pulsantrieb zu Mira oder Pip vor der Nase'
+      : ship.mode === 'space' ? `Raumflug: Maus lenken · W/S Schub · Q/E rollen · X Stillstand · T Ziel · M Karte · Shift halten: Pulsantrieb ${tgt ? `zu ${tgt.name}` : 'zum Ziel'}`
       : ship.mode === 'hover' ? 'W/S Schub · Leertaste/C steigen/sinken · G landen · L Landeautomatik · X bremsen'
       : 'Maus lenken · W/S Schub · Shift Boost · Q/E rollen · X bremsen · L Landeautomatik';
     const label = ship.auto ? 'Landeautomatik' : MODE_LABEL[ship.mode];
     const groundInfo = ground ? ` · <span style="color:${ground.ok ? '#7dff9a' : '#ff8f80'}">Landen: ${ground.why}</span>` : '';
-    hud.innerHTML = `<div class="place">${body.planet.name} · ${label}${news}${ship.landing ? ' · Landeanflug' : ''}${atm < 0.02 ? ' · Weltraum' : ''}${groundInfo}</div>`
-      + `<div class="dim">${overGround < 10000 ? `${overGround.toFixed(0)} m` : `${(overGround / 1000).toFixed(1)} km`} über Grund · ${fmtSpeed(ship.vel.length())} · Schub ${(ship.throttle * 100).toFixed(0)} % · ${SHIP_VIEW_LABEL[shipCam.view]} · ${where}</div>`
+    hud.innerHTML = `<div class="place">${nearGround ? body.planet.name : `Bei ${nearest.name}`} · ${label}${news}${ship.landing ? ' · Landeanflug' : ''}${atm < 0.02 ? ' · Weltraum' : ''}${groundInfo}</div>`
+      + `<div class="dim">${nearGround ? `${fmtDistance(overGround)} über Grund · ` : ''}${fmtSpeed(tmp.copy(ship.vel).sub(nearest.vel).length())} · Schub ${(ship.throttle * 100).toFixed(0)} % · ${SHIP_VIEW_LABEL[shipCam.view]} · ${where}</div>`
+      + tgtLine
       + `<div class="keys-hint">${keys}</div>`;
   } else {
     const question = codex.openQuestions()[0];
     hud.innerHTML = `<div class="place">${body.planet.name}${news}</div><div class="dim">${VIEW_LABEL[views.view]} · ${body.planet.seaLevel === null ? '' : `${overSea.toFixed(0)} m über dem Meer · `}${where}</div>`
+      + tgtLine
       + (question ? `<div class="dim">Offene Frage: ${question.text}</div>` : '')
-      + `<div class="keys-hint">F Scan-Puls · E halten: analysieren · TAB Codex</div>`;
+      + `<div class="keys-hint">F Scan-Puls · E halten: analysieren · TAB Codex · T Ziel · M Karte</div>`;
   }
 
   const f = debug.frameStats(), st = body.terrain.stats(), info = renderer.info.render;

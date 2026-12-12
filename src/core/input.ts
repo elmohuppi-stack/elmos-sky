@@ -22,6 +22,11 @@ export class Input {
     addEventListener('wheel', (e) => {
       if (document.pointerLockElement === this.canvas) this.wheelY += e.deltaY;
     }, { passive: true });
+    // mouse buttons while locked, as 'Mouse0', 'Mouse2' (the system map picks with a click)
+    addEventListener('mousedown', (e) => {
+      if (document.pointerLockElement !== this.canvas) return;
+      this.hits.add(`Mouse${e.button}`);
+    });
     addEventListener('mousemove', (e) => {
       if (document.pointerLockElement !== this.canvas) return;
       this.dx += e.movementX;
