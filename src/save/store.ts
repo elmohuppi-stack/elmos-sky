@@ -5,8 +5,11 @@ export const SAVE_VERSION = 2;
 
 import type { CodexState } from '../systems/codex';
 import type { InventoryState } from '../systems/inventory';
+import type { ResearchState } from '../systems/research';
 
-/** the inventory's own version: its document (key 'inventar') is written with this */
+/** the versions of the inventory and the research documents */
+const RESEARCH_VERSION = 1;
+
 const INVENTORY_VERSION = 1;
 
 const DB = 'frontier', STORE = 'spiel';
@@ -67,21 +70,21 @@ export async function saveCodex(state: CodexState): Promise<void> {
   );
 }
 
-/** the inventory as last saved, or null (nothing saved yet, or saved by a newer version) */
-export async function loadInventory(): Promise<InventoryState | null> {
-  const d = await run<InventoryState>('readonly', (s) => s.get('inventar'));
-  if (!d || typeof d !== 'object' || d.saveVersion > INVENTORY_VERSION) return null;
+/** a document of the save game as last saved, or null (nothing saved yet, or saved by a newer version) */
+async function loadDoc<T extends { saveVersion: number }>(key: string, version: number): Promise<T | null> {
+  const d = await run<T>('readonly', (s) => s.get(key));
+  if (!d || typeof d !== 'object' || d.saveVersion > version) return null;
   return d;
 }
 
-/** writes the inventory; a failure is silent, as for the codex */
-export async function saveInventory(state: InventoryState): Promise<void> {
+/** writes a document; a failure is silent: the game does not stop for a save */
+async function saveDoc(key: string, doc: object): Promise<void> {
   await open().then(
     (db) =>
       new Promise<void>((resolve) => {
         if (!db) return resolve();
         const tx = db.transaction(STORE, 'readwrite');
-        tx.objectStore(STORE).put(state, 'inventar');
+        tx.objectStore(STORE).put(doc, key);
         tx.oncomplete = tx.onerror = tx.onabort = () => {
           db.close();
           resolve();
@@ -89,3 +92,11 @@ export async function saveInventory(state: InventoryState): Promise<void> {
       }),
   );
 }
+
+/** the inventory as last saved */
+export const loadInventory = () => loadDoc<InventoryState>('inventar', INVENTORY_VERSION);
+export const saveInventory = (state: InventoryState) => saveDoc('inventar', state);
+
+/** the research station's blueprints as last saved */
+export const loadResearch = () => loadDoc<ResearchState>('forschung', RESEARCH_VERSION);
+export const saveResearch = (state: ResearchState) => saveDoc('forschung', state);

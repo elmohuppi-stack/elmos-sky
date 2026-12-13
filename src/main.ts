@@ -43,6 +43,10 @@ import { Codex } from './systems/codex';
 import { closeGuide, initGuide } from './ui/guide';
 import { loadCodex, loadInventory, saveCodex, saveInventory, SAVE_VERSION, type CodexSave } from './save/store';
 import { Inventory } from './systems/inventory';
+import { Research } from './systems/research';
+import { StationView } from './ui/station';
+import { loadResearch, saveResearch } from './save/store';
+import { blueprint } from './data/research';
 import { directionOf, parseAddress, type Address } from './universe/address';
 import { inView, rate } from './systems/photo';
 import { SCAN, Scanner } from './systems/scanner';
@@ -514,7 +518,33 @@ const inventory = new Inventory();
 void loadInventory().then((d) => d && inventory.restore(d));
 inventory.onChange = () => {
   if (!viewing) void saveInventory(inventory.snapshot());
+  if (stationView.open) stationView.render();
 };
+// the research station's blueprints (Phase 5): built ones change the ship and the scanner
+const research = new Research();
+/** what the built blueprints change: the scanner's reach (the ship's repair is checked where it starts) */
+function applyResearch() {
+  scanner.range = research.has('scanner-reichweite') ? SCAN.range * 1.5 : SCAN.range;
+}
+void loadResearch().then((d) => {
+  if (!d) return;
+  research.restore(d);
+  applyResearch();
+});
+research.onChange = () => {
+  applyResearch();
+  if (!viewing) void saveResearch(research.snapshot());
+};
+const stationView = new StationView(document.body, research, inventory, (id) => {
+  const b = blueprint(id);
+  if (!b) return;
+  if (research.build(id, inventory)) {
+    stationView.say(`${b.name} gebaut.`);
+    toast(`${b.name} gebaut`, 'found');
+  } else stationView.say('Dafür fehlen noch Mineralien oder Kristalle.');
+});
+/** what the ship says when it should start but its engine is broken */
+const BROKEN = 'Das Triebwerk ist defekt · Forschungsstation (I) im Schiff';
 /** one unit of a resource taken from a deposit (or not, when the inventory has no room for it) */
 function gain(id: ResourceId) {
   inventory.add(id, 1);
@@ -559,7 +589,7 @@ bus.on('scan:hit', ({ target, dist }) => {
   body.finds.flash(target);
   markers.mark(target.find, target.pos, performance.now() / 1000);
   // farther away a little quieter; a vein's clusters louder and higher the nearer they are to where it leads
-  const near = 1 - (0.6 * dist) / SCAN.range;
+  const near = 1 - (0.6 * dist) / scanner.range;
   if (target.shape === 'stele') sound.chime([110, 165, 220], near, 2.4);
   else if (target.shape === 'marker') sound.chime([220, 277.2, 329.6, 440], near * 1.2, 3.2);
   else sound.chime([440 * 2 ** target.voice], near * (0.25 + 0.75 * target.voice), 1.1);
@@ -1022,12 +1052,18 @@ function frame(now: number) {
     codexView.toggle();
     sysMap.toggle(false);
   }
+  // I: the research station, in the ship when it is landed; I or Esc closes it
+  if (running && started && (stationView.open ? input.hit('KeyI') || input.hit('Escape') : ready && !boarding && !codexView.open && !sysMap.open && input.hit('KeyI') && inShip)) {
+    if (stationView.open) stationView.toggle(false);
+    else if (ship.mode === 'landed' && !boarding) stationView.toggle(true);
+    else toast('Die Forschungsstation ist nur im gelandeten Schiff nutzbar');
+  }
   // M: the system map; like the codex, the game takes no other keys meanwhile, the mouse moves its pointer
   if (running && started && ready && input.hit('KeyM')) {
     sysMap.toggle();
     codexView.toggle(false);
   }
-  const control = running && ready && !boarding && !codexView.open && !sysMap.open;
+  const control = running && ready && !boarding && !codexView.open && !sysMap.open && !stationView.open;
   const m = input.mouse();
   if (sysMap.open) {
     sysMap.move(m.dx, m.dy);
@@ -1035,7 +1071,7 @@ function frame(now: number) {
     if (input.hit('ArrowUp') || input.hit('KeyW')) sysMap.step(-1);
     if ((input.hit('Mouse0') || input.hit('KeyT') || input.hit('Enter')) && sysMap.hover) pickTarget(sysMap.hover);
   }
-  if (codexView.open || sysMap.open) m.dx = m.dy = 0;
+  if (codexView.open || sysMap.open || stationView.open) m.dx = m.dy = 0;
   // T: aim at the body in front of the view; again, or with none in front, the next one (nearest first), then none
   if (control && input.hit('KeyT')) {
     const all = navTargets(), view = fwdTmp.set(0, 0, -1).applyQuaternion(q);
@@ -1113,8 +1149,10 @@ function frame(now: number) {
     pend.yaw += m.dx * look.sensitivity;
     pend.pitch -= m.dy * look.sensitivity;
     if (inShip && control) {
-      pend.land ||= input.hit('KeyG');
-      pend.autoLand ||= input.hit('KeyL');
+      // a landed ship does not start before its engine is repaired (the station, I)
+      const grounded = ship.mode === 'landed' && !research.has('triebwerk');
+      if (input.hit('KeyG')) grounded ? toast(BROKEN) : (pend.land = true);
+      if (input.hit('KeyL')) grounded ? toast(BROKEN) : (pend.autoLand = true);
     }
     const shipIn = noShipInput();
     const wi = noWalkInput();
@@ -1266,7 +1304,7 @@ function frame(now: number) {
   if (pl) {
     ring.center.value.copy(pl.origin).sub(cam).applyQuaternion(qInv.copy(q).invert());
     ring.radius.value = pl.r;
-    ring.on.value = 1 - (pl.r / SCAN.range) ** 2;
+    ring.on.value = 1 - (pl.r / scanner.range) ** 2;
   } else ring.on.value = 0;
   mira.finds.update(adt);
   if (fish && body === mira) fish.update(now / 1000, adt, inShip || boarding ? null : eye);
@@ -1479,7 +1517,7 @@ function frame(now: number) {
   if (inShip) {
     const overGround = Math.max(0, gearClearance(ship, body.walk));
     const keys = ship.mode === 'wrecked' ? 'Ein neues Schiff steht gleich an der Absturzstelle bereit'
-      : ship.mode === 'landed' ? 'G starten · E aussteigen · V Cockpit · F Scan-Puls'
+      : ship.mode === 'landed' ? (research.has('triebwerk') ? 'G starten · E aussteigen · I Forschungsstation · V Cockpit · F Scan-Puls' : 'Das Triebwerk ist defekt · I Forschungsstation: Reparatur bauen · E aussteigen')
       : ship.auto ? 'Die Landeautomatik fliegt · L, Schub oder Steigen übernimmt wieder'
       : ship.landing ? 'sinkt zur Landung · G abbrechen'
       : ship.pulse ? 'Pulsantrieb · Shift loslassen bricht ab'

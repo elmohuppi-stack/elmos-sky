@@ -1,0 +1,50 @@
+// The research station (Phase 5): which blueprints are built. Building pays the cost from the inventory at once.
+// Effects are read by main.ts (the scanner's reach, the ship's start). Changes go to onChange (src/save/store.ts).
+// No DOM, no Three.js.
+import { BLUEPRINTS, blueprint, type Blueprint } from '../data/research';
+import type { ResourceId } from '../data/resources';
+import type { Inventory } from './inventory';
+
+/** the research as saved: the ids of the built blueprints */
+export interface ResearchState {
+  saveVersion: number;
+  done: string[];
+}
+
+export class Research {
+  private built: string[] = [];
+  onChange: () => void = () => {};
+
+  has(id: string): boolean {
+    return this.built.includes(id);
+  }
+
+  /** every cost is carried */
+  affordable(b: Blueprint, inv: Inventory): boolean {
+    return Object.entries(b.cost).every(([id, n]) => inv.count(id as ResourceId) >= (n ?? 0));
+  }
+
+  /** builds a blueprint if it is not built yet and its cost is carried: pays it and returns true */
+  build(id: string, inv: Inventory): boolean {
+    const b = blueprint(id);
+    if (!b || this.has(id) || !this.affordable(b, inv)) return false;
+    for (const [res, n] of Object.entries(b.cost)) inv.remove(res as ResourceId, n ?? 0);
+    this.built.push(id);
+    this.onChange();
+    return true;
+  }
+
+  /** the blueprints in the order of the station */
+  get all(): readonly Blueprint[] {
+    return BLUEPRINTS;
+  }
+
+  snapshot(): ResearchState {
+    return { saveVersion: 1, done: [...this.built] };
+  }
+
+  restore(d: ResearchState) {
+    const saved = Array.isArray(d?.done) ? d.done : [];
+    this.built = saved.filter((id, i) => typeof id === 'string' && blueprint(id) !== undefined && saved.indexOf(id) === i);
+  }
+}

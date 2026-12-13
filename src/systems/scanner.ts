@@ -37,6 +37,8 @@ export class Scanner {
   /** the find being analysed and how far it is (0..1) */
   analysing: ScanTarget | null = null;
   progress = 0;
+  /** how far the pulse reaches (m): the station's upgrade makes it longer */
+  range = SCAN.range;
 
   constructor(private bus: GameBus, private targets: () => readonly ScanTarget[]) {}
 
@@ -53,12 +55,12 @@ export class Scanner {
     const p = this.pulse;
     if (!p) return;
     const from = p.r;
-    p.r = Math.min(SCAN.range, p.r + SCAN.speed * dt);
+    p.r = Math.min(this.range, p.r + SCAN.speed * dt);
     for (const t of this.targets()) {
       const d = t.pos.distanceTo(p.origin) - t.radius;
       if (d >= from && d < p.r) this.bus.emit('scan:hit', { target: t, dist: d });
     }
-    if (from >= SCAN.range) this.pulse = null;
+    if (from >= this.range) this.pulse = null;
   }
 
   /** stops a pulse (a new planet size, the emergency call) */

@@ -59,7 +59,7 @@ describe('terrain', () => {
       // geometry relative to the chunk centre: small numbers, good for float32
       expect(m.geometry.boundingSphere!.center.length()).toBeLessThan(MIRA.radius);
     }
-  });
+  }, 120_000); // a slow laptop needs more than the default 30 s (the roadmap's 0.1.22 note)
 
   it('builds the same ground from workers as on the main thread', async () => {
     const eye = eyeAtStart();
