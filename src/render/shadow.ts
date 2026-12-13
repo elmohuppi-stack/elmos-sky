@@ -6,7 +6,7 @@
 // - it fades out towards its border instead of ending in a hard line (a patch of three's shadow chunk).
 import { type DirectionalLight, ShaderChunk, Vector3 } from 'three';
 
-const MAP = 2048;
+const MAP = 4096;
 /** half the box on the ground, metres: on foot, and at most from high up */
 const NEAR_HALF = 70, MAX_HALF = 480;
 
@@ -25,7 +25,7 @@ function installFade() {
   ShaderChunk.shadowmap_pars_fragment = head + src.slice(cut);
 }
 
-/** the sun's shadow: a map of 2048², its box placed every frame by placeShadow */
+/** the sun's shadow: a map of 4096² (2048² made the shadow of the figure shimmer, 4096² about a third less), its box placed every frame by placeShadow */
 export function setupShadow(sun: DirectionalLight) {
   installFade();
   sun.castShadow = true;

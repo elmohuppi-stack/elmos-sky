@@ -3,6 +3,7 @@
 // Export and import save the codex as a file. A plain panel over the game; while it is open the game takes no
 // keys but TAB (main.ts).
 import { CATEGORY_LABEL } from '../data/codex';
+import { LOGBOOK_TIPS } from '../data/logbook';
 import type { Codex } from '../systems/codex';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -87,14 +88,24 @@ export class CodexView {
     const c = this.codex;
     const questions = c.openQuestions();
     const here = location.href.split('#')[0];
-    let html = '<h2>Codex</h2>';
+    let html = '<h2>Logbuch und Codex</h2>';
     if (!c.known.length) {
       html += '<p class="dim">Noch leer. F sendet einen Scan-Puls; was er trifft, wird markiert. Aus der Nähe anvisieren und E halten analysiert es.</p>';
     }
+    // the goal: the first open question, the way on; the others follow below
+    html += '<h3>Ziel</h3>';
     if (questions.length) {
-      html += '<h3>Offene Fragen</h3>';
-      for (const q of questions) html += `<div class="codex-q"><div class="q">${esc(q.text)}</div><div class="place">Ort: ${esc(q.place)}</div></div>`;
+      const [goal, ...rest] = questions;
+      html += `<div class="codex-q"><div class="q">${esc(goal.text)}</div><div class="place">Ort: ${esc(goal.place)}</div></div>`;
+      if (rest.length) {
+        html += '<h3>Weitere offene Fragen</h3>';
+        for (const q of rest) html += `<div class="codex-q"><div class="q">${esc(q.text)}</div><div class="place">Ort: ${esc(q.place)}</div></div>`;
+      }
+    } else {
+      html += '<p class="dim">Gerade kein offenes Ziel. Scannen, sammeln und die Umgebung ansehen; neue Fragen kommen mit den Funden.</p>';
     }
+    html += '<h3>Wie geht das?</h3>';
+    for (const t of LOGBOOK_TIPS) html += `<div class="codex-i"><div class="title">${esc(t.title)}</div><p>${esc(t.text)}</p></div>`;
     if (c.insights.length) {
       html += '<h3>Erkenntnisse</h3>';
       for (const i of [...c.insights].reverse()) {
