@@ -8,7 +8,7 @@ import { rng } from './noise';
 import { chord, normalize } from './vec';
 
 // Golden heights (version 2: terraces, rocky ribs, gullies, 7.12.2026; Mira unchanged in version 3, which brought
-// Pip's craters). If one of these changes, places on Mira have moved. That is only allowed together with
+// Pip's craters; version 5 adds the Ufer on Mira, which lies outside these points). If one of these changes, places on Mira have moved. That is only allowed together with
 // a higher GENERATOR_VERSION (addresses and save games carry it) and new values here.
 const GOLDEN: [number[], number][] = [
   [[1, 0, 0], 375.5185713269427],
@@ -24,8 +24,8 @@ const GOLDEN: [number[], number][] = [
 describe('Mira ground', () => {
   const g = makeGround(MIRA, MIRA_SITES);
 
-  it('matches the golden heights of generator version 4', () => {
-    expect(GENERATOR_VERSION).toBe(4);
+  it('matches the golden heights of generator version 5', () => {
+    expect(GENERATOR_VERSION).toBe(5);
     for (const [p, h] of GOLDEN) expect(g.height(normalize(p[0], p[1], p[2]))).toBe(h);
   });
 

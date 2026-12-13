@@ -130,7 +130,10 @@ export interface Life {
   rockColor?: number;
 }
 
-export type SiteKind = 'start' | 'landmark';
+/** start: the crash site, the anchor of a body's frame (props, finds, deposits are placed from it).
+ * spawn: a place the start screen lists as a start or a call-for-help place, flattened like the others.
+ * landmark: a place to look at only. */
+export type SiteKind = 'start' | 'spawn' | 'landmark';
 
 /**
  * a hand-placed site. Its position is a unit direction, not latitude and longitude: converting needs

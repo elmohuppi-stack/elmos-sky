@@ -403,6 +403,7 @@ Beschlossen am 13.12.2026 (VISION, Entscheidungen; GDD, Abschnitt 15). Kommt nac
 - [ ] Tiere unter Wasser (3 Arten) mit den Verhaltenszuständen aus Phase 5; Schwärme als Gruppe mit Instancing
 - [x] Tauchgerät I und II an der Forschungsstation (0.1.30)
 - [~] Felsbogen, Riff und Graben als besondere Orte; Fundort der Kartografen in der Tiefe mit einem Rätsel (0.1.30): Die Tiefenmarke liegt 1,3 km nördlich des Startplatzes auf 40 m Tiefe im Graben (`tiefenmarke-1`), ihr Eintrag im Codex deutet die Richtung an. Offen: Felsbogen und Riff als Orte, und das Rätsel selbst
+- [x] **Startorte** (0.1.31): Auf dem Startbildschirm wählt man einen von elf Orten: Mira (Absturzstelle, Stele, Ufer), dazu je zwei auf Pip, Dorn, Esse und Glas (Tiefland und Hochland, die Namen sind vorläufig). Ein Klick bringt einen dorthin, auch im Pausenbild; Notruf und ein neues Schiff nach dem Absturz gehen zum Startort des Körpers. Die Orte sind Daten in `src/data/sites/` (Art `spawn`) und ebnen den Boden wie die Absturzstelle, deshalb Generator Version 5. Im Browser geprüft: alle elf Orte laden bereit, das Schiff steht gelandet, die Figur auf dem Boden. Offen: Namen festlegen, Notruf und Absturz auf einem anderen Körper im Spiel prüfen.
 - [ ] Messstrecke unter Wasser in `npm run messung`
 
 **Abnahme:** Ein Testspieler taucht ohne Anleitung vom Strand bis in die Tiefe, findet den Fundort und löst das Rätsel. Kein Bild über 50 ms unter Wasser.

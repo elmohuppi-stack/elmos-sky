@@ -5,7 +5,8 @@ import type { Craters, PlanetData, Seabed, SiteData } from '../data/types';
 import { fbm, hash3, mix, ridges, simplex3, smooth } from './noise';
 import { chord, type Dir } from './vec';
 
-export const GENERATOR_VERSION = 4;
+// 5: start places on every body (data/sites): new flat places on Mira (Ufer) and on Pip, Dorn, Esse and Glas
+export const GENERATOR_VERSION = 5;
 
 export interface HeightFn {
   /** metres over the base radius in the unit direction d */

@@ -37,6 +37,12 @@
       #start h1 { margin: 0; letter-spacing: 0.3em; font-weight: 600; }
       #start .sub { color: var(--dim); margin: 0.2rem 0 1.2rem; }
       #start .go { margin-top: 1.4rem; color: var(--accent); font-weight: 600; }
+      #start .where { margin-top: 0.4rem; color: var(--dim); font-size: 0.9rem; }
+      #start .spots { margin-top: 0.8rem; }
+      #start .spots h3 { margin: 0.7rem 0 0.3rem; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+      #start .spots .row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+      #start .spot { font-size: 0.88rem; }
+      #start .spot.on { border-color: var(--accent); color: var(--accent); }
       #start .version { margin-top: 1rem; color: var(--dim); font-size: 0.8rem; }
       #start .btns { display: flex; justify-content: center; margin-top: 1rem; }
       #start .btn, #guide .btn { font: inherit; color: var(--text); background: rgba(10, 18, 28, 0.6); border: 1px solid var(--line); border-radius: 8px; padding: 0.4rem 0.9rem; cursor: pointer; }
@@ -139,7 +145,9 @@
       <div class="card">
         <div id="start-main">
           <h1>FRONTIER</h1>
-          <p class="sub">Mira, an der Absturzstelle</p>
+          <p class="sub">Wähle einen Startort</p>
+          <div class="where" id="start-where"></div>
+          <div class="spots" id="spots"></div>
           <div class="go" id="start-go">Klicken zum Starten</div>
           <div class="btns"><button type="button" class="btn" id="open-guide">Steuerung</button></div>
           <div class="version" id="start-version"></div>

@@ -13,13 +13,23 @@ export const MIRA_SITES: SiteData[] = [
     blend: 40,
   },
   {
-    // a Cartographers' stele on a hill 400 m away, the first thing that catches the eye
+    // a Cartographers' stele on a hill 400 m away, the first thing that catches the eye; also a place to start
     id: 'stele-1',
     name: 'Stele',
     body: 'mira',
-    kind: 'landmark',
+    kind: 'spawn',
     dir: { x: -0.7889149780552994, y: 0.13899761510674363, z: -0.5985756597078135 },
     flatRadius: 6,
     blend: 14,
+  },
+  {
+    // a flat strip of shore 650 m north-west of the crash site, the sea within 50 m (scan 13.12.2026, 2 km around the site)
+    id: 'ufer-1',
+    name: 'Ufer',
+    body: 'mira',
+    kind: 'spawn',
+    dir: { x: -0.8135238779374331, y: 0.29423988012633995, z: -0.501599235414965 },
+    flatRadius: 20,
+    blend: 30,
   },
 ];

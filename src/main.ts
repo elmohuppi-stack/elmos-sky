@@ -21,7 +21,9 @@ import { PIP } from './data/planets/pip';
 import { PLANETS } from './data/planets';
 import { EXPEDITION } from './data/ships/expedition';
 import { MIRA_SITES } from './data/sites/mira';
+import { SITES, START_PLACES } from './data/sites';
 import { HOME_SYSTEM } from './data/system';
+import type { SiteData } from './data/types';
 import { GENERATOR_VERSION } from './gen/height';
 import { smooth } from './gen/noise';
 import { Avatar } from './player/avatar';
@@ -131,6 +133,8 @@ const startUp = new Vector3(startSite.dir.x, startSite.dir.y, startSite.dir.z).n
 const toStele = new Vector3(steleSite.dir.x, steleSite.dir.y, steleSite.dir.z).sub(startUp);
 toStele.addScaledVector(startUp, -toStele.dot(startUp)).normalize();
 const side = new Vector3().crossVectors(toStele, startUp);
+/** the start place the player last went to (the start screen, the call for help); the crash site at first */
+let startPlace: SiteData = startSite;
 
 // the light at the start: afternoon at the crash site, from the side of the stele
 const sunStart = startUp.clone().multiplyScalar(0.75).addScaledVector(toStele, 0.45).addScaledVector(side, -0.5).normalize();
@@ -204,15 +208,6 @@ function setFrame(next: Body) {
   body = next;
 }
 
-/** back to Mira's frame without converting anything: for jumps back to the crash site */
-function toMira() {
-  if (body === mira) return;
-  body.setMoving([]);
-  scanner.reset();
-  markers.clear();
-  body = mira;
-}
-
 /** ?ufer (for testing the sea): the figure stands on land 25 m from the shore, facing the sea. The ship stays at
  * the crash site. Searches from the crash site in 16 directions, outwards, for the first point under the sea */
 function shoreStart(): Walker | null {
@@ -235,19 +230,65 @@ function shoreStart(): Walker | null {
   return null;
 }
 
-function spawnAtStart() {
-  // behind and beside the ship, so it stands ahead on the left, looking towards the stele on its hill
-  toMira();
-  const dir = startUp.clone().addScaledVector(side, 7 / mira.planet.radius).addScaledVector(toStele, -14 / mira.planet.radius).normalize();
-  walker = (query.has('ufer') ? shoreStart() : null) ?? newWalker(mira.walk, dir, toStele);
+/** a start place's frame: its up, the ship's facing (the same way on every body) and the walker's facing; the crash
+ * site's walker looks towards the stele, as it always has */
+function placeFrame(s: SiteData) {
+  const up = new Vector3(s.dir.x, s.dir.y, s.dir.z).normalize();
+  const aim = startFacing(up);
+  aim.addScaledVector(up, -aim.dot(up)).normalize();
+  const facing = s === startSite ? toStele.clone() : aim.clone();
+  return { up, aim, facing, sideward: new Vector3().crossVectors(facing, up) };
 }
 
-/** the ship back on its feet at the crash site */
-function shipAtStart() {
-  toMira();
-  ship = newShip(shipWorld(), startUp, startFacing(startUp));
+/** the walker stands at a start place on the body one is on: behind and beside the ship, so that it stands ahead
+ * on the left, looking the way the place looks */
+function placeWalker(s: SiteData) {
+  const { up, facing, sideward } = placeFrame(s);
+  const R = body.planet.radius;
+  const dir = up.clone().addScaledVector(sideward, 7 / R).addScaledVector(facing, -14 / R).normalize();
+  walker = (query.has('ufer') && s === startSite ? shoreStart() : null) ?? newWalker(body.walk, dir, facing);
+}
+
+/** the ship stands landed at a start place on the body one is on */
+function placeShip(s: SiteData) {
+  const { up, aim } = placeFrame(s);
+  ship = newShip(shipWorld(), up, aim);
   wreckTimer = 0;
   shipModel.root.visible = true;
+}
+
+/** the start place of the body one is on: where a new ship stands after a crash */
+function homeSpot(): SiteData {
+  return START_PLACES.find((s) => s.body === body.planet.id) ?? startSite;
+}
+
+/** the body a start place lies on, built now if it is a far planet that is not there yet */
+async function bodyFor(s: SiteData): Promise<Body | null> {
+  if (s.body === 'mira') return mira;
+  if (s.body === 'pip') return pip;
+  if (!farBodies.has(s.body) && FAR.some((f) => f.id === s.body)) {
+    const at = new Vector3();
+    skyView.farState(s.body, gameTime, at, new Vector3());
+    await buildFar(s.body, at.addScaledVector(new Vector3(s.dir.x, s.dir.y, s.dir.z), PLANETS[s.body].radius + 2));
+  }
+  return farBodies.get(s.body) ?? null;
+}
+
+/** the player goes to a start place: its body becomes the frame, the ship stands landed there and the walker
+ * beside it. Used by the start screen and by the call for help. False if the body cannot be had. */
+async function goTo(s: SiteData): Promise<boolean> {
+  const b = await bodyFor(s);
+  if (!b) return false;
+  startPlace = s;
+  setFrame(b);
+  placeShip(s);
+  placeWalker(s);
+  shipCam.reset();
+  const at = inShip ? shipPoint(ship, 0, CENTRE_Y, 0, new Vector3()) : eyePos(walker, new Vector3());
+  await b.prebuild(at);
+  // a later choice of place sets ready itself
+  if (startPlace === s) ready = true;
+  return true;
 }
 
 /** after a crash: the explosion, and a few seconds later a new ship at the crash site */
@@ -278,23 +319,17 @@ async function rescue() {
   viewing = null;
   fadeEl.classList.add('on');
   await new Promise((r) => setTimeout(r, 350));
-  // a crash in progress ends here too: the new ship is the one at the crash site; so does getting in or out
+  // a crash in progress ends here too: the new ship is the one at the start place; so does getting in or out
   boarding = null;
   scanner.reset();
   explosion?.dispose();
   explosion = null;
   shake = 0;
-  shipAtStart();
-  spawnAtStart();
-  shipCam.reset();
   // in the ship one stays in it (landed, ready to take off), on foot one stands beside it
-  const b = mira;
-  await b.prebuild(inShip ? shipPoint(ship, 0, CENTRE_Y, 0, new Vector3()) : eyePos(walker, new Vector3()));
-  // a new planet size chosen meanwhile sets ready itself
-  if (b === mira) ready = true;
+  if (!(await goTo(startPlace))) await goTo(startSite);
   fadeEl.classList.remove('on');
   rescuing = false;
-  toast('Notruf: zurück an der Absturzstelle');
+  toast(`Notruf: zurück bei ${startPlace.name}`);
 }
 
 /** the target picked with T or on the system map (an id from navTargets), or none */
@@ -388,16 +423,16 @@ async function buildBody(radius: number) {
   root.add(skyView.rim);
   pipSky = { ...PIP_ORBIT, orbit: PIP_ORBIT.orbit * (radius / MIRA.refRadius) };
   if (!pip) {
-    pip = new Body(PIP, [], [], TERRAIN_WORKERS);
+    pip = new Body(PIP, SITES.pip ?? [], [], TERRAIN_WORKERS);
     pip.terrain.morphing = morphOn;
     root.add(pip.group);
   }
   if (onMira) {
     if (keep) walker = newWalker(mira.walk, keep, fwd);
-    else spawnAtStart();
+    else placeWalker(startPlace.body === 'mira' ? startPlace : startSite);
     // a new size puts the ship down where it was, landed
     if (keepShip) ship = newShip(shipWorld(), keepShip.dir, keepShip.fwd);
-    else shipAtStart();
+    else placeShip(startPlace.body === 'mira' ? startPlace : startSite);
     shipCam.reset();
   }
   // the body one is on in full, the other as seen from here
@@ -422,7 +457,7 @@ function placeBodies() {
 const building = new Set<string>();
 async function buildFar(id: string, camHome: Vector3) {
   building.add(id);
-  const b = new Body(PLANETS[id], [], PLANET_FINDS[id] ?? [], TERRAIN_WORKERS);
+  const b = new Body(PLANETS[id], SITES[id] ?? [], PLANET_FINDS[id] ?? [], TERRAIN_WORKERS);
   b.terrain.morphing = morphOn;
   b.group.visible = false;
   root.add(b.group);
@@ -703,6 +738,51 @@ initGuide();
 
 // the links on the start screen (back to the game collection, legal notice) must not start the game
 for (const a of startEl.querySelectorAll('a')) a.addEventListener('click', (e) => e.stopPropagation());
+
+// the places to start at: one button per place, under its body's name. A click takes one there at once (the card
+// stays until one resumes); the call for help brings one back to the place picked last
+const bodyNames = new Map(Object.values(PLANETS).map((p) => [p.id, p.name] as const));
+const spotsEl = el<HTMLDivElement>('spots'), whereEl = el<HTMLDivElement>('start-where');
+const spotBtns = new Map<SiteData, HTMLButtonElement>();
+for (const id of Object.keys(PLANETS)) {
+  const here = START_PLACES.filter((s) => s.body === id);
+  if (!here.length) continue;
+  const head = document.createElement('h3');
+  head.textContent = bodyNames.get(id) ?? id;
+  const row = document.createElement('div');
+  row.className = 'row';
+  for (const s of here) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn spot';
+    btn.textContent = s.name;
+    btn.addEventListener('click', () => void pickStart(s));
+    row.append(btn);
+    spotBtns.set(s, btn);
+  }
+  spotsEl.append(head, row);
+}
+// a click on a place must not start the game (the card's click does that)
+spotsEl.addEventListener('click', (e) => e.stopPropagation());
+let spotBusy = false;
+async function pickStart(s: SiteData) {
+  if (spotBusy) return;
+  spotBusy = true;
+  try {
+    if (await goTo(s)) showWhere();
+  } finally {
+    spotBusy = false;
+  }
+}
+/** marks the place one is at, on the start screen */
+function showWhere() {
+  for (const [s, btn] of spotBtns) {
+    btn.classList.toggle('on', s === startPlace);
+    btn.setAttribute('aria-pressed', String(s === startPlace));
+  }
+  whereEl.textContent = `Startort: ${startPlace.name} · ${bodyNames.get(startPlace.body) ?? startPlace.body}`;
+}
+showWhere();
 startEl.addEventListener('click', () => {
   sound.init();
   renderer.domElement.requestPointerLock()?.catch?.(() => undefined);
@@ -764,7 +844,7 @@ debug.slider({ label: 'Landehang °', get: () => EXPEDITION.landMaxSlope, set: (
 debug.slider({ label: 'Raum max m/s', get: () => EXPEDITION.spaceMax, set: (v) => (EXPEDITION.spaceMax = v), min: 200, max: 5000, step: 100 });
 debug.slider({ label: 'Boost ×', get: () => EXPEDITION.boost, set: (v) => (EXPEDITION.boost = v), min: 1, max: 3, step: 0.1 });
 debug.slider({ label: 'Kamera m', get: () => shipCam.dist, set: (v) => (shipCam.dist = v), min: 10, max: 80, step: 1 });
-debug.button('Zurück zur Absturzstelle', () => void rescue());
+debug.button('Zurück zum Startort', () => void rescue());
 
 /** programs the renderer built after the game was ready. Building one can hold a frame 50 ms and more, so
  * warmUp should have built them all; one that shows up here says what it missed (where and which program) */
@@ -1272,9 +1352,10 @@ function frame(now: number) {
   if (wreckTimer > 0 && running) {
     wreckTimer -= dt;
     if (wreckTimer <= 0) {
-      shipAtStart();
+      const home = homeSpot();
+      placeShip(home);
       shipCam.reset();
-      toast('Neues Schiff an der Absturzstelle');
+      toast(home.body === 'mira' ? 'Neues Schiff an der Absturzstelle' : `Neues Schiff bei ${home.name}`);
       void body.prebuild(shipPoint(ship, 0, CENTRE_Y, 0, new Vector3()));
     }
   }
