@@ -117,3 +117,19 @@ describe('scanner', () => {
     expect(done).toEqual(['b']);
   });
 });
+
+describe('codex restore', () => {
+  it('brings back the entries and the insights they draw, announces nothing and ignores unknown ids', () => {
+    const bus = newBus();
+    const seen: string[] = [];
+    bus.on('codex:entry', () => seen.push('entry'));
+    bus.on('codex:insight', () => seen.push('insight'));
+    const codex = new Codex(bus);
+    const all = CODEX_ENTRIES.map((e) => e.id);
+    codex.restore([...all, 'gibt-es-nicht']);
+    expect(codex.known).toEqual(all);
+    expect(codex.insights.length).toBeGreaterThan(0);
+    expect(codex.unread).toBe(false);
+    expect(seen).toEqual([]);
+  });
+});

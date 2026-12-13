@@ -1,6 +1,6 @@
 // The codex (GDD, section 4): what has been analysed, the conclusions drawn from it and the questions
 // still open. It learns from 'analysis:done' on the bus and tells of new entries and insights the same way.
-// Not saved yet (phase 4): a reload starts empty.
+// Saved in IndexedDB (src/save/store.ts) and restored on the next start: the insights are drawn again from the entries.
 import type { GameBus } from '../core/events';
 import { CODEX_ENTRIES } from '../data/codex';
 import { INSIGHTS } from '../data/insights';
@@ -24,6 +24,19 @@ export class Codex {
 
   knows(id: string): boolean {
     return this.known.includes(id);
+  }
+
+  /** the codex of an earlier visit: the entries learnt, and the conclusions they bring; nothing is announced */
+  restore(ids: string[]) {
+    for (const id of ids) {
+      if (!this.entry(id) || this.knows(id)) continue;
+      this.known.push(id);
+    }
+    for (const insight of this.all) {
+      if (this.insights.includes(insight) || !insight.needs.every((n) => this.knows(n))) continue;
+      this.insights.push(insight);
+    }
+    this.unread = false;
   }
 
   /** adds an entry and draws every conclusion that now has all it needs; false if it was known already */

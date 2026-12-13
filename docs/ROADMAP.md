@@ -347,7 +347,7 @@ Baut auf dem Verstehens-Test aus Phase 1b auf.
 - [ ] Analyse aus der Nähe, Kamera mit Bewertung
 - [ ] Codex-Oberfläche mit Einträgen, Umbenennen, Fotos
 - [ ] Erkenntnisse und offene Fragen als Daten; jede offene Frage verweist auf einen Ort
-- [ ] Spielstand in IndexedDB, automatisches Speichern, Export/Import (Ablauf *aus Oliversum*)
+- [~] Spielstand in IndexedDB, automatisches Speichern, Export/Import (Ablauf *aus Oliversum*). Stand 0.1.24+: Der Codex wird in IndexedDB gespeichert (`src/save/store.ts`) und nach dem Neuladen wiederhergestellt; geprüft im Browser. Offen: Inventar und der Rest des Spielstands, Export/Import.
 - [ ] Ortsadressen als Link mit Betrachter-Modus
 
 **Abnahme:** Zehn verschiedene Objekte scannen, fotografieren und nach einem Neuladen der Seite im Codex wiederfinden.

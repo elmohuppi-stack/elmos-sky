@@ -38,6 +38,7 @@ import { placeShadow, setupShadow } from './render/shadow';
 import { waterTime } from './render/water';
 import { DISC_FROM, Sky, type LocalSky } from './render/sky';
 import { Codex } from './systems/codex';
+import { loadCodex, saveCodex } from './save/store';
 import { SCAN, Scanner } from './systems/scanner';
 import { loadSettings, RADII, saveSettings } from './settings';
 import { type FrameState, pickFrame, rebase } from './universe/frames';
@@ -463,6 +464,9 @@ const sound = new Sound();
 const bus = newBus();
 const scanner = new Scanner(bus, () => body.finds.targets);
 const codex = new Codex(bus);
+// the codex of the last visit comes back; every new entry is saved (src/save/store.ts)
+void loadCodex().then((d) => d && codex.restore(d.known));
+bus.on('codex:entry', () => void saveCodex(codex.known));
 const codexView = new CodexView(document.body, codex);
 const markers = new ScanMarkers(document.body);
 // the target on screen (T) and the system map (M)
