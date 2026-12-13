@@ -26,6 +26,8 @@ export const WALK = {
   /** walking and running speed, m/s (GDD: 4 and 7) */
   walk: 4,
   run: 7,
+  /** how fast A and D (or the arrow keys) turn the figure on foot, rad/s */
+  turn: 2.4,
   /** speed of a jump straight up, m/s: about 1 m high on Mira */
   jump: 4.2,
   /** how fast the feet reach the wanted speed on the ground and in the air, m/s² */

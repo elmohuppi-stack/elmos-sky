@@ -187,7 +187,8 @@ Weitere Orte (je 2–3 pro Planet, ohne Rätselpflicht): Wracks, Kartografen-Ste
 
 | Taste | Funktion |
 | --- | --- |
-| W / A / S / D oder Pfeiltasten | Bewegung |
+| W / S oder ↑ / ↓ | Vor und zurück |
+| A / D oder ← / → | Drehen (links, rechts); seit 0.1.28, vorher seitwärts |
 | Maus | Umsehen |
 | Leertaste | Springen (auf Pip: Schweben mit Jetpack; die Füße greifen dort mit einem Mindestgriff, sonst wird Gehen bei wenig Schwerkraft zäh) |
 | V | Ansicht: 3. Person (Start), 1. Person, 2. Person |

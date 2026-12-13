@@ -908,6 +908,8 @@ const localSky: LocalSky = { up: new Vector3(), horizon: new Color(), zenith: ne
 const fwdTmp = new Vector3(), qInv = new Quaternion(), shadowGround = new Vector3(), viewDir = new Vector3();
 /** single presses and mouse movement wait here for the next physics step: a frame shorter than one step
  * (120 Hz screens, a short frame after a long one) runs no step, and they would be lost at its end */
+/** on foot: -1 turns left, +1 right, from A and D or the arrow keys (per frame) */
+let turnAxis = 0;
 const pend = { land: false, autoLand: false, yaw: 0, pitch: 0 };
 
 function frame(now: number) {
@@ -1042,8 +1044,10 @@ function frame(now: number) {
       shipIn.yaw = pend.yaw;
       shipIn.pitch = pend.pitch;
     } else {
+      // on foot A and D (and the arrow keys) turn the figure; it walks forward and back only
       wi.z = input.axis(BACK, FWD) || (AUTOWALK ? 1 : 0);
-      wi.x = input.axis(LEFT, RIGHT);
+      wi.x = 0;
+      turnAxis = input.axis(LEFT, RIGHT);
       wi.run = input.held('ShiftLeft') || input.held('ShiftRight');
       wi.jump = input.held('Space');
       wi.yaw = pend.yaw;
@@ -1061,6 +1065,8 @@ function frame(now: number) {
       for (const msg of stepShip(ship, shipIn, sw, EXPEDITION, STEP, info)) toast(msg);
       if (!inShip) {
         const wasOnGround = walker.onGround, fall = -walker.vel.dot(tmp.copy(walker.pos).normalize());
+        // the turn of this step, from the keys (the mouse's turn is in wi.yaw already)
+        wi.yaw += turnAxis * WALK.turn * STEP;
         stepWalker(walker, wi, body.walk, STEP);
         if (!wasOnGround && walker.onGround && fall > 3) sound.thump(Math.min(1, fall / 12));
         if (walker.onGround) {
