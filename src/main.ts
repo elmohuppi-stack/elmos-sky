@@ -977,6 +977,8 @@ Object.assign(window, {
     /** 0 on the surface, 1 under the sea (the look and the sound follow it); the school of fish (world/fish.ts) */
     get under() { return underWater.value; },
     get fish() { return fish; },
+    /** the air under water (systems/breath.ts); the tauch test keeps it full */
+    get breath() { return breath; },
     get mira() { return mira; },
     /** direction to the sun (the same in every frame) */
     sun: sunDir,

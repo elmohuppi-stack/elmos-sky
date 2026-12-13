@@ -423,6 +423,8 @@ try {
   await page.keyboard.down('KeyW');
   await page.waitForFunction(() => window.frontier.walker.wet, null, { timeout: 60000 }).catch(() => undefined);
   await page.keyboard.down('KeyC');
+  // the air is kept full, so the twelve seconds stay under water (the air itself: systems/breath.test.ts)
+  await page.evaluate(() => { window.__air = setInterval(() => { const b = window.frontier.breath; b.air = b.max; }, 100); });
   const dive = await page.evaluate(() => new Promise((done) => {
     const o = window.frontier, b = o.body;
     const frames = [], queue = [];

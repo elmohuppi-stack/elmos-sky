@@ -72,6 +72,11 @@ try {
   const log = [];
   const sea = Math.PI / 4;
   await place(280, sea, 500);
+  // the air is not what is measured here: it is kept full, so the dive runs under water to its end (the air
+  // itself is checked in the game and in systems/breath.test.ts)
+  await page.evaluate(() => {
+    window.__air = setInterval(() => { const b = window.frontier.breath; b.air = b.max; }, 100);
+  });
 
   // 1. the shore, 280 m out towards the sea; walk in until the feet are 3 m under the surface
   await measure(true, 'am Ufer');
