@@ -1,0 +1,11 @@
+// Brummel, the ship's computer (Phase 5): a dry, friendly voice with a little humour, in German only. It speaks
+// in short notes (toast, prefixed "Brummel:") at the moments the player needs a hint; never more than one line.
+export const BRUMMEL = {
+  begruessung: 'Brummel: Guten Tag. Ich bin der Bordcomputer. Der Absturz war nicht Ihre Schuld, das Triebwerk schon.',
+  triebwerk: 'Brummel: Das Triebwerk hat Mineralien und Kristalle gern. Die Forschungsstation (I) weiß, wie man es repariert.',
+  abbau: 'Brummel: Ein Vorkommen gibt ein Stück, wenn man B lange genug hält. Danach braucht es eine Minute.',
+  inventarVoll: 'Brummel: Das Inventar ist voll. Ich rechne nicht mit Ihrer Geduld, aber mit meinem Platz.',
+  gebaut: 'Brummel: Gebaut. Ich habe es mir notiert, damit es nicht wieder kaputtgeht.',
+  maschine: 'Brummel: Die Maschine läuft. Ob das gut ist, sagt mir niemand.',
+  nichtGelandet: 'Brummel: Die Station arbeitet nur, wenn das Schiff auf dem Boden steht.',
+} as const;

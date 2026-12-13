@@ -15,7 +15,9 @@ import { Terrain } from '../terrain/terrain';
 import { MIRA_DEPOSITS } from '../data/deposits/mira';
 import { MIRA_CAVE } from '../data/cave/mira';
 import { MIRA_REACTIVE } from '../data/reactive/mira';
+import { MIRA_CREATURES } from '../data/creatures/mira';
 import { Cave } from './cave';
+import { Creatures } from './creatures';
 import { Deposits } from './deposits';
 import { Finds } from './finds';
 import { ReactivePlants } from './reactive';
@@ -32,6 +34,8 @@ export class Body {
   readonly deposits: Deposits;
   /** the cave with its machine (Phase 5), none on other bodies */
   readonly cave: Cave | null;
+  /** the two animals of the slice (Phase 5) */
+  readonly creatures: Creatures;
   /** plants that react to the scan pulse, the walker and the ship (Phase 5) */
   readonly reactive: ReactivePlants;
   /** plants and rocks; none on an airless body */
@@ -81,6 +85,8 @@ export class Body {
     const entrance = this.cave?.entrance;
     this.reactive = new ReactivePlants(p, this.ground, MIRA_REACTIVE, sites, entrance ? { pos: entrance, dir: entrance.clone().normalize() } : null);
     this.group.add(this.reactive.group);
+    this.creatures = new Creatures(p, this.ground, MIRA_CREATURES, sites);
+    this.group.add(this.creatures.group);
     const blocked = (d: Dir) => this.finds.blocks(d);
     this.props = buildProps(p, this.ground, sites, blocked);
     this.group.add(this.props.group);
@@ -136,6 +142,7 @@ export class Body {
     this.deposits.dispose();
     this.cave?.dispose();
     this.reactive.dispose();
+    this.creatures.dispose();
     this.scatter?.dispose();
     this.rim?.dispose();
     this.group.removeFromParent();

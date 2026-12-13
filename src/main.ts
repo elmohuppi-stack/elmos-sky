@@ -47,6 +47,7 @@ import { Research } from './systems/research';
 import { StationView } from './ui/station';
 import { loadResearch, saveResearch } from './save/store';
 import { blueprint } from './data/research';
+import { BRUMMEL } from './data/brummel';
 import { directionOf, parseAddress, type Address } from './universe/address';
 import { inView, rate } from './systems/photo';
 import { SCAN, Scanner } from './systems/scanner';
@@ -541,6 +542,7 @@ const stationView = new StationView(document.body, research, inventory, (id) => 
   if (research.build(id, inventory)) {
     stationView.say(`${b.name} gebaut.`);
     toast(`${b.name} gebaut`, 'found');
+    note(BRUMMEL.gebaut, 'info', 4000);
   } else stationView.say('Dafür fehlen noch Mineralien oder Kristalle.');
 });
 /** the reactive plant that turns to the cave (src/world/reactive.ts) */
@@ -549,11 +551,12 @@ const onPlantSignal = (id: string) => {
   toast('Eine Pflanze dreht ihre Blätter, als zeige sie auf etwas im Gelände', 'found', 4000);
 };
 /** what the ship says when it should start but its engine is broken */
-const BROKEN = 'Das Triebwerk ist defekt · Forschungsstation (I) im Schiff';
+const BROKEN = BRUMMEL.triebwerk;
 /** one unit of a resource taken from a deposit (or not, when the inventory has no room for it) */
 function gain(id: ResourceId) {
   inventory.add(id, 1);
   toast(`+1 ${resource(id).name} · ${inventory.count(id)} im Inventar`, 'found');
+  if (inventory.room(id) === 0) note(BRUMMEL.inventarVoll, 'info', 4000);
 }
 /** the inventory in one line for the HUD */
 const inventoryLine = () => RESOURCES.map((r) => `${r.plural} ${inventory.count(r.id)}`).join(' · ');
@@ -1102,6 +1105,7 @@ function frame(now: number) {
     body.deposits.update(dt);
     body.reactive.onSignal = onPlantSignal;
     body.reactive.update(dt, walker.pos);
+    body.creatures.update(dt, walker.pos, ship.pos, ship.mode === 'landed');
     if (body.cave && body.cave.on !== research.has('maschine')) body.cave.setOn(research.has('maschine'));
   }
   // R: a photo of the known find in view; it is taken with the frame (below), where the view is final
@@ -1141,6 +1145,7 @@ function frame(now: number) {
         research.unlock('maschine');
         cave.setOn(true);
         toast('Die Maschine springt an: der Scan-Puls zeigt jetzt die Vorkommen durch den Boden', 'found', 4500);
+        note(BRUMMEL.maschine, 'info', 4500);
       } else toast('Die Maschine braucht einen Energiekristall');
     } else if (!inShip && near) {
       startBoarding('in');

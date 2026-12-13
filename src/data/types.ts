@@ -307,3 +307,13 @@ export interface CaveData {
   /** how far the machine stands behind the centre, m */
   machine: number;
 }
+
+/** an animal of the slice (Phase 5, GDD 9): its kind sets its behaviour (src/world/creatures.ts) */
+export interface CreatureData {
+  id: string;
+  body: string;
+  kind: 'besucher' | 'dieb';
+  /** metres east and north of the start site */
+  east: number;
+  north: number;
+}
