@@ -73,6 +73,19 @@
       #toast.off { opacity: 0; }
       #fade { position: fixed; inset: 0; background: #000; opacity: 0; transition: opacity 0.35s; pointer-events: none; }
       #fade.on { opacity: 1; }
+      #drown { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #e8f7ff; font-size: 1.5rem; opacity: 0; transition: opacity 0.35s; pointer-events: none; }
+      #drown.on { opacity: 1; }
+      #air { position: fixed; left: 1rem; top: 1rem; width: 210px; padding: 0.4rem 0.7rem; background: var(--panel); border-radius: 10px; color: #e8f7ff; pointer-events: none; }
+      #air.hidden { display: none; }
+      #air .label { font-size: 0.85rem; font-weight: 600; opacity: 0.9; }
+      #air .sec { font-size: 2.1rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+      #air .bar { width: 100%; height: 8px; margin: 0.25rem 0; background: rgba(255,255,255,0.22); border-radius: 4px; overflow: hidden; }
+      #air .bar i { display: block; height: 100%; width: 100%; background: #7fd8ff; border-radius: 6px; }
+      #air .warn { display: none; margin-top: 0.3rem; padding: 0.25rem 0.5rem; background: rgba(140,24,12,0.85); border-radius: 6px; font-size: 0.8rem; font-weight: 700; }
+      #air.low .sec, #air.low .bar i { color: #ffc56b; background: #ffb347; }
+      #air.crit .sec { color: #ff8f80; animation: airblink 0.5s ease-in-out infinite; }
+      #air.crit .bar i { background: #ff5a4d; }
+      @keyframes airblink { 50% { opacity: 0.35; } }
       #prompt { position: fixed; left: 50%; bottom: 22%; transform: translateX(-50%); padding: 0.35rem 0.8rem; background: var(--panel); border-radius: 8px; font-size: 0.9rem; pointer-events: none; }
       #prompt .bar { height: 3px; margin-top: 0.3rem; background: var(--line); border-radius: 2px; overflow: hidden; }
       #prompt .bar i { display: block; height: 100%; background: var(--accent); }
@@ -242,6 +255,7 @@
     <div id="hud"></div>
     <div id="compass" class="hidden"><div class="ring"><div class="needle north" id="cpN"><span>N</span></div><div class="needle site" id="cpS"><span></span></div></div><div class="dist" id="cpD"></div></div>
     <div id="fade"></div>
+    <div id="drown"></div>
     <div id="toast" class="off"></div>
     <div id="prompt" class="hidden"></div>
     <div id="fps" class="hidden"></div>

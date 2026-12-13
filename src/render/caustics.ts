@@ -1,21 +1,31 @@
 // Light on the sea floor (Phase 5b, Lichtmuster): the sun through the water plays soft bright patches over the
-// bottom. Here: a few dozen flat discs with a soft spot drawn once on a canvas (no files), additive, lying on the
-// ground round the diver. They drift and pulse, and they show only under the surface (underWater, 0..1), with
-// their heights taken from the ground so they stay on it. The discs are rebuilt a few times a second, not every
-// frame. Planet frame, anchored near the eye (like the fish, world/fish.ts); no DOM beyond the one canvas.
+// bottom. Here: flat discs with a soft spot drawn once on a canvas (no files), additive, lying on the ground.
+//
+// The patches stay where they are on the ground: the sea floor is cut into square cells in a fixed map (an
+// azimuthal projection around one point of the planet), and each cell has one patch at a place fixed by its
+// index. Walking does not move them; the diver just sees more cells come and go at the edge of the range, and
+// those fade out with distance first, so nothing pops. A patch is computed once per cell, not every frame.
+// Planet frame; the instanced mesh sits near the eye and the matrices are relative to it (no coordinates
+// measured from the planet's centre are drawn). Shown only under the surface (uw, 0..1).
 import { AdditiveBlending, CanvasTexture, Color, InstancedMesh, Matrix4, MeshBasicMaterial, PlaneGeometry, Quaternion, Vector3 } from 'three';
 import type { Dir } from '../gen/vec';
 
 export const CAUSTICS = {
-  count: 28,
-  /** the patches lie within this distance of the anchor (m) */
+  /** the square cells of the map (m); one patch lies in each cell */
+  cell: 6,
+  /** the cells looked at on each side of the diver's cell: 3 cells = 18 m, more than the range */
+  reach: 3,
+  /** a patch is full up to range - fade (m) and gone at range (m) */
   range: 16,
+  fade: 5,
   /** the size of a patch (m) and how much it pulses */
   size: 3.4,
   pulse: 0.25,
-  /** how often the patches find their ground again (s) */
-  refresh: 0.25,
+  /** the patch lies this far above the ground (m), so it does not fight with the terrain */
+  lift: 0.3,
 };
+
+const WINDOW = 2 * CAUSTICS.reach + 1;
 
 /** a soft round spot, drawn once: bright at the middle, fading out to the edge */
 function spot(): CanvasTexture {
@@ -31,41 +41,38 @@ function spot(): CanvasTexture {
   return new CanvasTexture(c);
 }
 
-/** a seeded generator, so the patches lie the same way on every visit */
-function seeded(seed: number) {
-  let s = seed >>> 0;
-  return () => {
-    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
+/** a fixed pseudo-random number in [0, 1) for a cell: the same on every visit */
+function hash(ix: number, iy: number, salt: number): number {
+  let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263) ^ Math.imul(salt, 2246822519);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
 }
 
-const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0);
+/** the map's centre: the planet's +Y pole; the map lies in the plane of X and Z around it */
+const POLE = new Vector3(0, 1, 0);
+
+interface Patch {
+  /** the place on the planet, in the planet frame */
+  pos: Vector3;
+  quat: Quaternion;
+  /** the patch's ground is this far under the surface (m); positive means under water */
+  depth: number;
+  /** its own rhythm of pulsing */
+  phase: number;
+}
 
 export class Caustics {
   readonly mesh: InstancedMesh;
   private readonly material: MeshBasicMaterial;
-  /** per patch: its place round the anchor, its tilt on the ground, whether it lies on the sea floor, its phase */
-  private readonly base: { x: number; y: number; phase: number }[] = [];
-  private readonly pos: Vector3[] = [];
-  private readonly quat: Quaternion[] = [];
-  private readonly shown: boolean[] = [];
+  private readonly cells = new Map<number, Patch>();
+  private readonly slots: Patch[] = [];
   private readonly m = new Matrix4();
   private readonly s = new Vector3();
-  private readonly up = new Vector3();
-  private readonly e1 = new Vector3();
-  private readonly e2 = new Vector3();
-  private nextRefresh = 0;
+  private readonly rel = new Vector3();
+  private readonly zAxis = new Vector3(0, 0, 1);
 
   constructor(private radius: number, private seaLevel: number, private height: (d: Dir) => number) {
-    const rnd = seeded(4242);
-    for (let i = 0; i < CAUSTICS.count; i++) {
-      const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * CAUSTICS.range;
-      this.base.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, phase: rnd() * Math.PI * 2 });
-      this.pos.push(new Vector3());
-      this.quat.push(new Quaternion());
-      this.shown.push(false);
-    }
     this.material = new MeshBasicMaterial({
       map: spot(),
       color: new Color(0xbff3f2),
@@ -74,56 +81,83 @@ export class Caustics {
       depthWrite: false,
       blending: AdditiveBlending,
     });
-    // the plane lies flat on the ground: its normal (+Z) becomes the up direction of each patch
-    this.mesh = new InstancedMesh(new PlaneGeometry(1, 1), this.material, CAUSTICS.count);
+    this.mesh = new InstancedMesh(new PlaneGeometry(1, 1), this.material, WINDOW * WINDOW);
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = false;
     this.mesh.receiveShadow = false;
     this.mesh.visible = false;
   }
 
+  /** the unit direction of a point on the map, given in metres from the map's centre */
+  private dirAt(x: number, y: number): Dir {
+    const r = Math.sqrt(x * x + y * y) / this.radius;
+    if (r < 1e-9) return { x: 0, y: 1, z: 0 };
+    const k = Math.sin(r) / r;
+    const cx = Math.cos(r);
+    return { x: (x / this.radius) * k, y: cx, z: (y / this.radius) * k };
+  }
+
+  /** the map's coordinates (m) of a unit direction */
+  private mapOf(u: Vector3): { x: number; y: number } {
+    const c = Math.max(-1, Math.min(1, u.dot(POLE)));
+    const s = Math.sqrt(1 - c * c);
+    if (s < 1e-9) return { x: 0, y: 0 };
+    const r = Math.acos(c) * this.radius / s;
+    return { x: u.x * r, y: u.z * r };
+  }
+
+  /** the patch of a cell: made once, then kept */
+  private patch(ix: number, iy: number): Patch {
+    const key = (ix + 100000) * 200000 + (iy + 100000);
+    let p = this.cells.get(key);
+    if (p) return p;
+    const px = (ix + hash(ix, iy, 1)) * CAUSTICS.cell;
+    const py = (iy + hash(ix, iy, 2)) * CAUSTICS.cell;
+    const d = this.dirAt(px, py);
+    const h = this.height(d);
+    const up = new Vector3(d.x, d.y, d.z);
+    p = {
+      pos: up.multiplyScalar(this.radius + h + CAUSTICS.lift),
+      quat: new Quaternion().setFromUnitVectors(this.zAxis, new Vector3(d.x, d.y, d.z)),
+      depth: this.seaLevel - h,
+      phase: hash(ix, iy, 3) * Math.PI * 2,
+    };
+    this.cells.set(key, p);
+    return p;
+  }
+
   /**
-   * every frame: t in seconds, eye in the planet frame, uw 0..1 how far under the surface the eye is. The patches
-   * stay on the sea floor round the eye; over land, or with the eye above the water, none is drawn.
+   * every frame: t in seconds, eye in the planet frame, uw 0..1 how far under the surface the eye is. Over land,
+   * or with the eye above the water, no patch is drawn.
    */
   update(t: number, eye: Vector3, uw: number) {
     this.mesh.visible = uw > 0.01;
     if (!this.mesh.visible) return;
     this.material.opacity = 0.5 * uw;
-    if (t >= this.nextRefresh) {
-      this.nextRefresh = t + CAUSTICS.refresh;
-      this.place(eye);
+    const map = this.mapOf(eye.clone().normalize());
+    const ex = Math.floor(map.x / CAUSTICS.cell), ey = Math.floor(map.y / CAUSTICS.cell);
+    this.mesh.position.copy(eye);
+    let i = 0;
+    for (let dy = -CAUSTICS.reach; dy <= CAUSTICS.reach; dy++) {
+      for (let dx = -CAUSTICS.reach; dx <= CAUSTICS.reach; dx++) {
+        const p = this.patch(ex + dx, ey + dy);
+        this.slots[i] = p;
+        // the distance to the eye fades the patch out at the edge of the range
+        const dist = p.pos.distanceTo(eye);
+        const fade = Math.min(1, Math.max(0, (CAUSTICS.range - dist) / CAUSTICS.fade));
+        // a patch is only seen where the ground lies under the water
+        const deep = Math.min(1, Math.max(0, (p.depth - 0.3) / 1.2));
+        const k = 1 + CAUSTICS.pulse * Math.sin(t * 1.3 + p.phase) + 0.1 * Math.sin(t * 0.7 + p.phase * 2);
+        const size = CAUSTICS.size * k * fade * deep;
+        this.rel.copy(p.pos).sub(eye);
+        this.m.compose(this.rel, p.quat, this.s.set(size, size, size));
+        this.mesh.setMatrixAt(i, this.m);
+        i++;
+      }
     }
-    // the pulse: each patch grows and shrinks on its own rhythm, as the light moves on the floor
-    for (let i = 0; i < this.base.length; i++) {
-      const b = this.base[i];
-      const k = 1 + CAUSTICS.pulse * Math.sin(t * 1.3 + b.phase) + 0.1 * Math.sin(t * 0.7 + b.phase * 2);
-      const size = this.shown[i] ? CAUSTICS.size * k : 0;
-      this.m.compose(this.pos[i], this.quat[i], this.s.set(size, size, size));
-      this.mesh.setMatrixAt(i, this.m);
-    }
+    // bound the cache: the cells far away are made again if the diver comes back
+    if (this.cells.size > 600) this.cells.clear();
     this.mesh.instanceMatrix.needsUpdate = true;
-  }
-
-  /** the patches on the ground round the eye: their places and tilt, relative to the anchor */
-  private place(eye: Vector3) {
-    this.up.copy(eye).normalize();
-    const anchor = this.up.clone().multiplyScalar(this.radius + this.height(this.up));
-    this.mesh.position.copy(anchor);
-    // a frame on the sphere at the eye: east and north of the anchor (the reference axis is kept clear of the up)
-    const ref = Math.abs(this.up.y) < 0.9 ? Y : X;
-    this.e2.crossVectors(this.up, ref).normalize();
-    this.e1.crossVectors(this.e2, this.up).normalize();
-    const d = new Vector3();
-    for (let i = 0; i < this.base.length; i++) {
-      const b = this.base[i];
-      d.copy(this.up).addScaledVector(this.e1, b.x / this.radius).addScaledVector(this.e2, b.y / this.radius).normalize();
-      const h = this.height(d);
-      // on land or above the water no patch shows
-      this.shown[i] = this.seaLevel - h > 0.5;
-      this.pos[i].copy(d).multiplyScalar(this.radius + h + 0.06).sub(anchor);
-      this.quat[i].setFromUnitVectors(new Vector3(0, 0, 1), d);
-    }
   }
 
   dispose() {

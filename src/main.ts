@@ -52,7 +52,8 @@ import { StationView } from './ui/station';
 import { loadResearch, saveResearch } from './save/store';
 import { blueprint } from './data/research';
 import { BRUMMEL } from './data/brummel';
-import { Breath, breathCapacity } from './systems/breath';
+import { BREATH, Breath, breathCapacity } from './systems/breath';
+import { AirGauge } from './ui/air';
 import { directionOf, parseAddress, type Address } from './universe/address';
 import { inView, rate } from './systems/photo';
 import { SCAN, Scanner } from './systems/scanner';
@@ -313,6 +314,8 @@ function boom() {
 /** the emergency call (N twice, GDD 7): ship and player back to the crash site, nothing is lost.
  * The picture fades to black, the jump happens, and the game goes on once the ground there stands. */
 const fadeEl = document.getElementById('fade')!;
+/** the words over the dark picture when the air is gone (drown) */
+const drownEl = document.getElementById('drown')!;
 let rescuing = false;
 /** until when a second N makes the call (performance.now(), ms) */
 let rescueAsk = 0;
@@ -611,6 +614,10 @@ const stationView = new StationView(document.body, research, inventory, (id) => 
 /** the reactive plant that turns to the cave (src/world/reactive.ts) */
 /** the air under water (systems/breath.ts); empty, the swimmer comes up at the nearest shore */
 const breath = new Breath();
+/** the countdown of the air in the middle of the screen (ui/air.ts) */
+const airGauge = new AirGauge(document.body);
+/** the whole second the air last sounded a tick at (below 5 s) */
+let airTick = -1;
 /** the head is under the surface: the feet are more than 1.2 m under it (the head is about 1.7 m above the feet) */
 const headUnder = (pos: Vector3) => body.planet.seaLevel !== null && body.planet.radius + body.planet.seaLevel - pos.length() > 1.2;
 /**
@@ -641,17 +648,35 @@ function nearestShore(from: Vector3): { pos: Vector3; facing: Vector3 } | null {
   const pos = up.clone().addScaledVector(t1, (Math.cos(best.a) * inland) / R).addScaledVector(t2, (Math.sin(best.a) * inland) / R).normalize();
   return { pos, facing: from.clone().sub(pos) };
 }
-/** the air is gone under water: the swimmer stands up on the nearest shore, looking out to sea. With no land near,
- * the air comes back half way, so the swimmer is not stuck in a loop of toasts. */
-function surfaceAtShore() {
+/** the swimmer is put on the nearest shore, looking out to sea; false when no land is near */
+function surfaceAtShore(): boolean {
   const shore = nearestShore(walker.pos);
-  if (!shore) {
-    breath.air = breath.max / 2;
-    toast('Kein Ufer in der Nähe: Sie schwimmen weiter');
-    return;
-  }
+  if (!shore) return false;
   walker = newWalker(body.walk, shore.pos, shore.facing);
-  toast('Die Luft ist aus: Sie tauchen am nächsten Ufer wieder auf', 'info', 4000);
+  return true;
+}
+/** the air is gone under water: the picture goes dark with the words, the swimmer wakes on the nearest shore, and
+ * the air is full again. Nothing is lost (GDD). Without land near, the swimmer stays and gets half the air. */
+async function drown() {
+  if (rescuing) return;
+  rescuing = true;
+  ready = false;
+  airGauge.update(false, 0, breath.max);
+  drownEl.textContent = 'Die Luft ist aus';
+  drownEl.classList.add('on');
+  fadeEl.classList.add('on');
+  sound.tone('warn');
+  await new Promise((r) => setTimeout(r, 1800));
+  const landed = surfaceAtShore();
+  breath.air = landed ? breath.max : breath.max / 2;
+  drownEl.textContent = landed ? 'Am Ufer wieder aufgewacht' : 'Kein Ufer in der Nähe: Sie schwimmen weiter';
+  await new Promise((r) => setTimeout(r, 1400));
+  drownEl.classList.remove('on');
+  fadeEl.classList.remove('on');
+  await new Promise((r) => setTimeout(r, 350));
+  ready = true;
+  rescuing = false;
+  toast(landed ? `Ohne Tauchgerät reicht die Luft nur ${BREATH.base} s. Tauchgerät I und II verlängern sie` : 'Schwimmen Sie zurück zum Ufer', 'info', 4500);
 }
 const onPlantSignal = (id: string) => {
   void id;
@@ -1298,7 +1323,10 @@ function frame(now: number) {
     const under = !inShip && headUnder(walker.pos);
     breath.update(dt, under);
     // the air is gone: the swimmer comes up at the nearest shore (no damage, nothing is lost)
-    if (under && breath.air <= 0) surfaceAtShore();
+    const tick = airGauge.update(under && !rescuing, breath.air, breath.max);
+    if (tick >= 0 && tick !== airTick) sound.tone('warn');
+    airTick = tick;
+    if (under && breath.air <= 0 && !rescuing) void drown();
     if (body.cave && body.cave.on !== research.has('maschine')) body.cave.setOn(research.has('maschine'));
   }
   // R: a photo of the known find in view; it is taken with the frame (below), where the view is final
@@ -1765,7 +1793,6 @@ function frame(now: number) {
       + tgtLine
       + `<div class="dim">Inventar: ${inventoryLine()}</div>`
       + (!inShip ? `<div class="dim">Jetpack ${tankLine()}</div>` : '')
-      + (!inShip && headUnder(walker.pos) ? `<div class="dim">Luft unter Wasser: ${Math.ceil(breath.air)} s${breath.air < 5 ? ' · Auftauchen!' : ''}</div>` : '')
       + (question ?  `<div class="dim">Offene Frage: ${question.text}</div>` : '')
       + `<div class="keys-hint">F Scan-Puls · E halten: analysieren · B halten: abbauen · TAB Codex · T Ziel · M Karte · K Inventar</div>`;
   }
