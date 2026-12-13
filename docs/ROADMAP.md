@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: 2026-12-10 · gehört zu [VISION.md](VISION.md), [GDD.md](GDD.md), [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md)
+Stand: 2026-12-13 · gehört zu [VISION.md](VISION.md), [GDD.md](GDD.md), [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md)
 
 ## Grundlage der Planung
 
@@ -16,6 +16,20 @@ Stand: 2026-12-10 · gehört zu [VISION.md](VISION.md), [GDD.md](GDD.md), [TECHN
 
 **Erneut abgeglichen am 8. Dezember 2026** mit Oliversum 0.6.40: In jeder Phase steht jetzt, welche Teile von dort kommen (markiert mit *aus Oliversum*). Die vollständige Liste mit Herkunft steht in [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md), Abschnitt 11. Entschieden: WebGL bis mindestens v1.0, damit Shader aus Oliversum übernommen werden können.
 
+**Neu ausgerichtet am 13. Dezember 2026** (siehe [VISION.md](VISION.md), Neuausrichtung): Phase 5 ist jetzt ein **Vertical Slice** auf Mira, ein vollständiger kleiner Spielabschnitt. Dorn, Esse und Glas bleiben Rohfassungen, bis seine Abnahme bestanden ist. Neu in Phase 5: drei Ressourcen statt sechs, Forschungsstation im Schiff statt Herstellungsmenü, Tiere mit Zustandsmaschine, reagierende Pflanzen, Jetpack-Schub, ein Höhleneingang mit Innenraum. Die Module rücken nach Phase 6. Danach belebt Phase 5b Miras Meer (Schwimmen, Tauchen, Leben unter Wasser).
+
+## Qualitätsfragen (Abnahme jeder Phase)
+
+Eine Phase ist erst abgeschlossen, wenn diese Fragen mit Ja beantwortet sind, soweit sie die Phase betreffen. Ein neues Feature kommt erst dazu, wenn die Grundlagen tragen.
+
+- Macht Laufen und Springen Spaß?
+- Fühlt sich Fliegen gut an, klappen Landen und Starten zuverlässig?
+- Ist der Ort sehenswert, gibt es Dinge, die man freiwillig entdecken will?
+- Reagiert die Umgebung nachvollziehbar?
+- Ist das Rätsel ohne Anleitung lösbar?
+- Läuft es auch nach längerem Spielen stabil (`npm run messung`)?
+- Funktioniert das Speichern zuverlässig?
+
 ## Überblick
 
 | Phase | Ergebnis | Dauer ca. | Veröffentlichung |
@@ -26,10 +40,12 @@ Stand: 2026-12-10 · gehört zu [VISION.md](VISION.md), [GDD.md](GDD.md), [TECHN
 | 2 | Weltraum, Mond Pip, nahtloser Übergang | 2–3 Wochen, **fertig am 10.12.2026** | **Flug-Demo** in der Spielesammlung (online seit 0.1.8) |
 | 3 | Mira sieht nach Spiel aus: Stil-Mockup, Toon-Look, Biome, Pflanzen, Tag/Nacht, Ton | 6–10 Wochen | |
 | 4 | Scanner, Analyse, Kamera, Codex, Speichern | 6–8 Wochen | |
-| 5 | Ressourcen, Inventar, Baupläne, Schiffsreparatur, erste Tiere | 8–10 Wochen | **v0.5: „Gestrandet auf Mira“** |
-| 6 | Dorn, Gefahren-Tore, Module, Rätsel auf Mira/Pip/Dorn, Signal-Empfänger | 10–14 Wochen | **v1.0: Kapitel 1** |
+| 5 | **Vertical Slice auf Mira:** drei Ressourcen, Forschungsstation, Schiffsreparatur, zwei Tierarten, reagierende Pflanzen, Jetpack, Höhle mit Rätsel, Scanner-Funktion | 8–10 Wochen | **v0.5: „Gestrandet auf Mira“** |
+| 5b | **Miras Meer:** Schwimmen, Tauchen, Unterwasserbild und -ton, Leben im Meer, Tiefe als Tor, ein Rätsel in der Tiefe | 4–8 Wochen | v0.6 |
+| 6 | Dorn, Gefahren-Tore, Module, Rätsel auf Pip und Dorn, Signal-Empfänger | 10–14 Wochen | **v1.0: Kapitel 1** |
 | 7 | Glas mit Resonanz-Rätsel | 8–10 Wochen | v1.1 |
-| 8 | Esse, Relais, Ende der Geschichte | 8–10 Wochen | **v1.2: Geschichte abgeschlossen** |
+| 8 | Esse, Relais, Ende der Geschichte mit Wahl | 8–10 Wochen | **v1.2: Geschichte abgeschlossen** |
+| 8b | Mycelia, der Pilzplanet | 8–10 Wochen (Schätzung) | v1.3 |
 | 9 | Laravel-Backend: Bojen, geteilte Entdeckungen, Cloud-Spielstand | offen | v2 |
 | 10 | Sprungtor: prozedurale Systeme | offen | v2+ |
 
@@ -353,24 +369,47 @@ Baut auf dem Verstehens-Test aus Phase 1b auf. Stand 0.1.26: alle Punkte umgeset
 **Abnahme:** Zehn verschiedene Objekte scannen, fotografieren und nach einem Neuladen der Seite im Codex wiederfinden.
 Stand: Zehn Einträge gibt es. Im Browser geprüft: Analyse aus der Nähe (Steinring auf Dorn), Foto und Umbenennen an der Stele, Neuladen mit Name und Foto, Betrachter am Fundort. Die übrigen neun Einträge wurden über denselben Weg in den Codex gebracht (Analyse-Ereignis mit echtem Fund), nicht jeder einzeln von Hand am Fund. Offen: einmal alle zehn am Fund selbst durchspielen.
 
-## Phase 5 – Gestrandet auf Mira (ca. 8–10 Wochen)
+## Phase 5 – Vertical Slice: Gestrandet auf Mira (ca. 8–10 Wochen)
 
-- [ ] Ressourcen-Objekte, Abbauwerkzeug, Inventar
-- [ ] Baupläne und Herstellung
-- [ ] Schiffsreparatur als erster Spielbogen: Schiff startet anfangs nicht (seit Phase 1 fliegt es von Anfang an; dann bekommt es den kaputten Zustand des Wracks aus Phase 0 zurück)
-- [ ] 3–4 Tierarten mit prozeduraler Bewegung und einfachem Verhalten
-- [ ] Schiffscomputer-Texte, Startsequenz, Hauptmenü
-- [ ] Rätsel „Das erste Echo“ mit vereinfachtem Signal-Empfänger
+Ziel: Ein vollständiger kleiner Spielabschnitt, der schon Spaß macht. Alles auf Mira, in der Gegend um die Absturzstelle. Die Reihenfolge der Punkte ist die Reihenfolge der Arbeit.
 
-**Abnahme:** Ein Testspieler ohne Anleitung repariert das Schiff und erreicht Pip in unter 60 Minuten.
+- [ ] **Jetpack-Schub und Rutschen:** in der Luft ein kurzer Schub (Leertaste), an zu steilen Hängen rutscht man hinunter (GDD, Abschnitt 12)
+- [ ] **Drei Ressourcen** (Mineralien, Bioproben, Energiekristalle) als Objekte in der Welt, Abbau mit dem Werkzeug, Inventar mit 16 Plätzen, im Spielstand (GDD, Abschnitt 6)
+- [ ] **Forschungsstation im Schiff** statt Herstellungsmenü: Baupläne mit Kosten, direkt bezahlen
+- [ ] **Schiffsreparatur als erster Bogen:** Das Schiff startet anfangs nicht (es bekommt den kaputten Zustand des Wracks aus Phase 0 zurück), das Triebwerk kostet Mineralien
+- [ ] **Reagierende Pflanzen:** drei Arten mit Zustandswechsel (Leuchtkolben gibt es schon; dazu z. B. Sporenpilz und Sprungpflanze)
+- [ ] **Zwei Tierarten** mit Zustandsmaschine aus Daten und prozeduraler Bewegung, z. B. der neugierige Schiffsbesucher und der Kristalldieb (GDD, Abschnitt 9)
+- [ ] **Höhlen-Test:** ein Eingang als eigenes Modell im Gelände, dahinter ein kleiner, handgebauter Innenraum mit eigener Kollision (Architektur, Abschnitt 4). Erst klein ausprobieren, dann ausbauen
+- [ ] **Das Rätsel des Slice:** Eine Pflanze reagiert auf das Signal des Schiffs und führt zum Höhleneingang; die Maschine darin wird mit einem Energiekristall angeschaltet und gibt dem Scanner eine neue Funktion (GDD, Abschnitt 10). Ersetzt „Das erste Echo“ als Einführung; der Signal-Empfänger kommt in Phase 6
+- [ ] **Ein Upgrade** an der Forschungsstation (z. B. Scanner-Reichweite)
+- [ ] **Schiffscomputer Brummel:** Persönlichkeit mit Humor und Charme, Texte nur auf Deutsch, dezente Hinweise; Startsequenz, Hauptmenü
+- [ ] Prüfen in Firefox und Safari (bisher nur Chrome gemessen)
+
+**Abnahme:** Ein Testspieler ohne Anleitung entdeckt etwas, löst das Rätsel, repariert das Schiff, schaltet ein Upgrade frei und fliegt nach Pip, in unter 60 Minuten. Die Qualitätsfragen (oben) sind beantwortet.
+**Entscheidungspunkt:** Macht der Abschnitt Spaß? Wenn nein, wird er überarbeitet, bevor ein weiterer Planet Inhalt bekommt.
 **Veröffentlichung:** v0.5.
+
+## Phase 5b – Miras Meer (ca. 4–8 Wochen)
+
+Beschlossen am 13.12.2026 (VISION, Entscheidungen; GDD, Abschnitt 15). Kommt nach der Abnahme des Vertical Slice, weil es dessen Tiere, Pflanzen, Ressourcen und das Gefahrensystem nutzt. Die Technik ist klein, der Inhalt bestimmt die Dauer.
+
+- [ ] **Tauch-Test zuerst (1–2 Sitzungen):** Schwimmen und Tauchen statt der Wand im tiefen Wasser, Kamera unter der Oberfläche erlaubt, Unterwasserbild (Nebel, Lichtabfall, Lichtmuster, Oberfläche von unten), gedämpfter Ton, ein Fischschwarm. **Entscheidungspunkt:** Fühlt sich Tauchen gut an? Wenn nein, bleibt es beim Flachwasser
+- [ ] Atemluft als Schutzbalken, Auftauchen am Ufer, wenn er leer ist (gemeinsam mit dem Gefahrensystem; wird dafür aus Phase 6 vorgezogen)
+- [ ] Meeresgrund mit Riffen, Schelfkante und Gräben in der Planetenwerkstatt entwerfen (neuer `GENERATOR_VERSION`, neue Golden Tests, Ortsadressen `v4`; alte Adressen weiter lesbar)
+- [ ] Pflanzen unter Wasser (3–4 Arten, wiegen sich), über die vorhandene Streuung nach Tiefe
+- [ ] Tiere unter Wasser (3 Arten) mit den Verhaltenszuständen aus Phase 5; Schwärme als Gruppe mit Instancing
+- [ ] Tauchgerät I und II an der Forschungsstation
+- [ ] Felsbogen, Riff und Graben als besondere Orte; Fundort der Kartografen in der Tiefe mit einem Rätsel
+- [ ] Messstrecke unter Wasser in `npm run messung`
+
+**Abnahme:** Ein Testspieler taucht ohne Anleitung vom Strand bis in die Tiefe, findet den Fundort und löst das Rätsel. Kein Bild über 50 ms unter Wasser.
 
 ## Phase 6 – Kapitel 1 (ca. 10–14 Wochen)
 
 - [ ] Dorn: Gelände, Palette, Pflanzen, Tiere, Sandsturm
 - [ ] Gefahrensystem mit Schutzbalken und Rücksetzen, Hitzeschutz I
 - [ ] Module: Habitat, Lager, Energieanlage, Labor
-- [ ] Rätsel „Das Observatorium“ (Pip) und „Die wandernden Schatten“ (Dorn)
+- [ ] Rätsel „Das Observatorium“ (Pip) und „Die wandernden Schatten“ (Dorn); „Das erste Echo“ (Mira) führt den Signal-Empfänger ein
 - [ ] Signal-Empfänger vollständig
 - [ ] Abschluss von Kapitel 1: Die Fragmente verraten die Lage von Glas
 - [ ] Feinschliff, Einstellungen (*aus Oliversum*: Tastenbelegung mit Konfliktprüfung, Grafikstufen Hoch/Mittel/Niedrig; dazu Lautstärke)
@@ -378,9 +417,21 @@ Stand: Zehn Einträge gibt es. Im Browser geprüft: Analyse aus der Nähe (Stein
 **Abnahme:** Durchspielbar von der Bruchlandung bis zum Ende von Kapitel 1 in 3–5 Stunden.
 **Veröffentlichung:** v1.0.
 
+## Phase 8b – Mycelia (Schätzung, ca. 8–10 Wochen)
+
+Beschlossen am 13.12.2026: Der Pilzplanet kommt als fünfter Körper hinzu. Er ist ein eigener Inhalt, dessen Aufwand so hoch angesetzt wird wie Glas. Die Schätzung ist grob und wird nach Phase 7 neu festgelegt.
+
+- [ ] Gelände, Palette violett und türkis, Biolumineszenz, Pilzwälder, Höhle mit Pilzen
+- [ ] Gefahr als Tor (Vorschlag: Sporen, Atemschutz) und Schutzbalken
+- [ ] Pflanzen, die auf Geräusch, Licht und Erschütterung reagieren; kleine fliegende Wesen
+- [ ] Rätsel „Die Pilzhöhle“: drei Resonanzsteine in der richtigen Reihenfolge aktivieren (GDD, Abschnitt 10)
+- [ ] Klangfläche und Schritte für Mycelia
+
+**Abnahme:** Ein Testspieler löst die Pilzhöhle ohne Erklärung. Die Qualitätsfragen (oben) sind beantwortet.
+
 ## Phase 7 und 8 – Glas und Esse
 
-Je Planet: Gelände und Look, Gefahren-Tor, 3–4 Tierarten, ein Haupträtsel, 2–3 Nebenorte, zugehörige Baupläne und Module. Phase 8 bringt zusätzlich das Relais und das Ende.
+Je Planet: Gelände und Look, Gefahren-Tor, 3–4 Tierarten, reagierende Pflanzen, ein Haupträtsel, 2–3 Nebenorte, zugehörige Baupläne und Module. Phase 8 bringt zusätzlich das Relais und das Ende mit der Wahl (GDD, Abschnitt 1).
 
 ## Wenn es zu lange dauert: Kürzungen in dieser Reihenfolge
 
@@ -389,6 +440,8 @@ Je Planet: Gelände und Look, Gefahren-Tor, 3–4 Tierarten, ein Haupträtsel, 2
 3. Outlines weglassen
 4. Tiere auf 2 Arten pro Planet reduzieren
 5. Esse streichen und das Relais nach Glas verlegen
+
+Für Miras Meer gilt eine eigene Kürzung: erst die Tiefe streichen (nur Flachwasser und Schelf), dann die Tiere unter Wasser auf Schwärme reduzieren.
 
 Nicht gekürzt werden: Flugmodell, nahtloser Übergang, Scanner und Codex, ein Haupträtsel pro Planet.
 

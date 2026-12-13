@@ -1,6 +1,6 @@
 # Game Design Document
 
-Stand: 2026-12-10 · gehört zu [VISION.md](VISION.md)
+Stand: 2026-12-13 · gehört zu [VISION.md](VISION.md) · neu ausgerichtet am 13.12.2026 (Ressourcen, Tiere, Pflanzen, Ende, Jetpack)
 
 Alle Namen sind Arbeitsnamen. Zahlen sind Startwerte für den Prototyp und werden beim Spielen justiert.
 
@@ -12,24 +12,31 @@ Das Signal stammt von den **Kartografen**, einer verschwundenen Zivilisation. Au
 
 Das Ende von v1 ist also zugleich die Begründung für das spätere prozedurale Universum.
 
+**Die Wendung (seit 13.12.2026):** Die Kartografen sind nicht untergegangen. Ihr Netz aus Anlagen auf allen Körpern hat eine Energie genutzt, die in allen Planeten steckt, und dabei deren Natur verändert. Als sie das verstanden, haben sie das Netz abgeschaltet und sich zurückgezogen. Die Fragmente erzählen das nach und nach, die Pflanzen und Tiere nahe den Anlagen zeigen es. Am Relais hat der Spieler die Wahl:
+- **Das Netz wieder einschalten:** Das Sprungtor öffnet sich, das Heimatsystem verändert sich sichtbar.
+- **Es ruhen lassen:** Die Planeten bleiben, wie sie sind; das Tor bleibt zu, die Natur heilt weiter.
+
+Das Finale braucht keine lange Zwischensequenz: eine sichtbare Veränderung des Systems, ein Lichteffekt und eine eigene Musik genügen. Wie das prozedurale Universum nach der zweiten Wahl erreichbar wird, ist offen.
+
 Erzählt wird ohne Dialoge und NPCs, über drei Quellen:
 - **Fundorte:** Ruinen, Wracks, Maschinen der Kartografen
 - **Signal-Fragmente:** kurze Audio- und Symbolfolgen
-- **Schiffscomputer:** kommentiert Entdeckungen knapp und trocken (nur Text, in v1 keine Sprachausgabe)
+- **Schiffscomputer Brummel:** kommentiert Entdeckungen knapp, trocken und mit Humor (nur Text, in v1 keine Sprachausgabe). Er gibt bei Bedarf einen dezenten Hinweis, nie eine Aufgabe. Name ist ein Vorschlag, im Spiel änderbar
 
 ## 2. Das Heimatsystem
 
 Eine Sonne, vier Planeten, ein Mond. Die Maße sind bewusst klein: Krümmung ist sichtbar, Flüge dauern Minuten statt Stunden.
 
-| Körper | Typ | Radius | Gefahr (Tor) | Eigene Regel | Hauptrohstoffe |
+| Körper | Typ | Radius | Gefahr (Tor) | Eigene Regel | Hauptressourcen |
 | --- | --- | --- | --- | --- | --- |
-| **Mira** | Terrestrisch | 5 km | keine | Tag/Nacht: manche Wesen und Pflanzen sind nur nachts aktiv | Eisen, Kupfer, Organisches |
-| **Pip** | Mini-Mond von Mira | 300 m | Vakuum (Anzug reicht) | Niedrige Schwerkraft, in einer Minute umrundbar | Silizium |
-| **Dorn** | Wüste | 4 km | Hitze am Tag | Tageshitze: nur nachts, im Schatten oder mit Hitzeschutz I begehbar; Sandstürme stören den Scanner | Silizium, Kupfer |
-| **Glas** | Eis | 4 km | Kälte | Resonanz: Kristalle reagieren auf den Scan-Puls | Kristalle, seltene Gase |
-| **Esse** | Vulkan | 3 km | Starke Hitze, Ascheregen | Ausbruchszyklus: alle ~15 Minuten, legt Mineralien frei und sperrt Wege | Seltene Mineralien, Kristalle |
+| **Mira** | Terrestrisch | 5 km | keine | Tag/Nacht: manche Wesen und Pflanzen sind nur nachts aktiv | Mineralien, Bioproben, wenige Energiekristalle |
+| **Pip** | Mini-Mond von Mira | 300 m | Vakuum (Anzug reicht) | Niedrige Schwerkraft, in einer Minute umrundbar | Energiekristalle, Mineralien |
+| **Dorn** | Wüste | 4 km | Hitze am Tag | Tageshitze: nur nachts, im Schatten oder mit Hitzeschutz I begehbar; Sandstürme stören den Scanner | Mineralien, Bioproben |
+| **Glas** | Eis | 4 km | Kälte | Resonanz: Kristalle reagieren auf den Scan-Puls | Energiekristalle, Bioproben |
+| **Esse** | Vulkan | 3 km | Starke Hitze, Ascheregen | Ausbruchszyklus: alle ~15 Minuten, legt Mineralien frei und sperrt Wege | Mineralien, Energiekristalle |
+| **Mycelia** | Pilzplanet | 3 km (Vorschlag) | Sporen (Vorschlag: Atemschutz als Tor) | Pflanzen reagieren auf Geräusch, Licht und Erschütterung; die Pilzhöhle öffnet sich durch Resonanz | Bioproben, Energiekristalle |
 
-Reihenfolge der Erschließung: Mira → Pip → Dorn → Glas → Esse.
+Reihenfolge der Erschließung: Mira → Pip → Dorn → Glas → Esse → Mycelia. Mycelia ist seit 13.12.2026 entschieden (fünfter Körper, Phase 8b in der Roadmap); Radius, Gefahr und Rätsel sind Vorschläge.
 
 ### Entfernungen und Geschwindigkeiten (Startwerte)
 
@@ -61,6 +68,7 @@ Ein Durchlauf soll 20–40 Minuten dauern. Jeder Durchlauf endet mit etwas, das 
 - Ein sichtbarer Ring breitet sich aus (Reichweite 60 m, später 150 m).
 - Getroffene Objekte werden als „Unbekannt“ markiert, sortiert nach Kategorie: Mineral, Pflanze, Tier, Struktur, Signal.
 - **Der Puls verändert die Welt:** nachtaktive Pflanzen leuchten auf, scheue Tiere fliehen, neugierige kommen näher, Resonanzkristalle klingen.
+- **Scanner-Funktionen** werden im Spiel dazugewonnen, nicht nur Reichweite. Die erste neue Funktion gibt es im Vertical Slice (Roadmap, Phase 5).
 
 ### Analyse (Objekt anvisieren, E halten)
 - Aus der Nähe (unter 5 m) wird ein unbekanntes Objekt in zwei Sekunden analysiert und im Codex eingetragen.
@@ -79,31 +87,35 @@ Ein Durchlauf soll 20–40 Minuten dauern. Jeder Durchlauf endet mit etwas, das 
 
 | Tor | Schlüssel | Woher kommt das Wissen |
 | --- | --- | --- |
-| Schiff hebt nicht ab | Triebwerk repariert | Wrackteile und Erze auf Mira scannen |
-| Mira verlassen (über Pip hinaus) | Pulsantrieb repariert | Silizium von Pip, Signal-Fragment 1 |
+| Schiff hebt nicht ab | Triebwerk repariert | Wrackteile und Mineralien auf Mira scannen |
+| Mira verlassen (über Pip hinaus) | Pulsantrieb repariert | Energiekristalle von Pip, Signal-Fragment 1 |
+| Tiefes Meer auf Mira | Tauchgerät I und II | Leuchtpflanzen und Tiere im Flachwasser verstehen (Abschnitt 15) |
 | Dorn am Tag | Hitzeschutz I | Hitzeresistente Pflanze auf Dorn verstehen |
 | Glas betreten | Heizsystem | Wärmekristalle von Dorn |
-| Esse betreten | Hitzeschutz II, Aschefilter | Seltene Gase und Kristalle von Glas |
-| Relais aktivieren | Alle vier Signal-Fragmente | Rätsel auf jedem Planeten |
+| Esse betreten | Hitzeschutz II, Aschefilter | Kristalle und Bioproben von Glas |
+| Relais aktivieren | Alle vier Signal-Fragmente | Rätsel auf jedem Planeten; danach die Wahl (Abschnitt 1) |
 
 Regeln:
-- Jeder Bauplan braucht 2–3 Ressourcenarten und höchstens einige Minuten gezieltes Sammeln.
+- Jeder Bauplan braucht ein bis drei der drei Ressourcen und höchstens einige Minuten gezieltes Sammeln.
 - Ungeschützt in einer Gefahrenzone läuft ein Schutzbalken ab (ca. 60 Sekunden). Ist er leer, wacht man beim Schiff oder Habitat wieder auf. Nichts geht verloren.
 
 ## 6. Ressourcen und Abbau
 
+Seit 13.12.2026 gibt es nur **drei Ressourcen** (vorher sechs Rohstoffe). Jeder Planet hat seine eigenen Fundorte, und sie sehen dort anders aus, aber es bleiben dieselben drei Arten.
+
 | Ressource | Vorkommen | Verwendung |
 | --- | --- | --- |
-| Eisen | Mira | Reparaturen, Module |
-| Kupfer | Mira, Dorn | Elektronik |
-| Silizium | Pip, Dorn | Sensoren, Scanner-Upgrades |
-| Kristalle | Glas, Esse | Energie, Antriebe |
-| Seltene Gase | Glas | Schutzsysteme |
-| Organische Stoffe | Mira | Filter, Biotechnik |
+| Mineralien | Erzbrocken, Mineraladern, Wrackteile (alle Körper) | Reparaturen, Schiffstechnik, Module |
+| Bioproben | Pflanzen, Spuren von Tieren (Mira, Dorn, Glas) | Scanner, Schutz, Forschung |
+| Energiekristalle | Kristallgruppen, alte Maschinen (Pip, Glas, Esse; wenige auf Mira) | Antriebe, Maschinen der Kartografen, Rätsel |
+
+Beispiele für Kosten (Startwerte): Triebwerk reparieren 3 Mineralien, Scanner-Reichweite 2 Bioproben, eine alte Maschine anschalten 1 Energiekristall.
 
 - Ressourcen sind **einzelne Objekte** in der Welt (Erzbrocken, Kristallgruppen, Pflanzen). Das Terrain selbst wird nicht verformt.
 - Abbau mit dem Werkzeug (linke Maustaste halten), das Objekt verschwindet und wird im Spielstand als abgebaut vermerkt.
-- Inventar: einfache Stapel, 20 Plätze am Anzug, 40 im Schiff. Keine Gewichte.
+- Bioproben werden genommen, nicht abgebaut: Die Pflanze bleibt stehen, ein Tier wird nicht verletzt.
+- Inventar: einfache Stapel, 16 Plätze am Anzug, der Laderaum des Schiffs wächst mit seinem Upgrade. Keine Gewichte, kein Verderben.
+- **Kein Herstellungsmenü:** Die Forschungsstation im Schiff zeigt die freigeschalteten Baupläne mit ihren Kosten. Was man dabeihat, wird dort direkt eingesetzt.
 
 ## 7. Das Raumschiff
 
@@ -129,7 +141,16 @@ Ein kompaktes VTOL-Expeditionsschiff. Es ist Fahrzeug, Lager, Rücksetzpunkt und
 - So findet man Fragmente durch Peilen statt durch Marker.
 
 ### Upgrades
-Triebwerk (Reparatur) → Pulsantrieb (Reparatur) → Scanner-Reichweite → Laderaum → Hitzeschild für Esse.
+Erst die Reparaturen: Triebwerk → Pulsantrieb. Danach vier Arten mit je zwei bis drei Stufen, keine längeren Reihen:
+
+| Upgrade | Wirkung |
+| --- | --- |
+| Triebwerk | Mehr Schub und Tempo |
+| Scanner | Größere Reichweite, neue Funktionen |
+| Steuerung | Ruhiger in der Luft, bei Wind und Sandsturm |
+| Laderaum | Mehr Platz für Fundstücke |
+
+Dazu die Schutzsysteme als Schlüssel zu den Toren (Abschnitt 5). Die Forschungsstation an Bord (Abschnitt 6) ist der Ort für alle Upgrades.
 
 ## 8. Funktionsmodule (Basenbau)
 
@@ -149,7 +170,9 @@ Kein Stromnetz mit Leitungen: Eine Energieanlage versorgt alles im Umkreis von 5
 ## 9. Lebewesen und Pflanzen
 
 - **Bauweise:** Kreaturen entstehen aus wenigen Grundformen mit prozeduraler Bewegung – Schweber, Kriecher, Hüpfer, Läufer mit IK-Beinen, Schwärme. Keine Skelett-Animationen.
-- **Verhalten:** einfache Zustände – ruhen, wandern, fressen, fliehen oder neugierig nähern. Tag- oder nachtaktiv.
+- **Verhalten (ausgebaut 13.12.2026):** Jede Art ist eine kleine Zustandsmaschine aus Daten, mit nur den Zuständen, die sie braucht: ruhen, wandern, fressen, Spieler bemerkt, neugierig, folgen, fliehen, zurückkehren, schlafen. Auslöser sind Nähe des Spielers, das Schiff, der Scan-Puls, Licht, Tageszeit und Erschütterung (Landung, Sprung). Tag- oder nachtaktiv.
+- **Ideen für Arten** (Auswahl je Planet): ein kugeliges Wesen, das Hänge hinunterrollt; ein Schweber, der Lichtquellen folgt; ein großes Tier, das schläft und nur bei Erschütterung aufwacht; ein neugieriges Wesen, das das gelandete Schiff untersucht; ein kleiner **Kristalldieb**, der Energiekristalle stiehlt und an einem festen Ort versteckt. Wer ihm folgt, findet sein Lager.
+- **Pflanzen, die reagieren:** Leuchtpflanzen gehen bei Dunkelheit oder beim Scan-Puls an (seit 0.1.19 der Leuchtkolben), Sporenpilze stäuben bei Berührung, Ranken ziehen sich bei Annäherung zurück, Blüten öffnen sich bei Wärme oder einer Tageszeit, federnde Pflanzen dienen als Sprungfläche. Ein paar Animationen und Zustandswechsel genügen, keine Simulation.
 - **Umfang:** 3–4 Tierarten und 5–6 Pflanzenarten pro Planet, auf Pip und Esse weniger.
 - **Mira, Pflanzen (seit 0.1.19, gewählt im Pflanzen-Mockup am 11.12.2026):** Schirmbaum (Savanne, Wiese), Stufenbaum (feuchter Wald), Kugelbusch, Federpalme (Strand), Leuchtkolben (Waldrand, leuchtet nachts und beim Scan-Puls), Grasbüschel. Bewusst keine Kegel- oder Kugelbäume wie in Benweltall.
 - **Tiere als Hinweis:** Auf jedem Planeten zeigt ein Tierverhalten etwas Nützliches (z. B. graben Dorn-Kriecher nach Wasseradern, die zu einer Ruine führen).
@@ -167,7 +190,13 @@ Ein Haupträtsel pro Körper, jedes nutzt die Regel des Planeten. Jedes gibt ein
 | Glas | **Das Resonanzfeld** | Kristalle in der richtigen Reihenfolge mit dem Scan-Puls anregen, um eine Maschine zu starten |
 | Esse | **Das Relais** | Der Weg ist nur zwischen zwei Ausbrüchen offen; alle Fragmente werden eingesetzt |
 
-Weitere Orte (je 2–3 pro Planet, ohne Rätselpflicht): Wracks, Kartografen-Stelen mit Symbolen, auffällige Felsformationen, Kristallhöhlen.
+Weitere Orte (je 2–3 pro Planet, ohne Rätselpflicht): Wracks, Kartografen-Stelen mit Symbolen, auffällige Felsformationen, Kristallhöhlen, Aussichtspunkte.
+
+**Rätseltypen:** Beobachtung (ein Schatten zeigt den Weg), Ton (eine Frequenz startet eine Maschine), Umwelt (eine Pflanze braucht Licht), Kombination (Signale in die richtige Reihenfolge bringen), Erkundung (ein verborgener Eingang). Ein Rätsel dauert zwei bis zehn Minuten. Die Lösung kommt aus dem Verständnis der Welt, nicht aus einem Schlüssel.
+
+**Fairness:** Keine Zahlenkombinationen, kein Pixelsuchen, kein Durchprobieren vieler Möglichkeiten. Jeder Schritt gibt Rückmeldung in Bild und Ton. Wer lange feststeckt, bekommt vom Schiffscomputer einen knappen Hinweis, aber nie die Lösung.
+
+**Das Rätsel des Vertical Slice** (Mira, Roadmap Phase 5): Eine Pflanze reagiert auf das Signal des Schiffs und zeigt den Weg zu einem verborgenen Höhleneingang. Darin steht eine alte Maschine der Kartografen. Mit einem Energiekristall angeschaltet, gibt sie dem Scanner eine neue Funktion.
 
 **Höhlen und Innenräume** sind handgebaute Räume mit einem Eingang im Gelände, kein Teil des verformbaren Terrains.
 
@@ -190,10 +219,11 @@ Weitere Orte (je 2–3 pro Planet, ohne Rätselpflicht): Wracks, Kartografen-Ste
 | W / S oder ↑ / ↓ | Vor und zurück |
 | A / D oder ← / → | Drehen (links, rechts); seit 0.1.28, vorher seitwärts |
 | Maus | Umsehen |
-| Leertaste | Springen (auf Pip: Schweben mit Jetpack; die Füße greifen dort mit einem Mindestgriff, sonst wird Gehen bei wenig Schwerkraft zäh) |
+| Leertaste | Springen; in der Luft noch einmal: kurzer Schub mit dem Jetpack (geplant, Phase 5; kein Dauerflug). Steile Hänge rutscht man hinunter statt zu stehen (geplant) |
 | V | Ansicht: 3. Person (Start), 1. Person, 2. Person |
 | Mausrad | Abstand der Kamera in der 3. und 2. Person |
-| Shift | Rennen |
+| Shift | Rennen; im Wasser schneller schwimmen |
+| Leertaste / C im Wasser | Auftauchen / Abtauchen (geplant, Phase 5b); die Maus gibt die Schwimmrichtung |
 | E | Interagieren, Analyse (halten), ins Schiff einsteigen |
 | F | Scan-Puls |
 | R | Kamera |
@@ -247,3 +277,27 @@ Jeder Ort hat eine Adresse, die als Link teilbar ist – auch ohne Server:
 ```
 
 An die Adresse des Spiels angehängt (Pfad egal). `v3` ist die Generator-Version, danach Körper, Breite, Länge (seit 0.1.26; die Beispiele im GDD benutzten `v1`). Der Link zeigt den Ort im Betrachter-Modus (freie Kamera), ohne den eigenen Spielstand zu verändern.
+
+## 15. Miras Meer (geplant, Roadmap Phase 5b)
+
+Beschlossen am 13.12.2026. Mira hat Meer und Meeresgrund schon (Höhenfunktion, Farben der Tiefe); bisher ist tiefes Wasser für die Figur eine Wand. Künftig kann man schwimmen und tauchen.
+
+**Bewegung:** Im Wasser schwimmt die Figur langsamer als sie geht, in alle Richtungen, mit leichtem Auftrieb. Leertaste taucht auf, C ab, die Maus gibt die Richtung. Aus dem Wasser steigt man am Ufer oder springt an der Oberfläche heraus. Das Schiff bleibt über Wasser (kein U-Boot in v1); landen auf dem Wasser geht weiterhin nicht.
+
+**Tiefe als Tor:** Ohne Ausrüstung reicht die Atemluft für kurze Tauchgänge im Flachwasser. Ein Luftbalken läuft ab wie der Hitzebalken auf Dorn; ist er leer, taucht man am nächsten Ufer wieder auf, nichts geht verloren. **Tauchgerät I** (Bioproben aus dem Flachwasser) öffnet den Schelf, **Tauchgerät II** (Energiekristalle) die Tiefe. Kein Hunger, kein Schaden durch Tiere.
+
+**Zonen** (Startwerte, mit der Planetenwerkstatt prüfen):
+
+| Zone | Tiefe | Licht | Leben |
+| --- | --- | --- | --- |
+| Flachwasser | bis 15 m | hell, Lichtmuster am Boden | Tang, Seegras, kleine Fischschwärme, Krebsartige |
+| Schelf | bis 60 m | grünblau, Sicht kürzer | Riffe, Fächerpflanzen, größere Schwärme, neugierige Schwimmer |
+| Tiefe | darunter | dunkel, Leuchtpflanzen und leuchtende Tiere sind das Licht | ein großes, ruhiges Tier, der Fundort der Kartografen |
+
+**Darstellung im Toon-Look:** unter der Oberfläche blauer Nebel mit kurzer Sicht, Licht nimmt mit der Tiefe ab, Lichtmuster am Boden, die Oberfläche von unten als heller, bewegter Spiegel. Keine echte Lichtbrechung.
+
+**Ton:** Die Klangfläche wird unter Wasser gedämpft, dazu Blubbern, das Atmen im Anzug und ferne Rufe der Meerestiere.
+
+**Inhalt:** 3 bis 4 Pflanzenarten und 3 Tierarten unter Wasser (Abschnitt 9: dieselben Verhaltenszustände wie an Land; Schwärme als einfache Gruppe), 2 bis 3 besondere Orte (ein Felsbogen, ein Riff, ein Graben), ein Rätsel in der Tiefe, das ein Signal-Fragment oder einen Hinweis darauf gibt.
+
+**Grenze des Geländes:** Der Meeresgrund ist ein Höhenfeld ohne Überhänge. Bögen, Säulen und Grotten sind eigene Modelle wie die Höhleneingänge (Architektur, Abschnitt 4). Ein abwechslungsreicher Meeresgrund (Riffe, Schelfkante, Gräben) ändert Höhen und braucht einen neuen `GENERATOR_VERSION` und damit neue Ortsadressen.

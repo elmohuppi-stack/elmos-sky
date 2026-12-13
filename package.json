@@ -1,5 +1,6 @@
 {
   "name": "frontier",
+  "license": "GPL-3.0-or-later",
   "private": true,
   "version": "0.1.28",
   "type": "module",

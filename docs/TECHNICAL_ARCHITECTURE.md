@@ -1,6 +1,6 @@
 # Technische Architektur
 
-Stand: 2026-12-10 · gehört zu [VISION.md](VISION.md) und [GDD.md](GDD.md)
+Stand: 2026-12-13 · gehört zu [VISION.md](VISION.md) und [GDD.md](GDD.md)
 
 Punkte mit **[Spike]** sind Annahmen, die der Tech-Spike (Phase 0–2 der [Roadmap](ROADMAP.md)) bestätigen oder widerlegen muss.
 
@@ -11,7 +11,8 @@ Punkte mit **[Spike]** sind Annahmen, die der Tech-Spike (Phase 0–2 der [Roadm
 | Sprache | TypeScript (strict) | |
 | Build | Vite | |
 | Rendering | Three.js 0.187 aus npm, `WebGLRenderer` (WebGL2) | Eingebaute Materialien (`MeshToonMaterial`); eigene Shader in GLSL. **Entschieden am 8.12.2026: WebGL bis mindestens v1.0**, damit Shader aus Oliversum übernommen werden können (siehe [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md), Entschieden) |
-| Physik | Keine Engine; eigene Kollision gegen die Höhenfunktion | Rapier (WASM) nur, falls Innenräume es später brauchen |
+| Physik | Keine Engine; eigene Kollision gegen die Höhenfunktion | Kein Rapier (bestätigt 13.12.2026): Innenräume bekommen eigene einfache Kollisionsformen |
+| Modelle | Aus Grundformen im Code, keine Modelldateien | Schiff, Figur, Pflanzen; Tiere, Maschinen und Höhleneingänge ebenso |
 | Ton | Web Audio API direkt | Kein Framework |
 | UI | HTML/CSS über dem Canvas, ohne Framework | Codex und Inventar sind normale DOM-Elemente |
 | Speicher | IndexedDB | Nicht localStorage (Größenlimit, synchron) |
@@ -74,7 +75,8 @@ Das Heimatsystem ist „Seed + Handarbeit“:
 - **Schiff** (`src/ship/flight.ts`, seit 0.1.0): ein Arcade-Modell im Planetensystem wie das Laufen, rein und ohne Szene. Die Werte sind Daten (`src/data/ships/expedition.ts`) und im Debug-Panel einstellbar. Die Triebwerke tragen die Schwerkraft, es gibt weder Treibstoff noch Bahnmechanik. Gegen den Boden werden acht Rumpfpunkte geprüft (vier Füße, Nase, Heck, Flügelspitzen); der tiefste wird herausgeschoben, das Schiff prallt an der Hangnormalen ab (aus den Höhen 2 m daneben). Ist die Geschwindigkeit in die Fläche größer als `crashSpeed` (20 m/s), wird es zerstört (`mode: 'wrecked'`, seit 0.1.2); `src/ship/explosion.ts` zeigt Feuer, Rauch und Trümmer, `main.ts` stellt nach vier Sekunden ein neues Schiff an die Absturzstelle. Die Landeautomatik (`findLandingSpot`, `flyAuto`) prüft Kandidaten ringweise um den Haltepunkt: trocken, Höhenunterschied auf einem Ring durch die Füße unter 85 % der Landegrenze, kein Baum oder Fels in der Nähe; up close noch einmal, weil die Hindernisse erst dann geladen sind. Sie fliegt mit höchstens 70 m/s über Grund, hält 25 m über dem höchsten Boden der nächsten fünf Sekunden und sinkt in einem Trichter zum Platz. Gegen Bäume und Felsen ist der Rumpf eine Kugel. Landeprüfung über die vier Füße: Höhenunterschied und Wasser; gelandet steht das Schiff auf der Ebene durch die vier Bodenpunkte. Für das Laufen ist der Rumpf eine Reihe von Kugeln (`Body.setMoving`).
 - **Schiffsmodell** (`src/ship/model.ts`, `designs.ts`, seit 0.1.21): Die Entwürfe aus dem Schiffs-Mockup (`schiff.html`) sind Funktionen, die aus Grundformen ein Schiff bauen und die beweglichen Teile zurückgeben: Kanzel mit Scharnier, schwenkbare Triebwerke mit Flammen, Beine, Antenne, Positionslichter und Augen. `ShipModel` bewegt diese Teile für jeden Entwurf gleich. `SHIP_CHOICE` wählt den Entwurf im Spiel, seit 0.1.21 den Rochen. Jeder Entwurf hält sich an die Hülle von `flight.ts`.
 - **Kamera im Schiff** (`src/ship/camera.ts`): Verfolgerkamera mit weichem Nachziehen (der Versatz zum Schiff wird geglättet, nicht die Position, damit sie bei 150 m/s nicht zurückfällt) oder Cockpit.
-- **Innenräume:** handgebaute Räume mit eigenen einfachen Kollisionsformen.
+- **Innenräume und Höhlen** (Test im Vertical Slice, Roadmap Phase 5): Das Gelände ist ein Höhenfeld und kann keine Überhänge. Ein Höhleneingang ist deshalb ein eigenes Modell an einem Ort aus `sites/`, das ein Stück Hang abdeckt; dahinter liegt ein handgebauter Raum mit eigenen einfachen Kollisionsformen (Boden, Wände als Quader und Kugeln). Im Raum zählt die Höhenfunktion nicht, die Schwerkraft zeigt weiter zum Mittelpunkt.
+- **Tiere:** Zustandsmaschinen aus Daten (`src/data/creatures/`), ein System `systems/creatures.ts` reagiert über den Ereignisbus auf Scan-Puls, Landung, Nähe und Tageszeit. Bewegung prozedural, ohne Skelett; weit entfernte Tiere werden seltener gerechnet.
 
 ## 5. Darstellung
 
@@ -96,7 +98,8 @@ Das Heimatsystem ist „Seed + Handarbeit“:
 - **Ton** (`src/audio/`, seit 0.1.1): alles mit Web Audio erzeugt, ohne Dateien. `sound.ts` verteilt auf die Teile und spielt Fahrtwind, Aufsetzen und Hinweistöne. `ambience.ts` ist die Klangfläche: Betten aus gefiltertem Rauschen für Wind, Blätter, Brandung und Zikaden, dazu Rufe, die auf der Uhr des AudioContext etwas im Voraus geplant werden. `steps.ts` macht Schritte nach dem Boden, `engine.ts` das Triebwerk und `music.ts` die Musik (Flächenakkorde, Glocken, Signalmotiv, Hall). Die Stile sind die aus dem Klang-Mockup (`klang.html`); welcher gilt, steht in `STYLE` in `sound.ts`. Was um den Hörer liegt (Meer, Wald, Savanne, der Boden unter den Füßen), liest `src/world/surroundings.ts` aus `render/biome.ts`. Der AudioContext entsteht beim ersten Klick; Ton und Musik sind einzeln schaltbar (`src/settings.ts`, im `localStorage`).
 - **Vegetation und Steine:** Gestreut in Zellen der Würfelkugel (64 × 64 pro Seite, auf Mira etwa 150 m), jede Zelle aus eigenem Seed, damit ein Ort immer gleich aussieht. Zellen im Umkreis von etwa 650 m werden gehalten, neue entstehen mit Zeitbudget pro Frame. Pro Art ein `InstancedMesh` mit Matrizen relativ zu einem Anker nahe dem Spieler (float32 bleibt genau); Reichweite je Art: Bäume 650 m, Palmen 500 m, Felsen 450 m, Büsche 350 m, Leuchtkolben 220 m, Gras 110 m. Die Formen der sechs Pflanzenarten stehen in `src/world/plants.ts` (seit 0.1.19); die leuchtenden Teile sind ein eigenes `InstancedMesh` ohne Licht mit denselben Matrizen, das nachts heller wird und innerhalb des Scan-Rings aufleuchtet. Stämme und große Felsen im Umkreis von 120 m sind Kugel-Hindernisse für die Bewegung (`src/world/scatter.ts`).
 - **Schatten** (`src/render/shadow.ts`, seit 0.1.17): eine Schattenkarte (2048²) nur im Nahbereich. Ihr Kasten liegt auf dem Boden vor dem Blick, wächst mit der Höhe über Grund in Stufen von 25 % (±70 bis ±480 m), rastet im Bezugssystem des Planeten auf seinem Texelraster ein und blendet über die äußeren 12 % aus (ein Einschub in `shadowmap_pars_fragment` von three.js).
-- **Wasser auf Mira:** flache Kugelschale mit Toon-Shader, kein Schwimmen, kein Unterwasser (seichte Ufer, tiefe Bereiche sind gesperrt).
+- **Wasser auf Mira:** flache Kugelschale mit Toon-Shader; bis Phase 5 kein Schwimmen, kein Unterwasser (seichte Ufer, tiefe Bereiche sind gesperrt).
+- **Unter Wasser (geplant, Phase 5b):** Der Läufer bekommt einen Schwimmzustand unter `seaLevel − wade` (Bewegung in alle Richtungen, Auftrieb, Grund als Boden). Die Kameras dürfen unter die Oberfläche. Liegt das Auge unter `seaLevel`, schalten Nebel, Licht und Himmel auf Unterwasserwerte (kurze Sicht, Lichtabfall mit der Tiefe); der Boden-Shader bekommt Lichtmuster, die Wasserschale wird von innen als heller Spiegel gezeichnet. Das Material wird dafür vorab gebaut, damit beim Eintauchen kein Programm entsteht (Abschnitt 10, `neue_programme`). Der Ton dämpft die Klangfläche über einen Tiefpass. Pflanzen und Tiere unter Wasser kommen aus derselben Streuung nach Tiefe statt Feuchte.
 
 ### Leistungsbudget (MacBook Air M2, 60 FPS)
 
@@ -240,4 +243,7 @@ Stand der Übersicht: Oliversum 0.6.40 vom 8. Dezember 2026. Die Spalte „Phase
 | Outlines zu teuer oder flimmernd | Nur Nahbereich, sonst weglassen |
 | Flugmodell fühlt sich schwammig an | Früh testen, Werte zur Laufzeit über ein Debug-Panel einstellbar |
 | Generator ändert sich und verschiebt handplatzierte Orte | Golden Tests, Orte über Breite/Länge statt Höhe definieren |
-| Inhalt wird zu viel für 5 Stunden pro Woche | Gestaffelte Veröffentlichung, harte Obergrenzen je Planet im GDD |
+| Inhalt wird zu viel für 5 Stunden pro Woche | Gestaffelte Veröffentlichung, harte Obergrenzen je Planet im GDD; Vertical Slice auf Mira vor weiterem Inhalt |
+| Höhlen passen nicht ins Höhenfeld | Eingang als Modell, Innenraum als eigener Raum; im Vertical Slice zuerst klein testen |
+| Neuer Meeresgrund verschiebt Höhen | Nur unter dem Meeresspiegel ändern, Golden Tests für Land unverändert lassen; `GENERATOR_VERSION` erhöhen, Ortsadressen `v3` weiter mit der alten Version auflösen |
+| Unterwasser wird zu teuer oder ruckelt beim Eintauchen | Kurze Sicht spart Gelände; Materialien vorbauen; eigene Messstrecke |
