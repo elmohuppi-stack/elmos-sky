@@ -374,7 +374,7 @@ Stand: Zehn Einträge gibt es. Im Browser geprüft: Analyse aus der Nähe (Stein
 Ziel: Ein vollständiger kleiner Spielabschnitt, der schon Spaß macht. Alles auf Mira, in der Gegend um die Absturzstelle. Die Reihenfolge der Punkte ist die Reihenfolge der Arbeit.
 
 - [x] **Jetpack-Schub und Rutschen** (0.1.29): In der Luft gibt Leertaste, gehalten, einen kurzen Schub (1,2 s Tank, lädt am Boden in etwa einer Sekunde wieder auf, Startwerte im Debug-Panel). An steilen Hängen rutscht die Figur hinunter; der Hang bremst nicht mehr, sondern beschleunigt bis 12 m/s. Das Rutschen gab es in Teilen schon, aber der Hang bremste es zu einem Kriechen. Offen: Der Tank ist noch nicht angezeigt (kommt mit dem HUD) und die Spieltest-Abnahme fehlt.
-- [ ] **Drei Ressourcen** (Mineralien, Bioproben, Energiekristalle) als Objekte in der Welt, Abbau mit dem Werkzeug, Inventar mit 16 Plätzen, im Spielstand (GDD, Abschnitt 6)
+- [x] **Drei Ressourcen** (0.1.30): Mineralien, Bioproben und Energiekristalle als Vorkommen in der Welt (vier auf Mira, bei der Absturzstelle), Abbau mit B halten (1,5 s, ein Stück je Vorkommen), Inventar mit 16 Plätzen zu je 20 im Spielstand. Ein volles Inventar baut nichts ab. Daten: `src/data/resources.ts`, `src/data/deposits/mira.ts`; Logik: `src/systems/inventory.ts`, `src/world/deposits.ts`. Offen: das Werkzeug als eigener Gegenstand, das Inventar als Ansicht (bisher nur die Zeile im HUD), und die Leere eines Vorkommens wird nicht gespeichert (nach dem Neuladen wieder voll)
 - [ ] **Forschungsstation im Schiff** statt Herstellungsmenü: Baupläne mit Kosten, direkt bezahlen
 - [ ] **Schiffsreparatur als erster Bogen:** Das Schiff startet anfangs nicht (es bekommt den kaputten Zustand des Wracks aus Phase 0 zurück), das Triebwerk kostet Mineralien
 - [ ] **Reagierende Pflanzen:** drei Arten mit Zustandswechsel (Leuchtkolben gibt es schon; dazu z. B. Sporenpilz und Sprungpflanze)
@@ -384,6 +384,8 @@ Ziel: Ein vollständiger kleiner Spielabschnitt, der schon Spaß macht. Alles au
 - [ ] **Ein Upgrade** an der Forschungsstation (z. B. Scanner-Reichweite)
 - [ ] **Schiffscomputer Brummel:** Persönlichkeit mit Humor und Charme, Texte nur auf Deutsch, dezente Hinweise; Startsequenz, Hauptmenü
 - [ ] Prüfen in Firefox und Safari (bisher nur Chrome gemessen)
+
+**Stand 0.1.30, Drei Ressourcen:** Im Browser geprüft: Der Stein liegt beim Startplatz, B halten füllt den Fortschritt, danach ist er leer und wächst nach 60 s nach, die Zeile im HUD zählt mit, und der Bestand bleibt nach dem Neuladen. Tests (Inventar, Vorkommen) laufen durch.
 
 **Abnahme:** Ein Testspieler ohne Anleitung entdeckt etwas, löst das Rätsel, repariert das Schiff, schaltet ein Upgrade frei und fliegt nach Pip, in unter 60 Minuten. Die Qualitätsfragen (oben) sind beantwortet.
 **Entscheidungspunkt:** Macht der Abschnitt Spaß? Wenn nein, wird er überarbeitet, bevor ein weiterer Planet Inhalt bekommt.

@@ -12,6 +12,8 @@ import { toon } from '../render/toon';
 import { waterUniforms, withWaterGround, withWaterSurface, type WaterUniforms } from '../render/water';
 import { workerSource } from '../terrain/pool';
 import { Terrain } from '../terrain/terrain';
+import { MIRA_DEPOSITS } from '../data/deposits/mira';
+import { Deposits } from './deposits';
 import { Finds } from './finds';
 import { buildProps, disposeProps, type Props } from './props';
 import { Scatter } from './scatter';
@@ -22,6 +24,8 @@ export class Body {
   readonly terrain: Terrain;
   readonly props: Props;
   readonly finds: Finds;
+  /** the resources in the ground (Phase 5); none on bodies without them */
+  readonly deposits: Deposits;
   /** plants and rocks; none on an airless body */
   readonly scatter: Scatter | null;
   readonly walk: WalkWorld;
@@ -61,6 +65,8 @@ export class Body {
     }
     this.finds = new Finds(p, this.ground, finds, sites);
     this.group.add(this.finds.group);
+    this.deposits = new Deposits(p, this.ground, MIRA_DEPOSITS, sites);
+    this.group.add(this.deposits.group);
     const blocked = (d: Dir) => this.finds.blocks(d);
     this.props = buildProps(p, this.ground, sites, blocked);
     this.group.add(this.props.group);
@@ -113,6 +119,7 @@ export class Body {
     this.sea?.geometry.dispose();
     disposeProps(this.props);
     this.finds.dispose();
+    this.deposits.dispose();
     this.scatter?.dispose();
     this.rim?.dispose();
     this.group.removeFromParent();

@@ -4,6 +4,10 @@
 export const SAVE_VERSION = 2;
 
 import type { CodexState } from '../systems/codex';
+import type { InventoryState } from '../systems/inventory';
+
+/** the inventory's own version: its document (key 'inventar') is written with this */
+const INVENTORY_VERSION = 1;
 
 const DB = 'frontier', STORE = 'spiel';
 
@@ -55,6 +59,29 @@ export async function saveCodex(state: CodexState): Promise<void> {
         if (!db) return resolve();
         const tx = db.transaction(STORE, 'readwrite');
         tx.objectStore(STORE).put(doc, 'codex');
+        tx.oncomplete = tx.onerror = tx.onabort = () => {
+          db.close();
+          resolve();
+        };
+      }),
+  );
+}
+
+/** the inventory as last saved, or null (nothing saved yet, or saved by a newer version) */
+export async function loadInventory(): Promise<InventoryState | null> {
+  const d = await run<InventoryState>('readonly', (s) => s.get('inventar'));
+  if (!d || typeof d !== 'object' || d.saveVersion > INVENTORY_VERSION) return null;
+  return d;
+}
+
+/** writes the inventory; a failure is silent, as for the codex */
+export async function saveInventory(state: InventoryState): Promise<void> {
+  await open().then(
+    (db) =>
+      new Promise<void>((resolve) => {
+        if (!db) return resolve();
+        const tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).put(state, 'inventar');
         tx.oncomplete = tx.onerror = tx.onabort = () => {
           db.close();
           resolve();

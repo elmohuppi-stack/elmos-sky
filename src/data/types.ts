@@ -1,5 +1,6 @@
 // Game content as data: bodies and hand-placed sites. No code paths depend on a particular planet.
 import type { Dir } from '../gen/vec';
+import type { ResourceId } from './resources';
 
 /** shape of the ground, lengths in metres at the reference radius (they scale with the planet) */
 export interface TerrainParams {
@@ -272,4 +273,14 @@ export interface SystemData {
    *  (the afternoon light at the start lies on the sun's path) */
   day: { dayHour: number; nightHour: number; latitude: number };
   bodies: SkyBody[];
+}
+
+/** a deposit of a resource in the ground (src/data/deposits/): where, in metres from the start site */
+export interface DepositData {
+  id: string;
+  body: string;
+  resource: ResourceId;
+  /** metres east and north of the start site, in the plane of its ground */
+  east: number;
+  north: number;
 }

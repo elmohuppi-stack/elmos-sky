@@ -14,6 +14,7 @@ import { newBus } from './core/events';
 import { Input } from './core/input';
 import { CATEGORY_LABEL } from './data/codex';
 import { MIRA_FINDS } from './data/finds/mira';
+import { RESOURCES, resource, type ResourceId } from './data/resources';
 import { PLANET_FINDS } from './data/finds/planets';
 import { MIRA } from './data/planets/mira';
 import { PIP } from './data/planets/pip';
@@ -40,7 +41,8 @@ import { DISC_FROM, Sky, type LocalSky } from './render/sky';
 import { FishSchool, findSchoolSpot } from './world/fish';
 import { Codex } from './systems/codex';
 import { closeGuide, initGuide } from './ui/guide';
-import { loadCodex, saveCodex, SAVE_VERSION, type CodexSave } from './save/store';
+import { loadCodex, loadInventory, saveCodex, saveInventory, SAVE_VERSION, type CodexSave } from './save/store';
+import { Inventory } from './systems/inventory';
 import { directionOf, parseAddress, type Address } from './universe/address';
 import { inView, rate } from './systems/photo';
 import { SCAN, Scanner } from './systems/scanner';
@@ -507,6 +509,19 @@ void loadCodex().then((d) => d && codex.restore(d));
 codex.onChange = () => {
   if (!viewing) void saveCodex(codex.snapshot());
 };
+// the inventory (Phase 5): what the tool has mined, saved the same way; a shared place changes nothing
+const inventory = new Inventory();
+void loadInventory().then((d) => d && inventory.restore(d));
+inventory.onChange = () => {
+  if (!viewing) void saveInventory(inventory.snapshot());
+};
+/** one unit of a resource taken from a deposit (or not, when the inventory has no room for it) */
+function gain(id: ResourceId) {
+  inventory.add(id, 1);
+  toast(`+1 ${resource(id).name} · ${inventory.count(id)} im Inventar`, 'found');
+}
+/** the inventory in one line for the HUD */
+const inventoryLine = () => RESOURCES.map((r) => `${r.plural} ${inventory.count(r.id)}`).join(' · ');
 const codexView = new CodexView(document.body, codex, {
   export: () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(codex.snapshot(), null, 2)], { type: 'application/json' }));
@@ -1031,7 +1046,10 @@ function frame(now: number) {
   }
   // F: a scan pulse, on foot from the feet, in the ship from under it
   if (control && input.hit('KeyF') && ship.mode !== 'wrecked') scanner.fire(inShip ? ship.pos : walker.pos);
-  if (running && ready) scanner.update(dt);
+  if (running && ready) {
+    scanner.update(dt);
+    body.deposits.update(dt);
+  }
   // R: a photo of the known find in view; it is taken with the frame (below), where the view is final
   if (control && running && started && ready && !viewing && !codexView.open && !sysMap.open && input.hit('KeyR')) snapRequest = true;
   // a shared place from the address: shown once the ground stands
@@ -1047,6 +1065,10 @@ function frame(now: number) {
   const step = Math.floor(progress * 8);
   if (step !== tickStep && progress > 0) sound.tick(progress);
   tickStep = step;
+  // B held at a deposit within reach on foot mines a unit (src/world/deposits.ts); a full inventory mines nothing
+  const mining = control && !inShip && !viewing ? body.deposits.aim(walker.pos, cam, fwdTmp.set(0, 0, -1).applyQuaternion(q)) : null;
+  const mined = body.deposits.work(mining && inventory.room(mining.data.resource) > 0 ? mining : null, input.held('KeyB'), running ? dt : 0);
+  if (mined) gain(mined);
   const near = !inShip && shipPoint(ship, 0, CENTRE_Y, 0, tmp).distanceTo(walker.pos) < BOARD_REACH;
   if (codexView.open) codexView.scroll(input.wheel());
   else if (inShip) shipCam.zoom(input.wheel());
@@ -1474,8 +1496,9 @@ function frame(now: number) {
     const question = codex.openQuestions()[0];
     hud.innerHTML = `<div class="place">${viewing ? 'Betrachter · ' : ''}${body.planet.name}${news}</div><div class="dim">${VIEW_LABEL[views.view]} · ${body.planet.seaLevel === null ? '' : `${overSea.toFixed(0)} m über dem Meer · `}${where}</div>`
       + tgtLine
-      + (question ? `<div class="dim">Offene Frage: ${question.text}</div>` : '')
-      + `<div class="keys-hint">F Scan-Puls · E halten: analysieren · TAB Codex · T Ziel · M Karte</div>`;
+      + `<div class="dim">Inventar: ${inventoryLine()}</div>`
+      + (question ?  `<div class="dim">Offene Frage: ${question.text}</div>` : '')
+      + `<div class="keys-hint">F Scan-Puls · E halten: analysieren · B halten: abbauen · TAB Codex · T Ziel · M Karte</div>`;
   }
 
   const f = debug.frameStats(), st = body.terrain.stats(), info = renderer.info.render;
