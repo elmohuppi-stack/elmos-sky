@@ -48,6 +48,7 @@ import { StationView } from './ui/station';
 import { loadResearch, saveResearch } from './save/store';
 import { blueprint } from './data/research';
 import { BRUMMEL } from './data/brummel';
+import { Breath, breathCapacity } from './systems/breath';
 import { directionOf, parseAddress, type Address } from './universe/address';
 import { inView, rate } from './systems/photo';
 import { SCAN, Scanner } from './systems/scanner';
@@ -546,6 +547,11 @@ const stationView = new StationView(document.body, research, inventory, (id) => 
   } else stationView.say('Dafür fehlen noch Mineralien oder Kristalle.');
 });
 /** the reactive plant that turns to the cave (src/world/reactive.ts) */
+/** the air under water (systems/breath.ts); empty, the swimmer is pulled up */
+const breath = new Breath();
+/** the head is under the surface: the feet are more than 1.2 m under it (the head is about 1.7 m above the feet) */
+let breathEmpty = false;
+const headUnder = (pos: Vector3) => body.planet.seaLevel !== null && body.planet.radius + body.planet.seaLevel - pos.length() > 1.2;
 const onPlantSignal = (id: string) => {
   void id;
   toast('Eine Pflanze dreht ihre Blätter, als zeige sie auf etwas im Gelände', 'found', 4000);
@@ -1106,6 +1112,9 @@ function frame(now: number) {
     body.reactive.onSignal = onPlantSignal;
     body.reactive.update(dt, walker.pos);
     body.creatures.update(dt, walker.pos, ship.pos, ship.mode === 'landed');
+    breath.max = breathCapacity((id) => research.has(id));
+    breath.update(dt, !inShip && headUnder(walker.pos));
+    breathEmpty = breath.air <= 0 && !inShip && headUnder(walker.pos);
     if (body.cave && body.cave.on !== research.has('maschine')) body.cave.setOn(research.has('maschine'));
   }
   // R: a photo of the known find in view; it is taken with the frame (below), where the view is final
@@ -1208,7 +1217,7 @@ function frame(now: number) {
       wi.x = 0;
       turnAxis = input.axis(LEFT, RIGHT);
       wi.run = input.held('ShiftLeft') || input.held('ShiftRight');
-      wi.jump = input.held('Space');
+      wi.jump = input.held('Space') || breathEmpty;
       // C: sink in the water (Phase 5b)
       wi.dive = input.held('KeyC');
       wi.yaw = pend.yaw;
@@ -1567,6 +1576,7 @@ function frame(now: number) {
     hud.innerHTML = `<div class="place">${viewing ? 'Betrachter · ' : ''}${body.planet.name}${news}</div><div class="dim">${VIEW_LABEL[views.view]} · ${body.planet.seaLevel === null ? '' : `${overSea.toFixed(0)} m über dem Meer · `}${where}</div>`
       + tgtLine
       + `<div class="dim">Inventar: ${inventoryLine()}</div>`
+      + (!inShip && headUnder(walker.pos) ? `<div class="dim">Luft unter Wasser: ${Math.ceil(breath.air)} s${breath.air < 5 ? ' · Auftauchen!' : ''}</div>` : '')
       + (question ?  `<div class="dim">Offene Frage: ${question.text}</div>` : '')
       + `<div class="keys-hint">F Scan-Puls · E halten: analysieren · B halten: abbauen · TAB Codex · T Ziel · M Karte</div>`;
   }

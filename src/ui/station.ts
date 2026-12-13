@@ -63,9 +63,10 @@ export class StationView {
         const have = this.inventory.count(id);
         return `<span class="${have >= n ? '' : 'short'}">${resource(id).plural} ${have}/${n}</span>`;
       }).join(' · ');
+      const locked = !this.research.ready(b);
       const action = done
         ? '<span class="dim">gebaut</span>'
-        : `<button data-build="${esc(b.id)}"${this.research.affordable(b, this.inventory) ? '' : ' disabled'}>Bauen</button>`;
+        : `<button data-build="${esc(b.id)}"${this.research.affordable(b, this.inventory) && !locked ? '' : ' disabled'}>${locked ? 'Erst das Vorherige bauen' : 'Bauen'}</button>`;
       html += `<div class="bp"><div class="title">${esc(b.name)}</div><p>${esc(b.text)}</p><p class="dim">Kosten: ${lines}</p>${action}</div>`;
     }
     html += `<p class="dim">Im Inventar: ${RESOURCES.map((r) => `${r.plural} ${this.inventory.count(r.id)}`).join(' · ')}</p>`;

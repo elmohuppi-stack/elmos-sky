@@ -1,11 +1,11 @@
 // The height of a body's ground as a pure function of the direction. The same function builds the terrain
 // mesh (in the browser, later in a worker) and decides collision and placement. No three.js, no DOM.
 // Changes that move places must raise GENERATOR_VERSION and update the golden tests.
-import type { Craters, PlanetData, SiteData } from '../data/types';
+import type { Craters, PlanetData, Seabed, SiteData } from '../data/types';
 import { fbm, hash3, mix, ridges, simplex3, smooth } from './noise';
 import { chord, type Dir } from './vec';
 
-export const GENERATOR_VERSION = 3;
+export const GENERATOR_VERSION = 4;
 
 export interface HeightFn {
   /** metres over the base radius in the unit direction d */
@@ -24,6 +24,7 @@ export function makeGround(p: PlanetData, sites: SiteData[]): Ground {
   const n1 = simplex3(s + 1), n2 = simplex3(s + 2), n3 = simplex3(s + 3), n4 = simplex3(s + 4);
   const nm = simplex3(s + 5), nk = simplex3(s + 6), nw = simplex3(s + 7);
   const nr = simplex3(s + 8), nrm = simplex3(s + 9), nt = simplex3(s + 10), ng = simplex3(s + 11), nf = simplex3(s + 12);
+  const nreef = simplex3(s + 14), ntrench = simplex3(s + 15);
   const T = p.terrain;
   const k = p.radius / p.refRadius;
   // the walking bumps keep their size in metres: wavelengths about 40 m and 9 m on any planet
@@ -32,6 +33,22 @@ export function makeGround(p: PlanetData, sites: SiteData[]): Ground {
   const fRib = 5000 / 220, fGully = 5000 / 600;
   const step = T.terraceStep * k;
   const craters = T.craters ? makeCraters(s + 13, T.craters, p.radius, p.refRadius) : null;
+
+  // the sea floor (Phase 5b): depth below the surface in metres; reefs in patches of the shallows, rising to within
+  // 1.5 m of the surface and no higher; trenches along a line of noise, cut into the deep
+  const seabed = (h: number, d: Dir, sea: number, sb: Seabed) => {
+    const depth = sea - h;
+    if (depth <= 0) return h;
+    const patch = smooth(0.1, 0.4, fbm(nreef, d.x, d.y, d.z, 2, 2.5));
+    const band = smooth(1.5, 5, depth) * (1 - smooth(10, 22, depth));
+    const reef = patch * band * sb.reef;
+    const wx = d.x + 0.05 * fbm(nreef, d.y + 3, d.z, d.x, 1, 1);
+    const line = Math.abs(fbm(ntrench, wx, d.y, d.z, 2, 1.1, 0.4));
+    const trench = (1 - smooth(0, 0.05, line)) * smooth(12, 30, depth) * sb.trench;
+    // a reef lifts the floor but never above 1.5 m under the surface, and never lowers a shallow place
+    const up = h + Math.min(reef, Math.max(0, sea - 1.5 - h));
+    return up - trench;
+  };
 
   const natural = (d: Dir) => {
     const c = fbm(n1, d.x, d.y, d.z, 5, 0.9, 0.45) + T.landBias;
@@ -63,6 +80,7 @@ export function makeGround(p: PlanetData, sites: SiteData[]): Ground {
     const detail = (fbm(n4, d.x, d.y, d.z, 2, fDetail, 0.5) * T.detail + fbm(nf, d.x, d.y, d.z, 2, fFine, 0.5) * T.detail * 0.3) * land;
     let h = base + k * (mountain + rib * T.ribs - gully * T.gully) + detail;
     if (craters) h += craters(d);
+    if (T.seabed && p.seaLevel !== null) h = seabed(h, d, p.seaLevel, T.seabed);
     return { h, land, mountain: k * mountain, rib, gully };
   };
 

@@ -24,8 +24,8 @@ const GOLDEN: [number[], number][] = [
 describe('Mira ground', () => {
   const g = makeGround(MIRA, MIRA_SITES);
 
-  it('matches the golden heights of generator version 3', () => {
-    expect(GENERATOR_VERSION).toBe(3);
+  it('matches the golden heights of generator version 4', () => {
+    expect(GENERATOR_VERSION).toBe(4);
     for (const [p, h] of GOLDEN) expect(g.height(normalize(p[0], p[1], p[2]))).toBe(h);
   });
 
@@ -114,7 +114,7 @@ describe('Pip ground', () => {
     return Math.sqrt(a * a + b * b);
   };
 
-  it('matches the golden heights of generator version 3', () => {
+  it('matches the golden heights of generator version 4', () => {
     for (const [p, h] of PIP_GOLDEN) expect(g.height(normalize(p[0], p[1], p[2]))).toBe(h);
   });
 
@@ -158,4 +158,24 @@ describe('the other planets', () => {
       expect(land).toBeGreaterThan(900);
     });
   }
+});
+
+describe('sea floor of Mira (generator version 4)', () => {
+  const sea = MIRA.seaLevel!;
+  const g = makeGround(MIRA, MIRA_SITES);
+  // a fixed spread of directions, the same every run
+  const dirs: ReturnType<typeof normalize>[] = [];
+  let s = 12345;
+  const r = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296) * 2 - 1;
+  while (dirs.length < 4000) {
+    const x = r(), y = r(), z = r();
+    if (x * x + y * y + z * z > 1 || x * x + y * y + z * z < 1e-3) continue;
+    dirs.push(normalize(x, y, z));
+  }
+  const under = dirs.map((d) => ({ d, h: g.height(d) })).filter((p) => p.h < sea);
+
+  it('there is sea floor to shape', () => {
+    expect(under.length).toBeGreaterThan(500);
+  });
+
 });

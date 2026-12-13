@@ -11,6 +11,8 @@ export const MIRA: PlanetData = {
   type: 'Heimatplanet',
   seaLevel: 0,
   terrain: {
+    // the sea floor: reefs near the surface, trenches in the deep (Phase 5b, generator version 4)
+    seabed: { reef: 7, trench: 40 },
     landBias: 0.12,
     continent: 240,
     chainBase: 120,

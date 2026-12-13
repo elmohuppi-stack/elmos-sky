@@ -24,10 +24,15 @@ export class Research {
     return Object.entries(b.cost).every(([id, n]) => inv.count(id as ResourceId) >= (n ?? 0));
   }
 
-  /** builds a blueprint if it is not built yet and its cost is carried: pays it and returns true */
+  /** the blueprint's earlier one is built (or it needs none) */
+  ready(b: Blueprint): boolean {
+    return b.requires === undefined || this.has(b.requires);
+  }
+
+  /** builds a blueprint if it is not built yet, its earlier one stands and its cost is carried: pays it, returns true */
   build(id: string, inv: Inventory): boolean {
     const b = blueprint(id);
-    if (!b || this.has(id) || !this.affordable(b, inv)) return false;
+    if (!b || this.has(id) || !this.ready(b) || !this.affordable(b, inv)) return false;
     for (const [res, n] of Object.entries(b.cost)) inv.remove(res as ResourceId, n ?? 0);
     this.built.push(id);
     this.onChange();

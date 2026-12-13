@@ -25,6 +25,8 @@ export interface TerrainParams {
   gully: number;
   /** bowl craters with a raised rim, for airless bodies; none when left out */
   craters?: Craters;
+  /** the sea floor (Phase 5b): reefs that rise towards the surface, and trenches in the deep; none when left out */
+  seabed?: Seabed;
 }
 
 export interface Craters {
@@ -316,4 +318,11 @@ export interface CreatureData {
   /** metres east and north of the start site */
   east: number;
   north: number;
+}
+
+export interface Seabed {
+  /** how far reefs rise from the floor towards the surface, m (they never break the surface) */
+  reef: number;
+  /** how deep the trenches cut into the floor in the deep, m */
+  trench: number;
 }

@@ -53,7 +53,7 @@ const LAYERS = [
 type LayerId = (typeof LAYERS)[number]['id'];
 
 /** slider ranges for the terrain values: min, max, step */
-const RANGES: Record<Exclude<keyof TerrainParams, 'craters'>, [number, number, number]> = {
+const RANGES: Record<Exclude<keyof TerrainParams, 'craters' | 'seabed'>, [number, number, number]> = {
   landBias: [-0.6, 1, 0.01], continent: [0, 600, 5], chainBase: [0, 400, 5], peaks: [0, 600, 5], hills: [0, 60, 1], detail: [0, 3, 0.05],
   terraceStep: [2, 40, 1], terraces: [0, 1, 0.05], ribs: [0, 50, 1], gully: [0, 30, 0.5],
 };

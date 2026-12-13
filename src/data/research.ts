@@ -9,6 +9,8 @@ export interface Blueprint {
   text: string;
   /** what it costs, per resource */
   cost: Partial<Record<ResourceId, number>>;
+  /** a blueprint that must be built first */
+  requires?: string;
 }
 
 export const BLUEPRINTS: readonly Blueprint[] = [
@@ -23,6 +25,19 @@ export const BLUEPRINTS: readonly Blueprint[] = [
     name: 'Scanner-Reichweite',
     text: 'Der Scan-Puls läuft die halbe Strecke weiter, bis 90 m.',
     cost: { mineral: 4, kristall: 3 },
+  },
+  {
+    id: 'tauchgeraet-1',
+    name: 'Tauchgerät I',
+    text: 'Ein Atemgerät mit Flasche. Unter Wasser reicht die Luft 60 s statt 15 s.',
+    cost: { mineral: 3, bio: 2 },
+  },
+  {
+    id: 'tauchgeraet-2',
+    name: 'Tauchgerät II',
+    text: 'Eine größere Flasche und ein dichterer Schlauch. Unter Wasser reicht die Luft 150 s.',
+    cost: { mineral: 5, kristall: 2, bio: 2 },
+    requires: 'tauchgeraet-1',
   },
 ];
 
