@@ -375,13 +375,13 @@ Ziel: Ein vollständiger kleiner Spielabschnitt, der schon Spaß macht. Alles au
 
 - [x] **Jetpack-Schub und Rutschen** (0.1.29): In der Luft gibt Leertaste, gehalten, einen kurzen Schub (1,2 s Tank, lädt am Boden in etwa einer Sekunde wieder auf, Startwerte im Debug-Panel). An steilen Hängen rutscht die Figur hinunter; der Hang bremst nicht mehr, sondern beschleunigt bis 12 m/s. Das Rutschen gab es in Teilen schon, aber der Hang bremste es zu einem Kriechen. Offen: Der Tank ist noch nicht angezeigt (kommt mit dem HUD) und die Spieltest-Abnahme fehlt.
 - [x] **Drei Ressourcen** (0.1.30): Mineralien, Bioproben und Energiekristalle als Vorkommen in der Welt (vier auf Mira, bei der Absturzstelle), Abbau mit B halten (1,5 s, ein Stück je Vorkommen), Inventar mit 16 Plätzen zu je 20 im Spielstand. Ein volles Inventar baut nichts ab. Daten: `src/data/resources.ts`, `src/data/deposits/mira.ts`; Logik: `src/systems/inventory.ts`, `src/world/deposits.ts`. Offen: das Werkzeug als eigener Gegenstand, das Inventar als Ansicht (bisher nur die Zeile im HUD), und die Leere eines Vorkommens wird nicht gespeichert (nach dem Neuladen wieder voll)
-- [ ] **Forschungsstation im Schiff** statt Herstellungsmenü: Baupläne mit Kosten, direkt bezahlen
-- [ ] **Schiffsreparatur als erster Bogen:** Das Schiff startet anfangs nicht (es bekommt den kaputten Zustand des Wracks aus Phase 0 zurück), das Triebwerk kostet Mineralien
+- [x] **Forschungsstation im Schiff** statt Herstellungsmenü: Baupläne mit Kosten, direkt bezahlen (0.1.30, I im gelandeten Schiff; Daten in `src/data/research.ts`, Logik in `src/systems/research.ts`, Ansicht in `src/ui/station.ts`)
+- [x] **Schiffsreparatur als erster Bogen** (0.1.30): Ohne das Triebwerk startet das Schiff nicht (G und L bleiben am Boden, das HUD sagt warum). Das Triebwerk kostet 6 Mineralien und 2 Energiekristalle. Offen: der kaputte Zustand ist nur die Sperre, kein Bild am Schiff
 - [ ] **Reagierende Pflanzen:** drei Arten mit Zustandswechsel (Leuchtkolben gibt es schon; dazu z. B. Sporenpilz und Sprungpflanze)
 - [ ] **Zwei Tierarten** mit Zustandsmaschine aus Daten und prozeduraler Bewegung, z. B. der neugierige Schiffsbesucher und der Kristalldieb (GDD, Abschnitt 9)
 - [ ] **Höhlen-Test:** ein Eingang als eigenes Modell im Gelände, dahinter ein kleiner, handgebauter Innenraum mit eigener Kollision (Architektur, Abschnitt 4). Erst klein ausprobieren, dann ausbauen
 - [ ] **Das Rätsel des Slice:** Eine Pflanze reagiert auf das Signal des Schiffs und führt zum Höhleneingang; die Maschine darin wird mit einem Energiekristall angeschaltet und gibt dem Scanner eine neue Funktion (GDD, Abschnitt 10). Ersetzt „Das erste Echo“ als Einführung; der Signal-Empfänger kommt in Phase 6
-- [ ] **Ein Upgrade** an der Forschungsstation (z. B. Scanner-Reichweite)
+- [x] **Ein Upgrade** an der Forschungsstation (0.1.30): Scanner-Reichweite 60 → 90 m, 4 Mineralien und 3 Energiekristalle
 - [ ] **Schiffscomputer Brummel:** Persönlichkeit mit Humor und Charme, Texte nur auf Deutsch, dezente Hinweise; Startsequenz, Hauptmenü
 - [ ] Prüfen in Firefox und Safari (bisher nur Chrome gemessen)
 
