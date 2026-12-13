@@ -155,6 +155,8 @@ export interface CodexEntryData {
   category: ScanCategory;
   /** what the analysis says */
   text: string;
+  /** what a good photo adds (rating 2, systems/photo.ts) */
+  photoText?: string;
 }
 
 /**

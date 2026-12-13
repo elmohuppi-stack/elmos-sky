@@ -38,7 +38,9 @@ import { placeShadow, setupShadow } from './render/shadow';
 import { waterTime } from './render/water';
 import { DISC_FROM, Sky, type LocalSky } from './render/sky';
 import { Codex } from './systems/codex';
-import { loadCodex, saveCodex } from './save/store';
+import { loadCodex, saveCodex, SAVE_VERSION, type CodexSave } from './save/store';
+import { directionOf, parseAddress, type Address } from './universe/address';
+import { inView, rate } from './systems/photo';
 import { SCAN, Scanner } from './systems/scanner';
 import { loadSettings, RADII, saveSettings } from './settings';
 import { type FrameState, pickFrame, rebase } from './universe/frames';
@@ -237,6 +239,7 @@ async function rescue() {
   if (rescuing) return;
   rescuing = true;
   ready = false;
+  viewing = null;
   fadeEl.classList.add('on');
   await new Promise((r) => setTimeout(r, 350));
   // a crash in progress ends here too: the new ship is the one at the crash site; so does getting in or out
@@ -464,10 +467,37 @@ const sound = new Sound();
 const bus = newBus();
 const scanner = new Scanner(bus, () => body.finds.targets);
 const codex = new Codex(bus);
+/** a shared place (the address in the link) being looked at: nothing is analysed, photographed or saved */
+let viewing: Address | null = null;
+/** the address the page was opened with, to be shown once the ground stands (entered in the loop) */
+let pendingView: Address | null = parseAddress(location.hash);
 // the codex of the last visit comes back; every new entry is saved (src/save/store.ts)
-void loadCodex().then((d) => d && codex.restore(d.known));
-bus.on('codex:entry', () => void saveCodex(codex.known));
-const codexView = new CodexView(document.body, codex);
+void loadCodex().then((d) => d && codex.restore(d));
+// a player who only looks at a shared place (viewing) changes nothing that is saved
+codex.onChange = () => {
+  if (!viewing) void saveCodex(codex.snapshot());
+};
+const codexView = new CodexView(document.body, codex, {
+  export: () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(codex.snapshot(), null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'frontier-codex.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
+  import: (data) => {
+    if (viewing) return 'Im Betrachter-Modus wird nichts eingelesen.';
+    // a file of this game: version 1 (ids only) or 2 (entries with their records)
+    const d = data as { saveVersion?: unknown; known?: unknown; entries?: unknown };
+    const ok = typeof d?.saveVersion === 'number' && d.saveVersion <= SAVE_VERSION && (Array.isArray(d.entries) || Array.isArray(d.known));
+    if (!ok) return 'Diese Datei ist kein Codex dieses Spiels.';
+    codex.reset();
+    codex.restore(d as CodexSave);
+    codex.onChange();
+    return `Codex eingelesen: ${codex.known.length} Einträge.`;
+  },
+});
 const markers = new ScanMarkers(document.body);
 // the target on screen (T) and the system map (M)
 const navMarkers = new NavMarkers(document.body);
@@ -477,7 +507,7 @@ const findEntry = new Map([...MIRA_FINDS, ...Object.values(PLANET_FINDS).flat()]
 function markLabel(find: string) {
   const e = codex.entry(findEntry.get(find) ?? '');
   if (!e) return { text: 'Unbekannt', known: false };
-  return codex.knows(e.id) ? { text: e.name, known: true } : { text: `Unbekannt · ${CATEGORY_LABEL[e.category]}`, known: false };
+  return codex.knows(e.id) ? { text: codex.title(e.id), known: true } : { text: `Unbekannt · ${CATEGORY_LABEL[e.category]}`, known: false };
 }
 bus.on('scan:pulse', () => sound.pulse());
 bus.on('scan:hit', ({ target, dist }) => {
@@ -794,6 +824,60 @@ function mapState(nav: NavTarget[]) {
   return { bodies, ship: who.clone().add(here).applyQuaternion(unturn), heading: nose.applyQuaternion(unturn), selected: navTarget };
 }
 
+// ---------- photos and shared places ----------
+/** R was pressed: the picture is taken with the frame, of the known find nearest the middle of the view */
+let snapRequest = false;
+const RATING = ['verwackelt: weit weg oder schief', 'brauchbar', 'gelungen'];
+
+/** the picture of the view as a small JPEG, for the codex */
+function shot(): string {
+  const src = renderer.domElement;
+  const c = document.createElement('canvas');
+  c.width = 320;
+  c.height = Math.round((320 * src.height) / src.width);
+  c.getContext('2d')!.drawImage(src, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.75);
+}
+
+/** the picture with the frame's view: a known find in view is photographed and its entry gets the photo */
+function takePhoto(eye: Vector3, fwd: Vector3) {
+  const hit = inView(body.finds.targets, (e) => codex.knows(e), eye, fwd);
+  if (!hit) {
+    toast('Nichts Bekanntes im Bild: Ziel im Codex anvisieren');
+    return;
+  }
+  const r = rate(hit.dist, hit.angle);
+  const name = codex.title(hit.target.entry);
+  if (codex.photo(hit.target.entry, shot(), r)) toast(`Foto von ${name}: ${RATING[r]}`, r === 2 ? 'found' : 'info');
+  else toast(`Von ${name} gibt es schon ein besseres Foto`);
+}
+
+/** a shared place: the body at that spot, the walker standing on it; the save game does not change */
+async function enterViewer(a: Address) {
+  const dir = directionOf(a);
+  const id = a.body;
+  let b: Body | undefined = id === 'mira' ? mira : id === 'pip' ? pip : farBodies.get(id);
+  if (!b && FAR.some((f) => f.id === id)) {
+    const at = new Vector3();
+    skyView.farState(id, gameTime, at, new Vector3());
+    await buildFar(id, at.addScaledVector(new Vector3(dir.x, dir.y, dir.z), PLANETS[id].radius + 2));
+    b = farBodies.get(id);
+  }
+  if (!b) {
+    toast('Diesen Ort gibt es hier nicht');
+    return;
+  }
+  setFrame(b);
+  inShip = false;
+  const up = new Vector3(dir.x, dir.y, dir.z);
+  const east = new Vector3(0, 1, 0).cross(up);
+  if (east.lengthSq() < 1e-6) east.set(1, 0, 0).cross(up);
+  east.normalize();
+  walker = newWalker(b.walk, dir, east);
+  viewing = a;
+  toast('Betrachter-Modus: Dieser Ort wird nur gezeigt, nichts wird gespeichert', 'info', 4000);
+}
+
 // ---------- loop ----------
 
 const crosshair = document.getElementById('crosshair')!;
@@ -875,9 +959,17 @@ function frame(now: number) {
   // F: a scan pulse, on foot from the feet, in the ship from under it
   if (control && input.hit('KeyF') && ship.mode !== 'wrecked') scanner.fire(inShip ? ship.pos : walker.pos);
   if (running && ready) scanner.update(dt);
+  // R: a photo of the known find in view; it is taken with the frame (below), where the view is final
+  if (control && running && started && ready && !viewing && !codexView.open && !sysMap.open && input.hit('KeyR')) snapRequest = true;
+  // a shared place from the address: shown once the ground stands
+  if (pendingView && running && started && ready && !rescuing) {
+    const a = pendingView;
+    pendingView = null;
+    void enterViewer(a);
+  }
   // aiming at a find on foot (with last frame's camera); one not yet in the codex can be analysed with E held
   aimed = control && !inShip ? scanner.aim(walker.pos, cam, fwdTmp.set(0, 0, -1).applyQuaternion(q)) : null;
-  const analysable = aimed && !codex.knows(aimed.entry) ? aimed : null;
+  const analysable = aimed && !viewing && !codex.knows(aimed.entry) ? aimed : null;
   const progress = scanner.hold(analysable, input.held('KeyE'), running ? dt : 0);
   const step = Math.floor(progress * 8);
   if (step !== tickStep && progress > 0) sound.tick(progress);
@@ -1209,7 +1301,7 @@ function frame(now: number) {
   if (aimed) {
     const e = codex.entry(aimed.entry)!;
     if (analysable) prompt.innerHTML = `E halten: ${CATEGORY_LABEL[e.category]} analysieren<div class="bar"><i style="width:${(progress * 100).toFixed(0)}%"></i></div>`;
-    else prompt.textContent = `${e.name} · im Codex (TAB)`;
+    else prompt.textContent = `${codex.title(e.id)} · im Codex (TAB)`;
     prompt.classList.remove('hidden');
   } else {
     prompt.textContent = 'E einsteigen';
@@ -1229,6 +1321,10 @@ function frame(now: number) {
   }
 
   renderer.render(scene, camera);
+  if (snapRequest) {
+    snapRequest = false;
+    takePhoto(cam, fwdTmp.set(0, 0, -1).applyQuaternion(q));
+  }
   noteNewPrograms(camAlt);
   const work = performance.now() - t0;
   debug.frame(ms);
@@ -1270,7 +1366,7 @@ function frame(now: number) {
       + `<div class="keys-hint">${keys}</div>`;
   } else {
     const question = codex.openQuestions()[0];
-    hud.innerHTML = `<div class="place">${body.planet.name}${news}</div><div class="dim">${VIEW_LABEL[views.view]} · ${body.planet.seaLevel === null ? '' : `${overSea.toFixed(0)} m über dem Meer · `}${where}</div>`
+    hud.innerHTML = `<div class="place">${viewing ? 'Betrachter · ' : ''}${body.planet.name}${news}</div><div class="dim">${VIEW_LABEL[views.view]} · ${body.planet.seaLevel === null ? '' : `${overSea.toFixed(0)} m über dem Meer · `}${where}</div>`
       + tgtLine
       + (question ? `<div class="dim">Offene Frage: ${question.text}</div>` : '')
       + `<div class="keys-hint">F Scan-Puls · E halten: analysieren · TAB Codex · T Ziel · M Karte</div>`;

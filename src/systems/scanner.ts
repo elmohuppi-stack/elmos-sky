@@ -9,6 +9,8 @@ import type { FindShape } from '../data/types';
 export interface ScanTarget {
   find: string;
   entry: string;
+  /** the body it stands on (its id) */
+  body: string;
   shape: FindShape;
   /** where it is (planet frame) and how big, metres */
   pos: Vector3;

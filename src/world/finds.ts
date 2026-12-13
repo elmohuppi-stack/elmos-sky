@@ -147,7 +147,7 @@ export class Finds {
     g.rotateZ(0.03);
     this.group.add(g);
     this.colliders.push({ center: pos.clone().addScaledVector(up, 1.2), radius: 1.0 });
-    this.targets.push({ find: f.id, entry: f.entry, shape: f.shape, pos: pos.clone().addScaledVector(up, 2.4), radius: 1.1, voice: 1, index: 0 });
+    this.targets.push({ find: f.id, entry: f.entry, body: this.p.id, shape: f.shape, pos: pos.clone().addScaledVector(up, 2.4), radius: 1.1, voice: 1, index: 0 });
     this.keepOut.push({ centre: pos, r: 5, points: [], pr: 0 });
   }
 
@@ -185,7 +185,7 @@ export class Finds {
     g.quaternion.setFromUnitVectors(Y, up);
     this.group.add(g);
     this.colliders.push({ center: pos.clone().addScaledVector(up, 0.35), radius: 1.7 });
-    this.targets.push({ find: f.id, entry: f.entry, shape: f.shape, pos: pos.clone().addScaledVector(up, 0.9), radius: 1.6, voice: 1, index: 0 });
+    this.targets.push({ find: f.id, entry: f.entry, body: this.p.id, shape: f.shape, pos: pos.clone().addScaledVector(up, 0.9), radius: 1.6, voice: 1, index: 0 });
     this.keepOut.push({ centre: pos, r: 8, points: [], pr: 0 });
   }
 
@@ -232,7 +232,7 @@ export class Finds {
           crystals.push({ m, shell });
         }
         this.clusters.push({ lit: { rest: 0.12 + 0.4 * k, at: -1e9, gain: 0 }, first, count: n, find: f.id });
-        this.targets.push({ find: f.id, entry: f.entry, shape: f.shape, pos: ground.clone().addScaledVector(up, 0.5), radius: 1.0, voice: k, index: this.clusters.length - 1 });
+        this.targets.push({ find: f.id, entry: f.entry, body: this.p.id, shape: f.shape, pos: ground.clone().addScaledVector(up, 0.5), radius: 1.0, voice: k, index: this.clusters.length - 1 });
         points.push(ground);
       });
       if (points.length) {

@@ -8,7 +8,7 @@ import { INSIGHTS } from '../data/insights';
 import { Codex } from './codex';
 import { SCAN, Scanner, type ScanTarget } from './scanner';
 
-const target = (find: string, entry: string, pos: Vector3, radius = 1): ScanTarget => ({ find, entry, shape: 'stele', pos, radius, voice: 1, index: 0 });
+const target = (find: string, entry: string, pos: Vector3, radius = 1): ScanTarget => ({ find, entry, body: 'mira', shape: 'stele', pos, radius, voice: 1, index: 0 });
 
 describe('bus', () => {
   it('calls every handler of a type, and no longer after unsubscribing', () => {
@@ -119,17 +119,45 @@ describe('scanner', () => {
 });
 
 describe('codex restore', () => {
-  it('brings back the entries and the insights they draw, announces nothing and ignores unknown ids', () => {
+  const quiet = () => {
     const bus = newBus();
     const seen: string[] = [];
     bus.on('codex:entry', () => seen.push('entry'));
     bus.on('codex:insight', () => seen.push('insight'));
-    const codex = new Codex(bus);
+    return { codex: new Codex(bus), seen };
+  };
+
+  it('brings back the entries of a version 1 save and draws the insights, announcing nothing', () => {
+    const { codex, seen } = quiet();
     const all = CODEX_ENTRIES.map((e) => e.id);
-    codex.restore([...all, 'gibt-es-nicht']);
+    codex.restore({ saveVersion: 1, known: [...all, 'gibt-es-nicht'] });
     expect(codex.known).toEqual(all);
     expect(codex.insights.length).toBeGreaterThan(0);
     expect(codex.unread).toBe(false);
     expect(seen).toEqual([]);
+  });
+
+  it('keeps the names, places and photos of version 2 and writes them back the same way', () => {
+    const { codex } = quiet();
+    const id = CODEX_ENTRIES[0].id;
+    const state = { saveVersion: 2, entries: [{ id, name: 'Meine Stele', place: '#/v3/mira/1.000/2.000', date: '2026-12-13', photo: 'data:x', rating: 2 }] };
+    codex.restore(state);
+    expect(codex.title(id)).toBe('Meine Stele');
+    expect(codex.snapshot()).toEqual({ saveVersion: 2, entries: state.entries });
+  });
+
+  it('renames, keeps the best photo only, and takes the codex name back when the name is emptied', () => {
+    const { codex } = quiet();
+    const id = CODEX_ENTRIES[0].id;
+    expect(codex.photo(id, 'a', 2)).toBe(false);
+    codex.restore({ saveVersion: 2, entries: [{ id }] });
+    codex.rename(id, '  Stele  ');
+    expect(codex.title(id)).toBe('Stele');
+    expect(codex.photo(id, 'a', 1)).toBe(true);
+    expect(codex.photo(id, 'b', 0)).toBe(false);
+    expect(codex.photo(id, 'c', 2)).toBe(true);
+    expect(codex.records.get(id)?.photo).toBe('c');
+    codex.rename(id, '   ');
+    expect(codex.title(id)).toBe(CODEX_ENTRIES[0].name);
   });
 });

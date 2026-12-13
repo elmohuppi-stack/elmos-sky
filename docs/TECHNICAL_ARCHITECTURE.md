@@ -136,6 +136,7 @@ Regeln:
 ## 7. Spielstand
 
 - IndexedDB, ein Dokument pro Spielstand, mit `saveVersion` und `GENERATOR_VERSION`.
+- Seit 0.1.26 (`src/save/store.ts`): Der Codex liegt als Dokument `codex` mit `saveVersion` 2 (Einträge mit Name, Fundort-Adresse, Datum, Foto und Bewertung). Version 1 (nur die Ids) wird beim Laden übernommen. Export und Import sind eine JSON-Datei desselben Formats.
 - Inhalt: Spieler- und Schiffsposition (Körper + lokale Koordinaten), Inventar, Codex, Baupläne, Rätselzustände, platzierte Module, Liste abgebauter Objekt-IDs.
 - Objekt-IDs sind deterministisch: Körper + Chunk-Adresse + laufende Nummer aus der Streuung.
 - Migrationen pro `saveVersion`, mit Tests gegen alte Beispielstände.

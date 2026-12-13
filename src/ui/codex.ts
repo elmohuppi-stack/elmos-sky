@@ -1,16 +1,28 @@
-// The codex on screen (TAB): open questions first, as they say where to go on, then the insights and the
-// entries. A plain panel over the game; while it is open the game takes no keys but TAB (main.ts).
+// The codex on screen (TAB): open questions first, as they say where to go on, then the insights and the entries.
+// Each entry can be named by the player, shows where it was found (a link to that place), when, and its photo.
+// Export and import save the codex as a file. A plain panel over the game; while it is open the game takes no
+// keys but TAB (main.ts).
 import { CATEGORY_LABEL } from '../data/codex';
 import type { Codex } from '../systems/codex';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const WORDS = ['verwackelt', 'brauchbar', 'gelungen'];
+
+export interface CodexFiles {
+  /** downloads the codex as a file */
+  export(): void;
+  /** takes an imported codex (already parsed); returns what to tell the player */
+  import(data: unknown): string;
+}
 
 export class CodexView {
   readonly el: HTMLDivElement;
   private card: HTMLDivElement;
+  private editing: string | null = null;
+  private note = '';
   open = false;
 
-  constructor(parent: HTMLElement, private codex: Codex) {
+  constructor(parent: HTMLElement, private codex: Codex, private files: CodexFiles) {
     this.el = document.createElement('div');
     this.el.id = 'codex';
     this.el.className = 'hidden';
@@ -18,6 +30,43 @@ export class CodexView {
     this.card.className = 'codex-card';
     this.el.append(this.card);
     parent.append(this.el);
+    this.card.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (t.dataset.rename) {
+        this.editing = t.dataset.rename;
+        this.render();
+        this.card.querySelector<HTMLInputElement>('input[data-name]')?.focus();
+      } else if (t.dataset.export !== undefined) {
+        this.files.export();
+      }
+    });
+    this.card.addEventListener('keydown', (e) => {
+      const t = e.target as HTMLInputElement;
+      if (t.dataset.name && e.key === 'Enter') t.blur();
+      if (t.dataset.name && e.key === 'Escape') {
+        this.editing = null;
+        this.render();
+      }
+    });
+    this.card.addEventListener('focusout', (e) => {
+      const t = e.target as HTMLInputElement;
+      if (t.dataset.name && this.editing === t.dataset.name) {
+        this.codex.rename(t.dataset.name, t.value);
+        this.editing = null;
+        this.render();
+      }
+    });
+    this.card.addEventListener('change', async (e) => {
+      const t = e.target as HTMLInputElement;
+      if (t.dataset.import === undefined || !t.files?.[0]) return;
+      try {
+        this.note = this.files.import(JSON.parse(await t.files[0].text()));
+      } catch {
+        this.note = 'Diese Datei ist kein Codex.';
+      }
+      t.value = '';
+      this.render();
+    });
   }
 
   toggle(on = !this.open) {
@@ -37,6 +86,7 @@ export class CodexView {
   render() {
     const c = this.codex;
     const questions = c.openQuestions();
+    const here = location.href.split('#')[0];
     let html = '<h2>Codex</h2>';
     if (!c.known.length) {
       html += '<p class="dim">Noch leer. F sendet einen Scan-Puls; was er trifft, wird markiert. Aus der Nähe anvisieren und E halten analysiert es.</p>';
@@ -55,10 +105,27 @@ export class CodexView {
       html += `<h3>Einträge <span class="dim">${c.known.length}</span></h3>`;
       for (const id of [...c.known].reverse()) {
         const e = c.entry(id)!;
-        html += `<div class="codex-e"><div class="title">${esc(e.name)} <span class="dim">· ${CATEGORY_LABEL[e.category]}</span></div><p>${esc(e.text)}</p></div>`;
+        const r = c.records.get(id) ?? {};
+        const title = this.editing === id
+          ? `<input data-name="${esc(id)}" value="${esc(c.title(id))}" maxlength="60" aria-label="Name">`
+          : `${esc(c.title(id))} <span class="dim">· ${CATEGORY_LABEL[e.category]}</span> <button class="link" data-rename="${esc(id)}">umbenennen</button>`;
+        html += `<div class="codex-e"><div class="title">${title}</div>`;
+        if (r.place) html += `<div class="dim">Gefunden am <a href="${esc(here + r.place)}" target="_blank" rel="noopener">${esc(r.place)}</a>${r.date ? ` · ${esc(r.date)}` : ''}</div>`;
+        if (r.photo) html += `<img class="photo" alt="Foto von ${esc(c.title(id))}" src="${r.photo}"><div class="dim">Foto: ${WORDS[r.rating ?? 0]}</div>`;
+        html += `<p>${esc(e.text)}</p>`;
+        if ((r.rating ?? 0) === 2 && e.photoText) html += `<p class="extra">${esc(e.photoText)}</p>`;
+        html += '</div>';
       }
     }
-    html += '<p class="dim foot">Mausrad blättern · TAB schließen</p>';
+    html += '<h3>Datei</h3><p class="dim">Der Codex als Datei sichern oder einen Codex einlesen (ersetzt den jetzigen).</p>';
+    html += '<p><button data-export="1">Exportieren</button> <label class="button">Importieren <input type="file" accept="application/json,.json" data-import="1" hidden></label></p>';
+    if (this.note) html += `<p class="dim">${esc(this.note)}</p>`;
+    html += '<p class="dim foot">Mausrad blättern · R Foto · TAB schließen</p>';
     this.card.innerHTML = html;
+    const input = this.card.querySelector<HTMLInputElement>('input[data-name]');
+    if (input && this.editing) {
+      input.focus();
+      input.select();
+    }
   }
 }

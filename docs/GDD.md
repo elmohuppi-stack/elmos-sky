@@ -66,7 +66,7 @@ Ein Durchlauf soll 20–40 Minuten dauern. Jeder Durchlauf endet mit etwas, das 
 - Aus der Nähe (unter 5 m) wird ein unbekanntes Objekt in zwei Sekunden analysiert und im Codex eingetragen.
 
 ### Kamera (R)
-- Ein Foto vervollständigt den Codex-Eintrag. Bewertet werden Entfernung, Bildmitte und bei Tieren das Verhalten (fressen, schlafen, fliehen).
+- Ein Foto vervollständigt den Codex-Eintrag. Seit 0.1.26 bewertet R den bekannten Fund im Bild nach Entfernung (4 bis 25 m) und Bildmitte (0 bis 2 Punkte). Bei Tieren das Verhalten (fressen, schlafen, fliehen) folgt mit der Tierwelt.
 - Ein gutes Foto gibt zusätzliches Wissen; es ist nie Pflicht für den Fortschritt.
 
 ### Codex (TAB)
@@ -242,7 +242,7 @@ Sinken liegt auf C statt Ctrl, weil Ctrl-Kombinationen im Browser Tastenkürzel 
 Jeder Ort hat eine Adresse, die als Link teilbar ist – auch ohne Server:
 
 ```
-/#/v1/mira/12.345/-45.678
+#/v3/mira/12.345/-45.678
 ```
 
-`v1` ist die Generator-Version, danach Körper, Breite, Länge. Der Link zeigt den Ort im Betrachter-Modus (freie Kamera), ohne den eigenen Spielstand zu verändern.
+An die Adresse des Spiels angehängt (Pfad egal). `v3` ist die Generator-Version, danach Körper, Breite, Länge (seit 0.1.26; die Beispiele im GDD benutzten `v1`). Der Link zeigt den Ort im Betrachter-Modus (freie Kamera), ohne den eigenen Spielstand zu verändern.

@@ -340,17 +340,18 @@ Die Reihenfolge der Roadmap hat sich geändert: Vor Phase 4 sind die drei fernen
 
 ## Phase 4 – Entdecken (ca. 6–8 Wochen)
 
-Baut auf dem Verstehens-Test aus Phase 1b auf.
+Baut auf dem Verstehens-Test aus Phase 1b auf. Stand 0.1.26: alle Punkte umgesetzt, die Abnahme ist im Browser teilweise geprüft (siehe unten).
 
-- [ ] Scan-Puls mit Markierungen nach Kategorie
-- [~] Funde auf Dorn, Esse und Glas: je zwei Markierungen mit eigenem Codex-Eintrag (`src/data/finds/planets.ts`, Einträge in `src/data/codex.ts`). Im Browser geprüft: Dorn baut sich an, beide Funde stehen im Scan, und der Puls aus 40 m trifft den Steinring. Geprüft auch: auf Dorn neben dem Steinring gelandet und zu Fuß analysiert (E gehalten, 3 s): der Steinring steht danach im Codex.
-- [ ] Analyse aus der Nähe, Kamera mit Bewertung
-- [ ] Codex-Oberfläche mit Einträgen, Umbenennen, Fotos
-- [ ] Erkenntnisse und offene Fragen als Daten; jede offene Frage verweist auf einen Ort
-- [~] Spielstand in IndexedDB, automatisches Speichern, Export/Import (Ablauf *aus Oliversum*). Stand 0.1.24+: Der Codex wird in IndexedDB gespeichert (`src/save/store.ts`) und nach dem Neuladen wiederhergestellt; geprüft im Browser. Offen: Inventar und der Rest des Spielstands, Export/Import.
-- [ ] Ortsadressen als Link mit Betrachter-Modus
+- [x] Scan-Puls mit Markierungen nach Kategorie: Eine getroffene Markierung zeigt „Unbekannt · Kategorie“, nach der Analyse den Namen aus dem Codex.
+- [x] Funde auf Dorn, Esse und Glas: zwei bis drei je Planet, jeder mit eigenem Codex-Eintrag (`src/data/finds/planets.ts`, Einträge in `src/data/codex.ts`). Zusammen mit Mira zehn Einträge. Geprüft: Dorn baut sich an, der Puls aus 40 m trifft den Steinring, und zu Fuß analysiert (E gehalten, 3 s) steht er danach im Codex.
+- [x] Analyse aus der Nähe und Kamera mit Bewertung: R macht ein Foto des bekannten Fundes im Bild (`src/systems/photo.ts`). Bewertet werden Abstand (4 bis 25 m) und Bildmitte (bis 6°), 0 bis 2 Punkte. Ein gutes Foto (2) zeigt den Zusatztext des Eintrags. Ein besseres Foto ersetzt ein schlechteres. Geprüft: Foto neben der Stele, Bewertung 1, Foto im Codex.
+- [x] Codex-Oberfläche mit Einträgen, Umbenennen, Fotos: Jeder Eintrag zeigt Name, Fundort als Adresse, Datum und Foto. Umbenennen per „umbenennen“ (Enter bestätigt, Esc bricht ab). Geprüft: umbenannter Name und Foto bleiben nach dem Neuladen.
+- [x] Erkenntnisse und offene Fragen als Daten; jede offene Frage verweist auf einen Ort (wie seit 1b, `src/data/insights.ts`).
+- [x] Spielstand in IndexedDB, automatisches Speichern, Export/Import (Ablauf *aus Oliversum*): Der Codex wird bei jeder Änderung in IndexedDB gespeichert (`src/save/store.ts`, Version 2; Version 1 wird übernommen). Im Codex lässt er sich als Datei exportieren und aus einer Datei einlesen (ersetzt den jetzigen Codex). Geprüft: Import einer geänderten Datei. Der Rest des Spielstands (Inventar, Körper, Position) folgt mit Phase 5.
+- [x] Ortsadressen als Link mit Betrachter-Modus (GDD, Abschnitt 14): Jeder Fund hat eine Adresse `#/v3/<Körper>/<Breite>/<Länge>` (`src/universe/address.ts`). Öffnet man den Link, steht man dort, ohne den Spielstand zu ändern: keine Analyse, keine Fotos, nichts wird gespeichert, Import ist gesperrt. Geprüft im Browser an der Stele. Die Version steht als Generator-Version (3) in der Adresse, nicht als `v1` aus dem GDD-Beispiel.
 
 **Abnahme:** Zehn verschiedene Objekte scannen, fotografieren und nach einem Neuladen der Seite im Codex wiederfinden.
+Stand: Zehn Einträge gibt es. Im Browser geprüft: Analyse aus der Nähe (Steinring auf Dorn), Foto und Umbenennen an der Stele, Neuladen mit Name und Foto, Betrachter am Fundort. Die übrigen neun Einträge wurden über denselben Weg in den Codex gebracht (Analyse-Ereignis mit echtem Fund), nicht jeder einzeln von Hand am Fund. Offen: einmal alle zehn am Fund selbst durchspielen.
 
 ## Phase 5 – Gestrandet auf Mira (ca. 8–10 Wochen)
 

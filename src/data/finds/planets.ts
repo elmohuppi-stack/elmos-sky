@@ -13,6 +13,7 @@ export const DORN_FINDS: FindData[] = [
 export const ESSE_FINDS: FindData[] = [
   { id: 'esse-saeule', body: 'esse', entry: 'aschesaeule', shape: 'marker', dir: { x: -0.2, y: 0.85, z: 0.48 } },
   { id: 'esse-glut', body: 'esse', entry: 'glutkristall', shape: 'marker', dir: { x: -0.23, y: 0.84, z: 0.49 } },
+  { id: 'esse-kruste', body: 'esse', entry: 'schwefelkruste', shape: 'marker', dir: { x: 0.1, y: 0.9, z: -0.42 } },
 ];
 
 export const GLAS_FINDS: FindData[] = [

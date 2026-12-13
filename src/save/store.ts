@@ -1,15 +1,14 @@
 // The save game (TECHNICAL_ARCHITECTURE, section 7): documents in IndexedDB, one per key, each with the
 // saveVersion it was written with. Here the codex only; more follows with inventory and the rest. No DOM
 // beyond IndexedDB itself: without it (old browsers, private windows) nothing is saved and the game goes on.
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
+
+import type { CodexState } from '../systems/codex';
 
 const DB = 'frontier', STORE = 'spiel';
 
-export interface CodexSave {
-  saveVersion: number;
-  /** entry ids in the order they were learnt */
-  known: string[];
-}
+/** the codex as saved (version 1 had only the ids, see Codex.restore) */
+export type CodexSave = CodexState | { saveVersion: number; known: string[] };
 
 function open(): Promise<IDBDatabase | null> {
   if (typeof indexedDB === 'undefined') return Promise.resolve(null);
@@ -43,13 +42,13 @@ function run<T>(mode: IDBTransactionMode, make: (s: IDBObjectStore) => IDBReques
 /** the codex as last saved, or null (nothing saved yet, or saved by a newer version) */
 export async function loadCodex(): Promise<CodexSave | null> {
   const d = await run<CodexSave>('readonly', (s) => s.get('codex'));
-  if (!d || typeof d !== 'object' || d.saveVersion > SAVE_VERSION || !Array.isArray(d.known)) return null;
+  if (!d || typeof d !== 'object' || d.saveVersion > SAVE_VERSION) return null;
   return d;
 }
 
 /** writes the codex; a failure is silent: the game does not stop for a save */
-export async function saveCodex(known: string[]): Promise<void> {
-  const doc: CodexSave = { saveVersion: SAVE_VERSION, known: [...known] };
+export async function saveCodex(state: CodexState): Promise<void> {
+  const doc = state;
   await open().then(
     (db) =>
       new Promise<void>((resolve) => {

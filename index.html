@@ -66,7 +66,7 @@
       .scan-mark { position: fixed; transform: translate(-50%, -130%); padding: 0.12rem 0.45rem; background: rgba(10, 25, 35, 0.6); border: 1px solid rgba(143, 240, 255, 0.55); border-radius: 6px; color: var(--accent); font-size: 0.75rem; white-space: nowrap; pointer-events: none; }
       .scan-mark.known { color: var(--text); border-color: var(--line); }
       #codex { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(5, 10, 18, 0.5); pointer-events: none; }
-      #codex .codex-card { width: min(44rem, calc(100vw - 2rem)); max-height: 82vh; box-sizing: border-box; overflow: auto; padding: 1.4rem 1.8rem; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; font-size: 0.9rem; line-height: 1.45; }
+      #codex .codex-card { pointer-events: auto; width: min(44rem, calc(100vw - 2rem)); max-height: 82vh; box-sizing: border-box; overflow: auto; padding: 1.4rem 1.8rem; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; font-size: 0.9rem; line-height: 1.45; }
       #codex h2 { margin: 0 0 0.6rem; letter-spacing: 0.08em; }
       #codex h3 { margin: 1.1rem 0 0.4rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); }
       #codex p { margin: 0.2rem 0 0; }
@@ -78,6 +78,13 @@
       #codex .codex-i, #codex .codex-e { margin: 0.5rem 0; }
       #codex .codex-i.done .title::after { content: ' · beantwortet'; color: var(--dim); font-weight: 400; }
       #codex .foot { margin-top: 1rem; font-size: 0.78rem; }
+      #codex .codex-e { padding-bottom: 0.4rem; border-bottom: 1px solid var(--line); }
+      #codex .codex-e a { color: var(--accent); word-break: break-all; }
+      #codex .codex-e .extra { color: var(--accent); }
+      #codex .photo { display: block; width: min(16rem, 100%); margin: 0.4rem 0 0.2rem; border-radius: 6px; border: 1px solid var(--line); }
+      #codex button, #codex .button { font: inherit; color: var(--accent); background: none; border: 1px solid var(--line); border-radius: 6px; padding: 0.15rem 0.6rem; cursor: pointer; }
+      #codex button.link { border: none; padding: 0; margin-left: 0.4rem; text-decoration: underline; font-size: 0.8rem; }
+      #codex input[data-name] { font: inherit; color: var(--text); background: var(--bg, #0a111c); border: 1px solid var(--accent); border-radius: 4px; padding: 0.1rem 0.4rem; }
       #hud .target { color: var(--accent); }
       .nav-mark { position: fixed; transform: translate(-50%, -50%); pointer-events: none; font-size: 0.75rem; white-space: nowrap; }
       .nav-mark .label { position: absolute; left: 50%; top: 0.9rem; transform: translateX(-50%); color: rgba(234, 242, 250, 0.7); text-shadow: 0 0 3px #000; }
