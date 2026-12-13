@@ -1,8 +1,9 @@
 // Deposits (GDD, section 6): where the three resources lie in the ground. A mineral lump, a bio pod or a crystal
-// cluster, placed by data (src/data/deposits/) in the flat ground round the start site. Holding B at one for a
-// moment mines a unit; then it is empty for a while and shrinks, and grows back. Only the look and the mining
+// cluster, placed by data (src/data/deposits/) in the flat ground round the start site. With the tool in hand the
+// player aims at one (a beam from the tool reaches it, up to DEPOSIT.reach) and holds B: the beam cuts for a few
+// seconds and yields a unit; then it is empty for a while and shrinks, and grows back. Only the look and the mining
 // live here: what is carried is in the inventory (src/systems/inventory.ts), main.ts moves the one into the other.
-import { Group, IcosahedronGeometry, LatheGeometry, Mesh, SphereGeometry, Vector2, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Group, IcosahedronGeometry, Line, LineBasicMaterial, LatheGeometry, Mesh, SphereGeometry, Vector2, Vector3 } from 'three';
 import type { DepositData, PlanetData, SiteData } from '../data/types';
 import type { Ground } from '../gen/height';
 import { toon } from '../render/toon';
@@ -12,11 +13,11 @@ import { frameOf, spotAt } from './place';
 const Y = new Vector3(0, 1, 0);
 
 export const DEPOSIT = {
-  /** how close the feet must be (m), and how far off the middle of the view it may be (rad) */
-  reach: 3.5,
-  cone: (35 * Math.PI) / 180,
-  /** how long B is held to mine one unit (s) */
-  mineTime: 1.5,
+  /** how far the beam reaches from the eye (m), and how far off the middle of the view it may be (rad) */
+  reach: 30,
+  cone: (4 * Math.PI) / 180,
+  /** how long B is held on the beam to mine one unit (s) */
+  mineTime: 4,
   /** how long a deposit is empty after mining (s) */
   regrow: 60,
   /** scale of an empty deposit */
@@ -86,6 +87,9 @@ const BUILD: Record<ResourceId, (c: number) => Group> = {
 export class Deposits {
   readonly group = new Group();
   readonly list: Deposit[] = [];
+  /** the beam from the tool to the deposit being mined: drawn while B is held on a ready deposit */
+  private beamLine: Line | null = null;
+  private readonly beamPos = new Float32Array(6);
   /** the mining in progress, 0..1, and the deposit it is on */
   progress = 0;
   private working: Deposit | null = null;
@@ -114,12 +118,12 @@ export class Deposits {
     }
   }
 
-  /** the deposit aimed at from the feet: within reach, and nearest to the middle of the view from the eye */
-  aim(feet: Vector3, eye: Vector3, fwd: Vector3): Deposit | null {
+  /** the deposit the beam points at: within reach of the eye, and nearest to the middle of the view */
+  aim(eye: Vector3, fwd: Vector3): Deposit | null {
     let best: Deposit | null = null, bestAngle = DEPOSIT.cone;
     const to = new Vector3();
     for (const d of this.list) {
-      if (d.pos.distanceTo(feet) > DEPOSIT.reach) continue;
+      if (d.pos.distanceTo(eye) > DEPOSIT.reach) continue;
       to.subVectors(d.pos, eye);
       const len = to.length();
       const angle = len < 0.01 ? 0 : Math.acos(Math.min(1, Math.max(-1, to.dot(fwd) / len)));
@@ -129,6 +133,24 @@ export class Deposits {
       }
     }
     return best;
+  }
+
+  /** the beam from the tool (from) to the deposit (to); null hides it */
+  beam(from: Vector3 | null, to: Vector3 | null) {
+    if (!from || !to) {
+      if (this.beamLine) this.beamLine.visible = false;
+      return;
+    }
+    if (!this.beamLine) {
+      const geo = new BufferGeometry();
+      geo.setAttribute('position', new BufferAttribute(this.beamPos, 3));
+      this.beamLine = new Line(geo, new LineBasicMaterial({ color: 0x7fe9ff, transparent: true, opacity: 0.85 }));
+      this.beamLine.frustumCulled = false;
+      this.group.add(this.beamLine);
+    }
+    this.beamPos.set([from.x, from.y, from.z, to.x, to.y, to.z]);
+    (this.beamLine.geometry.attributes.position as BufferAttribute).needsUpdate = true;
+    this.beamLine.visible = true;
   }
 
   /**
@@ -182,6 +204,8 @@ export class Deposits {
   }
 
   dispose() {
+    this.beamLine?.geometry.dispose();
+    (this.beamLine?.material as LineBasicMaterial | undefined)?.dispose();
     this.group.traverse((o) => {
       if (o instanceof Mesh) {
         o.geometry.dispose();

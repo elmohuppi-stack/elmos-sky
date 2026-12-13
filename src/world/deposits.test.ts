@@ -50,9 +50,9 @@ describe('deposits on Mira', () => {
       const up = d.pos.clone().normalize();
       const eye = d.pos.clone().addScaledVector(up, 1.7);
       const fwd = d.pos.clone().sub(eye).normalize();
-      expect(deposits.aim(d.pos, eye, fwd)).toBe(d);
+      expect(deposits.aim(eye, fwd)).toBe(d);
       // behind the back: none
-      expect(deposits.aim(d.pos, eye, fwd.clone().negate())).toBeNull();
+      expect(deposits.aim(eye, fwd.clone().negate())).toBeNull();
     });
   }
 });

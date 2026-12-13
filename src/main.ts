@@ -735,6 +735,13 @@ function planetFrame(): PlaneFrame | null {
   const f = frameOf(body.planet, SITES[body.planet.id] ?? []);
   return f ? { up: f.up, east: f.east, north: f.north } : null;
 }
+/** where the tool's beam starts: in the right hand, a little below the eye and ahead of it */
+const toolTmp = new Vector3(), toolRight = new Vector3();
+function toolPoint(eye: Vector3, fwd: Vector3): Vector3 {
+  const up = toolTmp.copy(eye).normalize();
+  toolRight.crossVectors(fwd, up).normalize();
+  return new Vector3().copy(eye).addScaledVector(fwd, 0.7).addScaledVector(up, -0.25).addScaledVector(toolRight, 0.3);
+}
 /** the colour of a deposit on the map, by its resource */
 const DEPOSIT_COLOR: Record<string, string> = { mineral: '#9bd3ff', bio: '#7fff9a', kristall: '#ff9af0' };
 /** what the planet map shows: the sites, deposits and cave by their metres, the finds the codex knows, the player */
@@ -1401,10 +1408,14 @@ function frame(now: number) {
   const step = Math.floor(progress * 8);
   if (step !== tickStep && progress > 0) sound.tick(progress);
   tickStep = step;
-  // B held at a deposit within reach on foot mines a unit (src/world/deposits.ts); mining needs the tool in hand,
-  // and a full inventory mines nothing
-  const mining = control && !inShip && !viewing ? body.deposits.aim(walker.pos, cam, fwdTmp.set(0, 0, -1).applyQuaternion(q)) : null;
-  const mined = body.deposits.work(mining && inventory.hasTool() && inventory.room(mining.data.resource) > 0 ? mining : null, input.held('KeyB'), running ? dt : 0);
+  // B held on a deposit the beam points at mines a unit (src/world/deposits.ts); mining needs the tool in hand,
+  // and a full inventory mines nothing. The beam runs from the tool to the deposit while B is held.
+  const fwdNow = fwdTmp.set(0, 0, -1).applyQuaternion(q);
+  const aimedDeposit = control && !inShip && !viewing ? body.deposits.aim(cam, fwdNow) : null;
+  const mining = aimedDeposit && inventory.hasTool() && inventory.room(aimedDeposit.data.resource) > 0 ? aimedDeposit : null;
+  const holdingB = input.held('KeyB');
+  const mined = body.deposits.work(mining, holdingB, running ? dt : 0);
+  body.deposits.beam(mining && holdingB ? toolPoint(cam, fwdNow) : null, mining?.pos ?? null);
   if (mined) gain(mined);
   const near = !inShip && shipPoint(ship, 0, CENTRE_Y, 0, tmp).distanceTo(walker.pos) < BOARD_REACH;
   if (codexView.open) codexView.scroll(input.wheel());
@@ -1783,7 +1794,11 @@ function frame(now: number) {
     if (frame) planetMap.draw(planetView(frame));
     else planetMap.toggle(false);
   }
-  if (aimed) {
+  if (mining) {
+    const left = mining.wait > 0 ? `leer, wächst in ${Math.ceil(mining.wait)} s nach` : `B halten: ${resource(mining.data.resource).name} abbauen`;
+    prompt.innerHTML = `${left}<div class="bar"><i style="width:${(body.deposits.progress * 100).toFixed(0)}%"></i></div>`;
+    prompt.classList.remove('hidden');
+  } else if (aimed) {
     const e = codex.entry(aimed.entry)!;
     if (analysable) prompt.innerHTML = `E halten: ${CATEGORY_LABEL[e.category]} analysieren<div class="bar"><i style="width:${(progress * 100).toFixed(0)}%"></i></div>`;
     else prompt.textContent = `${codex.title(e.id)} · im Codex (TAB)`;
