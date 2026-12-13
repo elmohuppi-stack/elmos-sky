@@ -38,6 +38,7 @@ import { placeShadow, setupShadow } from './render/shadow';
 import { waterTime } from './render/water';
 import { DISC_FROM, Sky, type LocalSky } from './render/sky';
 import { Codex } from './systems/codex';
+import { closeGuide, initGuide } from './ui/guide';
 import { loadCodex, saveCodex, SAVE_VERSION, type CodexSave } from './save/store';
 import { directionOf, parseAddress, type Address } from './universe/address';
 import { inView, rate } from './systems/photo';
@@ -600,6 +601,7 @@ radiusSel.addEventListener('change', () => {
   changed();
 });
 showSettings();
+initGuide();
 
 // the links on the start screen (back to the game collection, legal notice) must not start the game
 for (const a of startEl.querySelectorAll('a')) a.addEventListener('click', (e) => e.stopPropagation());
@@ -626,6 +628,8 @@ document.addEventListener('pointerlockchange', () => {
     sysMap.toggle(false);
   }
   startEl.classList.toggle('hidden', running);
+  // back to the start screen's main view the next time it shows
+  if (running) closeGuide();
   // the start screen (also the pause screen) has the room; the info box would sit over its text
   hud.classList.toggle('hidden', !running);
   document.getElementById('start-go')!.textContent = started ? 'Pausiert · klicken zum Weiterspielen' : 'Klicken zum Starten';
