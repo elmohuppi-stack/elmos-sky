@@ -89,6 +89,8 @@ export class Deposits {
   /** the mining in progress, 0..1, and the deposit it is on */
   progress = 0;
   private working: Deposit | null = null;
+  /** told when a deposit is mined out, so the empty ones can be saved */
+  onMined: ((d: Deposit) => void) | null = null;
 
   /**
    * deposits of this body. Metres east and north of its start site are turned into directions in the ground
@@ -148,7 +150,26 @@ export class Deposits {
     this.progress = 0;
     this.working = null;
     target.wait = DEPOSIT.regrow;
+    this.onMined?.(target);
     return target.data.resource;
+  }
+
+  /**
+   * the empty deposits with the epoch time they are ready again (saved, src/save/store.ts). Wall-clock time, so a
+   * deposit keeps regrowing while the game is closed.
+   */
+  readyTimes(now: number): Record<string, number> {
+    const out: Record<string, number> = {};
+    for (const d of this.list) if (d.wait > 0) out[d.data.id] = now + d.wait * 1000;
+    return out;
+  }
+
+  /** takes the saved empty deposits: each waits until its time, if that is still ahead */
+  restoreReady(ready: Record<string, number>, now: number) {
+    for (const d of this.list) {
+      const at = ready[d.data.id];
+      if (typeof at === 'number' && at > now) d.wait = (at - now) / 1000;
+    }
   }
 
   /** every frame: empty deposits count down and show as shrunk */

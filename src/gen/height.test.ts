@@ -8,24 +8,25 @@ import { rng } from './noise';
 import { chord, normalize } from './vec';
 
 // Golden heights (version 2: terraces, rocky ribs, gullies, 7.12.2026; Mira unchanged in version 3, which brought
-// Pip's craters; version 5 adds the Ufer on Mira, which lies outside these points). If one of these changes, places on Mira have moved. That is only allowed together with
+// Pip's craters; version 5 adds the Ufer on Mira, which lies outside these points; version 6 drops the shelf's edge
+// by 6 m, which moves the two deep sea points here and not the land). If one of these changes, places on Mira have moved. That is only allowed together with
 // a higher GENERATOR_VERSION (addresses and save games carry it) and new values here.
 const GOLDEN: [number[], number][] = [
   [[1, 0, 0], 375.5185713269427],
   [[0, 1, 0], 7.484935228735199],
   [[0, 0, 1], 27.6064358404489],
   [[-1, -1, -1], 253.66521789103246],
-  [[0.3, -0.8, 0.5], -35.99577169015881],
+  [[0.3, -0.8, 0.5], -41.99577169015881],
   [[-0.8272469872445737, 0.16961278997126905, -0.5356247973842684], 29.559794916825847],
   [[-0.6, 0.2, -0.7], 67.68122775361788],
-  [[0.1, 0.05, -0.99], -107.1325509371083],
+  [[0.1, 0.05, -0.99], -113.1325509371083],
 ];
 
 describe('Mira ground', () => {
   const g = makeGround(MIRA, MIRA_SITES);
 
-  it('matches the golden heights of generator version 5', () => {
-    expect(GENERATOR_VERSION).toBe(5);
+  it('matches the golden heights of generator version 6', () => {
+    expect(GENERATOR_VERSION).toBe(6);
     for (const [p, h] of GOLDEN) expect(g.height(normalize(p[0], p[1], p[2]))).toBe(h);
   });
 

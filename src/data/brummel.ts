@@ -2,6 +2,7 @@
 // in short notes (toast, prefixed "Brummel:") at the moments the player needs a hint; never more than one line.
 export const BRUMMEL = {
   begruessung: 'Brummel: Guten Tag. Ich bin der Bordcomputer. Der Absturz war nicht Ihre Schuld, das Triebwerk schon.',
+  steuerung: 'Brummel: Mit W, A, S, D gehen Sie, mit der Maus sehen Sie sich um. Alle Tasten stehen unter Steuerung, auf dem Startbildschirm.',
   triebwerk: 'Brummel: Das Triebwerk hat Mineralien und Kristalle gern. Die Forschungsstation (I) weiß, wie man es repariert.',
   abbau: 'Brummel: Ein Vorkommen gibt ein Stück, wenn man B lange genug hält. Danach braucht es eine Minute.',
   inventarVoll: 'Brummel: Das Inventar ist voll. Ich rechne nicht mit Ihrer Geduld, aber mit meinem Platz.',

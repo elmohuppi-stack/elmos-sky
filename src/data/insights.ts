@@ -18,6 +18,23 @@ export const INSIGHTS: InsightData[] = [
     },
   },
   {
+    id: 'tiefenmarke-striche',
+    title: 'Drei Striche, drei Ziele',
+    needs: ['tiefenmarke'],
+    text: 'Die Tiefenmarke zeigt in drei Richtungen. Die eine führt zum Vermessungspunkt an Land, die beiden anderen ins flache Meer. Wer ihnen folgt, findet mehr Markierungen der Kartografen.',
+    question: {
+      text: 'Wohin führen die beiden Striche ins Meer?',
+      place: 'Ein Bogen im Schelf und ein Riff in den Flachen, nicht weit von der Tiefenmarke',
+    },
+  },
+  {
+    id: 'bogen-und-riff',
+    title: 'Vermessen auch unter Wasser',
+    needs: ['tiefenmarke', 'felsbogen', 'riff'],
+    answers: ['tiefenmarke-striche'],
+    text: 'Der Bogen und das Riff liegen auf den beiden Strichen. Die Kartografen haben das Meer vermessen wie das Land: Jede Markierung steht auf einer Linie, und jede Linie führt zur nächsten.',
+  },
+  {
     id: 'vermessen',
     title: 'Vermessen, nicht besiedelt',
     needs: ['stele', 'kristallader', 'vermessungspunkt'],

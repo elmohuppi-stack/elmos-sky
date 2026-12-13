@@ -17,12 +17,24 @@ export interface Stack {
 export interface InventoryState {
   saveVersion: number;
   slots: (Stack | null)[];
+  /** the tool (version 2); missing in version 1, where the player has it from the start */
+  tool?: boolean;
 }
 
 export class Inventory {
   private slots: (Stack | null)[] = Array.from({ length: INVENTORY.slots }, () => null);
   /** told of every change worth saving */
   onChange: () => void = () => {};
+  /**
+   * the tool (Phase 5): an item of its own, not a resource. Mining needs it in hand; it takes no slot. The player
+   * starts with it, so nothing is lost by it yet.
+   */
+  tool = true;
+
+  /** whether the tool is carried: the mining checks it, the inventory view shows it */
+  hasTool(): boolean {
+    return this.tool;
+  }
 
   /** how many of a resource are carried, in all slots */
   count(id: ResourceId): number {
@@ -75,13 +87,18 @@ export class Inventory {
     return stacks + this.free * INVENTORY.stack;
   }
 
+  /** the slots in order, for the view: a copy, null where a slot is empty */
+  stacks(): (Stack | null)[] {
+    return this.slots.map((s) => (s ? { ...s } : null));
+  }
+
   /** free slots (a slot that holds nothing is free, a stack that is not full is not counted) */
   get free(): number {
     return this.slots.filter((s) => !s).length;
   }
 
   snapshot(): InventoryState {
-    return { saveVersion: 1, slots: this.slots.map((s) => (s ? { ...s } : null)) };
+    return { saveVersion: 2, slots: this.slots.map((s) => (s ? { ...s } : null)), tool: this.tool };
   }
 
   /** takes a saved inventory; anything that does not fit the current rules is dropped */
@@ -92,5 +109,6 @@ export class Inventory {
       if (!s || typeof s.n !== 'number' || s.n <= 0) return null;
       return { id: s.id, n: Math.min(INVENTORY.stack, Math.floor(s.n)) };
     });
+    this.tool = d?.tool !== false;
   }
 }

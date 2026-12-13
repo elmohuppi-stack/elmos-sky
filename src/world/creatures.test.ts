@@ -29,3 +29,11 @@ describe('creatures: the state machines', () => {
     expect(step('dieb', 'wandert', 0.05, 0.1, calm).state).toBe('ruht');
   });
 });
+
+describe('creatures: the snail (Phase 5b)', () => {
+  it('wanders without keeping away from the walker', () => {
+    const near: CreatureContext = { ...calm, walkerDist: 2 };
+    expect(step('schnecke', 'ruht', 0, 0.1, near).state).toBe('wandert');
+    expect(step('schnecke', 'wandert', 0, 0.1, near).state).toBe('ruht');
+  });
+});

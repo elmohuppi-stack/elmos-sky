@@ -3,7 +3,7 @@
 // louder the closer they get, and the survey point where they meet. Placeholders from basic shapes like the
 // props (OPEN_QUESTIONS, no. 6). Placement is data (src/data/finds/); here they get their shape.
 import {
-  AdditiveBlending, BoxGeometry, Color, CylinderGeometry, Group, InstancedMesh, LatheGeometry, Matrix4, Mesh,
+  AdditiveBlending, BoxGeometry, Color, CylinderGeometry, Group, IcosahedronGeometry, InstancedMesh, LatheGeometry, Matrix4, Mesh,
   MeshBasicMaterial, Quaternion, SphereGeometry, TorusGeometry, Vector2, Vector3,
 } from 'three';
 import type { FindData, PlanetData, SiteData } from '../data/types';
@@ -87,6 +87,8 @@ export class Finds {
     for (const f of mine) {
       if (f.shape === 'stele') this.stele(f, start ? v3(start.dir) : null);
       else if (f.shape === 'marker') this.marker(f);
+      else if (f.shape === 'arch') this.arch(f);
+      else if (f.shape === 'reef') this.reef(f);
       else {
         const goal = mine.find((g) => g.id === f.toward);
         if (goal) veins.push({ f, goal });
@@ -187,6 +189,64 @@ export class Finds {
     this.colliders.push({ center: pos.clone().addScaledVector(up, 0.35), radius: 1.7 });
     this.targets.push({ find: f.id, entry: f.entry, body: this.p.id, shape: f.shape, pos: pos.clone().addScaledVector(up, 0.9), radius: 1.6, voice: 1, index: 0 });
     this.keepOut.push({ centre: pos, r: 8, points: [], pr: 0 });
+  }
+
+  /**
+   * a natural arch of stone in the shallow sea (Phase 5b): two pillars and a span, and a small crystal on the crown
+   * that glows when the pulse passes. Its feet stand on the ground; one can walk through the gap.
+   */
+  private arch(f: FindData) {
+    const up = v3(f.dir), pos = this.at(up);
+    const g = new Group();
+    const stone = toon({ color: 0x5c6078 });
+    const crown = this.lamp(f.id, 0.2);
+    const span = new Mesh(new TorusGeometry(2.2, 0.7, 8, 20, Math.PI), stone);
+    span.position.y = 1.6;
+    g.add(span);
+    const pillars = [-2.2, 2.2];
+    for (const x of pillars) {
+      const pillar = new Mesh(new BoxGeometry(1.2, 2.4, 1.4), stone);
+      pillar.position.set(x, 0.6, 0);
+      g.add(pillar);
+    }
+    const gem = new Mesh(new SphereGeometry(0.2, 10, 8), crown);
+    gem.position.set(0, 4.6, 0);
+    g.add(gem);
+    g.position.copy(pos);
+    g.quaternion.copy(facing(up, along(up, new Vector3(0, 1, 0))));
+    this.group.add(g);
+    for (const x of pillars) {
+      const centre = new Vector3(x, 1.0, 0).applyQuaternion(g.quaternion).add(pos);
+      this.colliders.push({ center: centre, radius: 0.9 });
+    }
+    this.targets.push({ find: f.id, entry: f.entry, body: this.p.id, shape: f.shape, pos: pos.clone().addScaledVector(up, 4.6), radius: 1.4, voice: 1, index: 0 });
+    this.keepOut.push({ centre: pos, r: 8, points: [], pr: 0 });
+  }
+
+  /** a reef in the shallows (Phase 5b): a patch of stone and coral lumps, one of them with a faint glow */
+  private reef(f: FindData) {
+    const up = v3(f.dir), pos = this.at(up);
+    const g = new Group();
+    const coral = toon({ color: 0xa8674f }), pale = toon({ color: 0xc98f6e });
+    const glow = this.lamp(f.id, 0.15);
+    const lump = new IcosahedronGeometry(1, 0);
+    const r = rng(f.id.length * 7919 + 17);
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + r() * 0.4, d = 1 + r() * 2.6;
+      const m = new Mesh(lump, i % 3 ? coral : pale);
+      m.scale.set(0.5 + r() * 0.7, 0.35 + r() * 0.5, 0.5 + r() * 0.6);
+      m.position.set(Math.cos(a) * d, 0.3 * m.scale.y, Math.sin(a) * d);
+      m.rotation.set(r(), r() * 3, r() * 0.5);
+      g.add(m);
+    }
+    const crystal = new Mesh(new SphereGeometry(0.22, 10, 8), glow);
+    crystal.position.set(0, 0.7, 0);
+    g.add(crystal);
+    g.position.copy(pos);
+    g.quaternion.copy(facing(up, along(up, new Vector3(0, 1, 0))));
+    this.group.add(g);
+    this.targets.push({ find: f.id, entry: f.entry, body: this.p.id, shape: f.shape, pos: pos.clone().addScaledVector(up, 0.8), radius: 2.2, voice: 1, index: 0 });
+    this.keepOut.push({ centre: pos, r: 6, points: [], pr: 0 });
   }
 
   /** all veins in two instanced meshes: the crystals and an additive shell around each that glows */

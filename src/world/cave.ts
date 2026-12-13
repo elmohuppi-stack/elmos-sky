@@ -2,7 +2,7 @@
 // stones round the opening, and a machine at the back of the room. The dome is a shell the walker can enter
 // through the opening; its walls are colliders (spheres, as for the finds) so the walker cannot pass them. The
 // machine is switched on by E in front of it (main.ts), with an energy crystal. Placement is data (src/data/cave/).
-import { BoxGeometry, DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, Quaternion, SphereGeometry, Vector3 } from 'three';
+import { AdditiveBlending, BoxGeometry, DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, Quaternion, SphereGeometry, Vector3 } from 'three';
 import type { CaveData, PlanetData, SiteData } from '../data/types';
 import type { Ground } from '../gen/height';
 import type { Collider } from '../player/walker';
@@ -21,6 +21,9 @@ export class Cave {
   /** the walls and the machine, for walking */
   readonly colliders: Collider[] = [];
   private glow: MeshBasicMaterial;
+  /** the lamp in the room's roof and its halo (Phase 5): the room is lit by it, and it brightens with the machine */
+  private lamp: MeshBasicMaterial;
+  private halo: MeshBasicMaterial;
   /** the machine is on (it has been given an energy crystal) */
   on = false;
 
@@ -41,7 +44,9 @@ export class Cave {
 
     const R = data.room;
     const stone = toon({ color: 0x4f5570 });
+    // the inside of the dome is a little lighter than the outside, so the room reads by its lamp
     const dark = toon({ color: 0x2b3040, side: DoubleSide });
+    const inner = toon({ color: 0x3d4660, side: DoubleSide });
     // the dome: a hemisphere shell with its opening towards +Z (phi of pi/2 is +Z in three.js)
     const dome = new Mesh(
       new SphereGeometry(R, 32, 16, Math.PI / 2 + OPENING, Math.PI * 2 - 2 * OPENING, 0, Math.PI / 2),
@@ -49,6 +54,23 @@ export class Cave {
     );
     dome.position.y = 0.2;
     this.group.add(dome);
+    // the inside: the same shape, a little smaller, in the lighter stone; it shows where the lamp falls
+    const shell = new Mesh(
+      new SphereGeometry(R - 0.05, 32, 16, Math.PI / 2 + OPENING, Math.PI * 2 - 2 * OPENING, 0, Math.PI / 2),
+      inner,
+    );
+    shell.position.y = 0.2;
+    this.group.add(shell);
+    // the lamp: a crystal hanging from the roof, with a soft halo round it (additive, no shadow)
+    this.lamp = new MeshBasicMaterial({ color: 0x6a8f9a });
+    this.halo = new MeshBasicMaterial({ color: 0x8ff0ff, transparent: true, opacity: 0.16, depthWrite: false, blending: AdditiveBlending });
+    const crystal = new Mesh(new SphereGeometry(0.22, 12, 8), this.lamp);
+    crystal.position.set(0, R * 0.72, -R * 0.2);
+    this.group.add(crystal);
+    const halo = new Mesh(new SphereGeometry(1.1, 16, 10), this.halo);
+    halo.position.copy(crystal.position);
+    halo.castShadow = false;
+    this.group.add(halo);
     // the stones round the opening
     for (const s of [-1, 1]) {
       const post = new Mesh(new BoxGeometry(0.7, 3.2, 0.7), stone);
@@ -93,6 +115,9 @@ export class Cave {
   setOn(on: boolean) {
     this.on = on;
     this.glow.color.set(on ? 0x8ff0ff : 0x2a5560);
+    // the lamp is always on, a little brighter with the machine
+    this.lamp.color.set(on ? 0xc8ffff : 0x6a8f9a);
+    this.halo.opacity = on ? 0.26 : 0.16;
   }
 
   dispose() {

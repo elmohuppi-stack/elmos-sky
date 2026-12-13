@@ -56,3 +56,23 @@ describe('deposits on Mira', () => {
     });
   }
 });
+
+describe('deposits: the empty ones are saved by their wall-clock time (Phase 5)', () => {
+  it('keeps an empty deposit empty until its time, and not after', () => {
+    const g = makeGround(MIRA, MIRA_SITES);
+    const d = new Deposits(MIRA, g, MIRA_DEPOSITS, MIRA_SITES);
+    const first = d.list[0];
+    first.wait = DEPOSIT.regrow;
+    const now = 1_000_000;
+    const saved = d.readyTimes(now);
+    expect(saved[first.data.id]).toBe(now + DEPOSIT.regrow * 1000);
+
+    const later = new Deposits(MIRA, g, MIRA_DEPOSITS, MIRA_SITES);
+    later.restoreReady(saved, now + 10_000);
+    expect(later.list[0].wait).toBeCloseTo(DEPOSIT.regrow - 10, 6);
+
+    const much = new Deposits(MIRA, g, MIRA_DEPOSITS, MIRA_SITES);
+    much.restoreReady(saved, now + (DEPOSIT.regrow + 5) * 1000);
+    expect(much.list[0].wait).toBe(0);
+  });
+});

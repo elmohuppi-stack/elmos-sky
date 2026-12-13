@@ -6,7 +6,7 @@
 // flicker with the throttle. The gear folds away in flight, and the ship bounces on its legs when it lands
 // or when the pilot jumps in. The face on the nose is sleepy while the ship stands empty, awake with a
 // pilot aboard, and blinks now and then.
-import { Group, type Mesh, MeshBasicMaterial, Mesh as MeshClass, Vector3 } from 'three';
+import { Group, type Mesh, MeshBasicMaterial, Mesh as MeshClass, SphereGeometry, Vector3 } from 'three';
 import { SEAT, SHIP_CHOICE, SHIP_DRAFTS, type ShipDesign, sharedMaterials } from './designs';
 import type { Ship } from './flight';
 
@@ -17,7 +17,12 @@ export interface ShipLook {
   canopy: number;
   /** someone sits in the ship: the face is awake */
   pilot: boolean;
+  /** the engine is not repaired yet (Phase 5): the right pod hangs aside and smokes */
+  broken?: boolean;
 }
+
+/** puffs of grey smoke from the broken pod, one after the other */
+const PUFFS = 4;
 
 export class ShipModel {
   readonly root = new Group();
@@ -33,6 +38,11 @@ export class ShipModel {
   private bulb: Mesh | null;
   private navLights: Mesh[];
   private eyes: Mesh[];
+  /** the smoke of a broken engine: puffs over the right pod (pods[0]), shown only while it is broken */
+  private smoke = new Group();
+  private puffs: Mesh[] = [];
+  /** how far the broken pod hangs aside, 0 when whole (eases) */
+  private droop = 0;
 
   private tilt = 0;
   private fold = 0;
@@ -61,6 +71,18 @@ export class ShipModel {
     this.bulb = p.bulb;
     this.navLights = p.navLights;
     this.eyes = p.eyes;
+    // the smoke: grey puffs rising from above the right pod, in the upper part (it bounces with the body)
+    const smokeGeo = new SphereGeometry(0.5, 8, 6);
+    const base = this.pods[0].position.clone().add(new Vector3(0, 1.1, 0));
+    this.smoke.position.copy(base);
+    for (let i = 0; i < PUFFS; i++) {
+      const puff = new MeshClass(smokeGeo,new MeshBasicMaterial({ color: 0x9aa0a8, transparent: true, opacity: 0.4, depthWrite: false }));
+      puff.castShadow = false;
+      this.puffs.push(puff);
+      this.smoke.add(puff);
+    }
+    this.smoke.visible = false;
+    this.upper.add(this.smoke);
     this.root.traverse((o) => {
       if (o instanceof MeshClass) {
         // glass, glows and flames cast no shadow
@@ -143,6 +165,19 @@ export class ShipModel {
       this.antenna.rotation.x = sw.x;
       this.antenna.rotation.z = -0.15 + sw.z;
     }
+    // a broken engine: the right pod hangs aside, and grey puffs rise from it
+    const broken = look.broken === true;
+    this.droop += ((broken ? 1 : 0) - this.droop) * k;
+    this.pods[0].rotation.z = this.droop * 0.35;
+    this.smoke.visible = broken || this.droop > 0.02;
+    for (let i = 0; i < PUFFS; i++) {
+      const age = ((t + i * 0.6) % 2.4) / 2.4;
+      const puff = this.puffs[i];
+      puff.position.set(Math.sin(i * 2.3 + age * 3) * 0.25 * age, age * 2.4, 0);
+      puff.scale.setScalar(0.4 + age * 1.1);
+      (puff.material as MeshBasicMaterial).opacity = broken ? 0.45 * (1 - age) : 0;
+    }
+
     // lights: the antenna blinks once every 1.6 s, the wing tips take turns
     if (this.bulb) this.bulb.visible = t % 1.6 < 0.9;
     this.navLights[0].visible = (t + 0.5) % 1.2 < 0.6;

@@ -76,8 +76,22 @@ export const CODEX_ENTRIES: CodexEntryData[] = [
     id: 'tiefenmarke',
     name: 'Tiefenmarke',
     category: 'struktur',
-    text: 'Eine Platte aus dem Stein der Stele, auf dem Grund eines Grabens unter dem Meer. Ihre Striche zeigen in drei Richtungen, zwei davon zu Orten an Land. Das Wasser hat die Ränder rund geschliffen.',
+    text: 'Eine Platte aus dem Stein der Stele, auf dem Grund eines Grabens unter dem Meer. Ihre Striche zeigen in drei Richtungen: eine zum Vermessungspunkt an Land, zwei ins flache Meer. Das Wasser hat die Ränder rund geschliffen.',
     photoText: 'Auf dem Foto liegt die Platte im blauen Licht, und die Striche sind trotz des Wassers gut zu lesen.',
+  },
+  {
+    id: 'felsbogen',
+    name: 'Felsbogen',
+    category: 'struktur',
+    text: 'Ein Bogen aus Stein im flachen Meer, zwei Pfeiler und ein Querstück. Das Wasser hat ihn nicht geformt: Seine Kanten sind zu regelmäßig. Oben sitzt ein Kristall, der schwach leuchtet.',
+    photoText: 'Auf dem Foto steht der Bogen im Blau des Meeres, und der Kristall oben gibt ein kleines Licht.',
+  },
+  {
+    id: 'riff',
+    name: 'Riff',
+    category: 'struktur',
+    text: 'Ein Riff aus Stein und Korallen, dicht unter der Oberfläche. Zwischen den Brocken glüht ein Stück Kristall, schwach und ruhig. Es liegt auf einer der Linien der Tiefenmarke.',
+    photoText: 'Auf dem Foto brechen die Brocken das Licht von oben, und das Kristallstück glüht unter Wasser.',
   },
 ];
 

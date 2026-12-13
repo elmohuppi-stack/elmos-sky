@@ -181,7 +181,7 @@ export interface InsightData {
 }
 
 /** how a find looks and sounds: a Cartographers' stele, a crystal vein, a survey point */
-export type FindShape = 'stele' | 'vein' | 'marker';
+export type FindShape = 'stele' | 'vein' | 'marker' | 'arch' | 'reef';
 
 /** a thing in the world the scanner reacts to; it stands for a codex entry */
 export interface FindData {
@@ -317,7 +317,7 @@ export interface CaveData {
 export interface CreatureData {
   id: string;
   body: string;
-  kind: 'besucher' | 'dieb' | 'krebs';
+  kind: 'besucher' | 'dieb' | 'krebs' | 'schnecke';
   /** metres east and north of the start site */
   east: number;
   north: number;
@@ -328,4 +328,6 @@ export interface Seabed {
   reef: number;
   /** how deep the trenches cut into the floor in the deep, m */
   trench: number;
+  /** how far the floor drops at the shelf's edge, m (about 14 m deep); none when left out */
+  edge?: number;
 }

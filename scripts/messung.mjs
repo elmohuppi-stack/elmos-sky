@@ -398,6 +398,50 @@ try {
   const back = await record(300, "o.ship.mode === 'wrecked' || (o.ship.mode === 'landed' && o.body.planet.id === 'mira')", travel.toString());
   console.log('  ' + back.trace.join('\n  '));
   result.pip_zurueck = shipStats(back);
+  // Tauchen (Phase 5b, Messstrecke unter Wasser): aus dem gelandeten Schiff aussteigen, vom Ufer aus 280 m ins Meer
+  // schwimmen, dann vorwärts und in die Tiefe (C), zwölf Sekunden lang. Gemessen wird die Zeit pro Bild unter Wasser.
+  await page.keyboard.press('KeyE');
+  await page.waitForFunction(() => !window.frontier.inShip, null, { timeout: 30000 }).catch(() => undefined);
+  await page.waitForTimeout(1000);
+  await page.evaluate(([r, a, facing]) => {
+    const f = window.frontier, w = f.walker, R = 5000;
+    const up0 = w.pos.clone().normalize();
+    const V = w.pos.constructor;
+    const e1 = new V(0, 1, 0).cross(up0).normalize();
+    const e2 = new V().crossVectors(up0, e1);
+    const at = (rr, aa) => up0.clone().addScaledVector(e1, Math.cos(aa) * rr / R).addScaledVector(e2, Math.sin(aa) * rr / R).normalize();
+    const p = at(r, a);
+    w.pos.copy(p).multiplyScalar(R + f.mira.ground.height(p));
+    const n = w.pos.clone().normalize();
+    const dir = at(facing, a).sub(p);
+    dir.addScaledVector(n, -dir.dot(n)).normalize();
+    w.fwd.copy(dir);
+    w.vel.set(0, 0, 0);
+    w.onGround = true;
+  }, [280, Math.PI / 4, 500]);
+  await page.waitForTimeout(500);
+  await page.keyboard.down('KeyW');
+  await page.waitForFunction(() => window.frontier.walker.wet, null, { timeout: 60000 }).catch(() => undefined);
+  await page.keyboard.down('KeyC');
+  const dive = await page.evaluate(() => new Promise((done) => {
+    const o = window.frontier, b = o.body;
+    const frames = [], queue = [];
+    const t0 = performance.now();
+    let last = t0;
+    const tick = (now) => {
+      const t = (now - t0) / 1000;
+      frames.push(now - last);
+      last = now;
+      queue.push([t, b.terrain.stats().queued]);
+      if (t < 12) requestAnimationFrame(tick);
+      else done({ frames: frames.slice(1), queue, settle: 0 });
+    };
+    requestAnimationFrame(tick);
+  }));
+  await page.keyboard.up('KeyC');
+  await page.keyboard.up('KeyW');
+  result.tauchen = stats(dive);
+  result.tauchen_tiefe_m = await page.evaluate(() => +(window.frontier.mira.planet.radius + window.frontier.mira.planet.seaLevel - window.frontier.walker.pos.length()).toFixed(1));
   await takePrograms();
   result.neue_programme = programs.map((p) => `${p.name} (${p.body}, ${p.alt} m, ${p.t} s)`);
   result.fehler = errors.slice(0, 5);
@@ -428,7 +472,8 @@ if (result.start) row('Start bis spielbereit (s)', result.start.median_s, earlie
 const PARTS = [['startplatz', 'Startplatz'], ['abstieg', 'Abstieg'], ['tiefflug', 'Tiefflug'],
   ['schiff_start', 'Schiff: Start und Steigflug'], ['schiff_sturzflug', 'Schiff: Sturzflug'],
   ['schiff_tiefflug', 'Schiff: Tiefflug mit Kurve'], ['schiff_landung', 'Schiff: Landeautomatik'],
-  ['pip_hin', 'Abnahme: nach Pip'], ['pip_laufen', 'Abnahme: auf Pip zu Fuß'], ['pip_zurueck', 'Abnahme: zurück nach Mira']];
+  ['pip_hin', 'Abnahme: nach Pip'], ['pip_laufen', 'Abnahme: auf Pip zu Fuß'], ['pip_zurueck', 'Abnahme: zurück nach Mira'],
+  ['tauchen', 'Tauchen: 12 s unter Wasser']];
 for (const [part, name] of PARTS) {
   if (!result[part]) continue;
   console.log(` ${name}`);

@@ -4,7 +4,7 @@
 // as one InstancedMesh whose matrices are relative to an anchor near the player (float32 stays exact).
 // Taken forward from phase 3 on 7 December 2026, because open land without plants read as boring.
 import {
-  CylinderGeometry, Color, DodecahedronGeometry, Group, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, Vector3, type BufferGeometry,
+  CylinderGeometry, Color, DodecahedronGeometry, Group, InstancedMesh, Matrix4, MeshBasicMaterial, MeshToonMaterial, Quaternion, SphereGeometry, Vector3, type BufferGeometry,
 } from 'three';
 import type { Life, PlanetData, SiteData } from '../data/types';
 import type { Ground } from '../gen/height';
@@ -25,11 +25,16 @@ const CELLS = 64;
 /** candidates tried per cell */
 const TRIES = 170;
 
-/** umbrella tree, forest tree, bush, grass, rock, palm, glow plant (plants.ts, series A) */
-enum Kind { Tree, Bush, Grass, Rock, Forest, Palm, Glow, Tang }
-const ALL_KINDS = [Kind.Tree, Kind.Bush, Kind.Grass, Kind.Rock, Kind.Forest, Kind.Palm, Kind.Glow, Kind.Tang];
-/** the sea floor under the surface, m: seagrass and stones grow down to SEA_DEEP, thinning out from half of it (Phase 5b) */
+/** umbrella tree, forest tree, bush, grass, rock, palm, glow plant (plants.ts, series A); under the sea: seagrass
+ * (Tang), a fan coral (Fan) and kelp (Kelp), Phase 5b */
+enum Kind { Tree, Bush, Grass, Rock, Forest, Palm, Glow, Tang, Fan, Kelp }
+const ALL_KINDS = [Kind.Tree, Kind.Bush, Kind.Grass, Kind.Rock, Kind.Forest, Kind.Palm, Kind.Glow, Kind.Tang, Kind.Fan, Kind.Kelp];
+/** the sea floor under the surface, m: plants and stones grow down to SEA_DEEP, thinning out from half of it (Phase 5b) */
 const SEA_DEEP = 20;
+/** the kinds under the sea: they sway in the water (the vertex shader below) */
+const SEA_KINDS: Kind[] = [Kind.Tang, Kind.Fan, Kind.Kelp];
+/** the time for the sway of the sea plants, s (set every frame from main.ts) */
+export const swayClock = { value: 0 };
 
 /** 0 by day, 1 at night: the glow plants light up (set from main.ts with the sky's light) */
 export const glowNight = { value: 0 };
@@ -54,6 +59,8 @@ const KINDS: Record<Kind, KindSpec> = {
   [Kind.Grass]: { reach: 110, capacity: 9000, collide: 0, collideY: 0 },
   [Kind.Rock]: { reach: 450, capacity: 3000, collide: 0.8, collideY: 0.3 },
   [Kind.Tang]: { reach: 160, capacity: 6000, collide: 0, collideY: 0 },
+  [Kind.Fan]: { reach: 160, capacity: 3000, collide: 0, collideY: 0 },
+  [Kind.Kelp]: { reach: 200, capacity: 3000, collide: 0, collideY: 0 },
 };
 
 interface Thing {
@@ -89,6 +96,8 @@ function shapes(rockColor: number): { body: Record<Kind, BufferGeometry>; glow: 
       [Kind.Grass]: chosenShape('gras').body, [Kind.Palm]: chosenShape('kueste').body, [Kind.Glow]: glow.body,
       [Kind.Rock]: paint(new DodecahedronGeometry(1, 0), rockColor),
       [Kind.Tang]: seagrass(),
+      [Kind.Fan]: fanCoral(),
+      [Kind.Kelp]: kelp(),
     },
     glow: glow.glow!,
   };
@@ -103,6 +112,60 @@ function seagrass(): BufferGeometry {
     parts.push(paint(new CylinderGeometry(0.02, 0.05, h, 4, 2, true).translate(0, h / 2, 0).rotateZ(lean).translate(Math.cos(a) * r, 0, Math.sin(a) * r), greens[i % 3]));
   }
   return mergeGeometries(parts)!;
+}
+
+/** a fan coral (Phase 5b): flat fronds in a fan on a short stem, in rose and violet, on the reefs */
+function fanCoral(): BufferGeometry {
+  const parts: BufferGeometry[] = [];
+  const cols = [0xb8457a, 0xd0606f, 0x9b3d8f];
+  for (let i = 0; i < 6; i++) {
+    const yaw = -0.9 + i * 0.36, h = 0.8 + ((i * 3) % 4) * 0.15;
+    // a frond: a thin, wide lens stood up and turned about the stem
+    parts.push(paint(new SphereGeometry(0.5, 8, 6).scale(0.1, h, 0.55).translate(0, h * 0.5, 0).rotateY(yaw).translate(0, 0.1, 0), cols[i % 3]));
+  }
+  parts.push(paint(new CylinderGeometry(0.06, 0.1, 0.3, 5).translate(0, 0.15, 0), 0x6b4a3e));
+  return mergeGeometries(parts)!;
+}
+
+/** kelp (Phase 5b): three tall stalks, each with long leaves along it, in brown and olive, up to about 3 m */
+function kelp(): BufferGeometry {
+  const parts: BufferGeometry[] = [];
+  const brown = [0x7a6a2c, 0x8c7b35, 0x65592a];
+  for (let i = 0; i < 3; i++) {
+    const a = i * 2.1, r = 0.08 + i * 0.05, h = 2.4 + i * 0.5;
+    const at: [number, number, number] = [Math.cos(a) * r, 0, Math.sin(a) * r];
+    parts.push(paint(new CylinderGeometry(0.03, 0.05, h, 4, 3, true).translate(0, h / 2, 0).translate(...at), brown[i]));
+    for (let k = 0; k < 3; k++) {
+      const y = h * (0.3 + k * 0.22);
+      parts.push(
+        paint(new SphereGeometry(0.5, 8, 4).scale(0.7, 0.04, 0.2).translate(0.35, 0, 0).rotateY(a + k * 1.3).translate(at[0], y, at[2]), brown[(i + k) % 3]),
+      );
+    }
+  }
+  return mergeGeometries(parts)!;
+}
+
+/**
+ * the sea plants sway with the current (Phase 5b): a vertex shader moves each instance at its top, the more the
+ * higher it stands, each with its own phase from its place. Only the sea kinds get it.
+ */
+function swaying(m: MeshToonMaterial): MeshToonMaterial {
+  const look = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    look(sh, r);
+    sh.uniforms.uSwayTime = swayClock;
+    sh.vertexShader = 'uniform float uSwayTime;\n' + sh.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+      {
+        float ph = instanceMatrix[3].x * 0.31 + instanceMatrix[3].z * 0.23;
+        transformed.x += (sin(uSwayTime * 1.3 + ph) * 0.12 + sin(uSwayTime * 2.9 + ph * 1.7) * 0.04) * position.y;
+        transformed.z += cos(uSwayTime * 1.1 + ph) * 0.08 * position.y;
+      }`,
+    );
+  };
+  m.customProgramCacheKey = () => 'look-sway';
+  return m;
 }
 
 /** the glowing parts: unlit, pale by day, bright at night, and lit up where the scan ring has passed */
@@ -150,10 +213,13 @@ export class Scatter {
     this.life = { trees: 1, forest: 1, bushes: 1, grass: 1, rocks: 1, glow: 1, palms: 1, scree: 0.35, rockColor: 0x9a9184, ...p.life };
     const geo = shapes(this.life.rockColor);
     for (const kind of ALL_KINDS) {
-      const m = new InstancedMesh(geo.body[kind], toon({ vertexColors: true }), KINDS[kind].capacity);
+      const sea = SEA_KINDS.includes(kind);
+      const material = sea ? swaying(toon({ vertexColors: true })) : toon({ vertexColors: true });
+      const m = new InstancedMesh(geo.body[kind], material, KINDS[kind].capacity);
       m.count = 0;
       m.frustumCulled = false; // instances spread around the anchor; the bounding sphere would be stale
-      m.castShadow = kind !== Kind.Grass && kind !== Kind.Glow;
+      // no sun under the sea: its plants cast no shadow, and the swaying ones would not match their shadow
+      m.castShadow = kind !== Kind.Grass && kind !== Kind.Glow && !sea;
       m.receiveShadow = true;
       this.meshes[kind] = m;
       this.group.add(m);
@@ -248,9 +314,14 @@ export class Scatter {
         // under the sea (Phase 5b): seagrass on the shelf, thinning out with the depth, and a few stones
         const depth = sea - h;
         if (depth > 0.5 && depth < SEA_DEEP && !this.avoid.some((s) => chord(d, s.dir, R) < s.r) && !this.blocked(d)) {
+          // seagrass on the flats, fan corals on the shallow reefs, kelp in the deeper water, stones everywhere
           const grass = 0.55 * (1 - smooth(SEA_DEEP * 0.5, SEA_DEEP, depth)) * L.grass;
+          const fan = 0.1 * smooth(1, 3, depth) * (1 - smooth(9, 14, depth)) * L.grass;
+          const kelpP = 0.07 * smooth(3, 6, depth) * (1 - smooth(SEA_DEEP * 0.6, SEA_DEEP, depth)) * L.grass;
           if (roll < grass) out.push(this.thing(Kind.Tang, d, h, yaw, 0.7 + sr * 0.6, tint, 0));
-          else if (roll < grass + 0.03 * L.rocks) out.push(this.thing(Kind.Rock, d, h, yaw, 0.3 + sr * sr * 1.2, tint, 0));
+          else if (roll < grass + fan) out.push(this.thing(Kind.Fan, d, h, yaw, 0.7 + sr * 0.6, tint, 0));
+          else if (roll < grass + fan + kelpP) out.push(this.thing(Kind.Kelp, d, h, yaw, 0.8 + sr * 0.5, tint, 0));
+          else if (roll < grass + fan + kelpP + 0.03 * L.rocks) out.push(this.thing(Kind.Rock, d, h, yaw, 0.3 + sr * sr * 1.2, tint, 0));
         }
         continue;
       }

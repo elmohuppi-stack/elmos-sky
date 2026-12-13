@@ -33,4 +33,14 @@ export const MIRA_FINDS: FindData[] = [
     id: 'tiefenmarke-1', body: 'mira', entry: 'tiefenmarke', shape: 'marker',
     dir: { x: -0.7635017022306801, y: 0.41555042632828254, z: -0.4943510836128881 },
   },
+  // the puzzle of the deep (Phase 5b): two places the survey mark's lines point to. An arch of stone on the shelf,
+  // about 9 m down, 440 m from the mark; a reef in the shallows, 2 m under the surface, 330 m beyond the arch
+  {
+    id: 'felsbogen-1', body: 'mira', entry: 'felsbogen', shape: 'arch',
+    dir: { x: -0.8214534442579524, y: 0.3774084681115384, z: -0.4275243701994647 },
+  },
+  {
+    id: 'riff-1', body: 'mira', entry: 'riff', shape: 'reef',
+    dir: { x: -0.8432744673381506, y: 0.3251227772171854, z: -0.42799924353921803 },
+  },
 ];

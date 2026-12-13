@@ -10,7 +10,10 @@ import type { ResearchState } from '../systems/research';
 /** the versions of the inventory and the research documents */
 const RESEARCH_VERSION = 1;
 
-const INVENTORY_VERSION = 1;
+const INVENTORY_VERSION = 2;
+
+/** the empty deposits as last saved (Phase 5): version 1 is the first */
+const DEPOSITS_VERSION = 1;
 
 const DB = 'frontier', STORE = 'spiel';
 
@@ -96,6 +99,31 @@ async function saveDoc(key: string, doc: object): Promise<void> {
 /** the inventory as last saved */
 export const loadInventory = () => loadDoc<InventoryState>('inventar', INVENTORY_VERSION);
 export const saveInventory = (state: InventoryState) => saveDoc('inventar', state);
+
+/** deletes the whole save game (Neu beginnen); a failure is silent, the page reloads anyway */
+export async function clearSave(): Promise<void> {
+  await open().then(
+    (db) =>
+      new Promise<void>((resolve) => {
+        if (!db) return resolve();
+        const tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).clear();
+        tx.oncomplete = tx.onerror = tx.onabort = () => {
+          db.close();
+          resolve();
+        };
+      }),
+  );
+}
+
+/** the deposits that are empty, with the time they are ready again (src/world/deposits.ts) */
+export interface DepositsState {
+  saveVersion: number;
+  /** deposit id -> epoch milliseconds when it is ready again */
+  ready: Record<string, number>;
+}
+export const loadDeposits = () => loadDoc<DepositsState>('vorkommen', DEPOSITS_VERSION);
+export const saveDeposits = (state: DepositsState) => saveDoc('vorkommen', state);
 
 /** the research station's blueprints as last saved */
 export const loadResearch = () => loadDoc<ResearchState>('forschung', RESEARCH_VERSION);

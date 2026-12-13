@@ -5,8 +5,9 @@ import type { Craters, PlanetData, Seabed, SiteData } from '../data/types';
 import { fbm, hash3, mix, ridges, simplex3, smooth } from './noise';
 import { chord, type Dir } from './vec';
 
+// 6: the shelf's edge on Mira: below a wavy line at about 14 m depth the sea floor drops (Phase 5b)
 // 5: start places on every body (data/sites): new flat places on Mira (Ufer) and on Pip, Dorn, Esse and Glas
-export const GENERATOR_VERSION = 5;
+export const GENERATOR_VERSION = 6;
 
 export interface HeightFn {
   /** metres over the base radius in the unit direction d */
@@ -25,7 +26,7 @@ export function makeGround(p: PlanetData, sites: SiteData[]): Ground {
   const n1 = simplex3(s + 1), n2 = simplex3(s + 2), n3 = simplex3(s + 3), n4 = simplex3(s + 4);
   const nm = simplex3(s + 5), nk = simplex3(s + 6), nw = simplex3(s + 7);
   const nr = simplex3(s + 8), nrm = simplex3(s + 9), nt = simplex3(s + 10), ng = simplex3(s + 11), nf = simplex3(s + 12);
-  const nreef = simplex3(s + 14), ntrench = simplex3(s + 15);
+  const nreef = simplex3(s + 14), ntrench = simplex3(s + 15), nedge = simplex3(s + 16);
   const T = p.terrain;
   const k = p.radius / p.refRadius;
   // the walking bumps keep their size in metres: wavelengths about 40 m and 9 m on any planet
@@ -36,10 +37,13 @@ export function makeGround(p: PlanetData, sites: SiteData[]): Ground {
   const craters = T.craters ? makeCraters(s + 13, T.craters, p.radius, p.refRadius) : null;
 
   // the sea floor (Phase 5b): depth below the surface in metres; reefs in patches of the shallows, rising to within
-  // 1.5 m of the surface and no higher; trenches along a line of noise, cut into the deep
+  // 1.5 m of the surface and no higher; trenches along a line of noise, cut into the deep; the shelf's edge: where
+  // the depth passes a wavy line at about 14 m, the floor drops by sb.edge within 3 m of depth
   const seabed = (h: number, d: Dir, sea: number, sb: Seabed) => {
     const depth = sea - h;
     if (depth <= 0) return h;
+    const shelf = 14 + 5 * fbm(nedge, d.x, d.y, d.z, 2, 2);
+    const drop = smooth(shelf, shelf + 3, depth) * (sb.edge ?? 0);
     const patch = smooth(0.1, 0.4, fbm(nreef, d.x, d.y, d.z, 2, 2.5));
     const band = smooth(1.5, 5, depth) * (1 - smooth(10, 22, depth));
     const reef = patch * band * sb.reef;
@@ -48,7 +52,7 @@ export function makeGround(p: PlanetData, sites: SiteData[]): Ground {
     const trench = (1 - smooth(0, 0.05, line)) * smooth(12, 30, depth) * sb.trench;
     // a reef lifts the floor but never above 1.5 m under the surface, and never lowers a shallow place
     const up = h + Math.min(reef, Math.max(0, sea - 1.5 - h));
-    return up - trench;
+    return up - trench - drop;
   };
 
   const natural = (d: Dir) => {

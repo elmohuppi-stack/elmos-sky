@@ -12,6 +12,8 @@ import { frameOf, spotAt, type Spot } from './place';
 export type CreatureState = 'ruht' | 'wandert' | 'besucht' | 'geht' | 'flieht';
 
 export const CREATURE = {
+  /** the snail walks at this share of the walking speed (it wanders, it does not run) */
+  snail: 0.3,
   /** the visitor comes to a landed ship within this distance (m), stops this close (m), stays this long (s) */
   visitReach: 40,
   visitStop: 5,
@@ -53,6 +55,12 @@ export function step(kind: CreatureData['kind'], state: CreatureState, timer: nu
     if (state === 'wandert' && t <= 0) return { state: 'ruht', timer: CREATURE.restTime };
     return { state, timer: t };
   }
+  // the snail only wanders, slowly; it does not keep away
+  if (kind === 'schnecke') {
+    if (state === 'ruht' && t <= 0) return { state: 'wandert', timer: CREATURE.restTime * 2 };
+    if (state === 'wandert' && t <= 0) return { state: 'ruht', timer: CREATURE.restTime };
+    return { state, timer: t };
+  }
   // dieb and krebs: they keep away from the walker
   if (state !== 'flieht' && c.walkerDist < CREATURE.fleeReach) return { state: 'flieht', timer: CREATURE.fleeTime };
   if (state === 'flieht' && t <= 0) return { state: 'ruht', timer: CREATURE.restTime };
@@ -81,6 +89,9 @@ interface Creature {
   home: Spot;
   group: Group;
   rnd: () => number;
+  /** the walking cycle (rad) and the legs' pivots: they swing while the creature walks */
+  phase: number;
+  legs: Group[];
 }
 
 export class Creatures {
@@ -97,10 +108,10 @@ export class Creatures {
     for (const [i, d] of data.filter((x) => x.body === p.id).entries()) {
       const home = spotAt(p, ground, frame, d.east, d.north);
       const group = new Group();
-      build(group, d.kind);
+      const legs = build(group, d.kind);
       this.group.add(group);
       const pos = home.pos.clone();
-      this.list.push({ data: d, state: 'ruht', timer: CREATURE.restTime, pos, goal: pos.clone(), home, group, rnd: seeded(1000 + i * 77) });
+      this.list.push({ data: d, state: 'ruht', timer: CREATURE.restTime, pos, goal: pos.clone(), home, group, rnd: seeded(1000 + i * 77), phase: 0, legs });
       this.place(this.list[this.list.length - 1]);
     }
   }
@@ -121,6 +132,7 @@ export class Creatures {
       c.timer = next.timer;
       this.walk(c, dt);
       this.place(c);
+      this.animate(c, dt);
     }
   }
 
@@ -144,7 +156,7 @@ export class Creatures {
   /** towards the goal over the ground, at walking or running speed */
   private walk(c: Creature, dt: number) {
     if (c.state === 'ruht' || c.state === 'besucht') return;
-    const speed = c.state === 'flieht' ? CREATURE.run : CREATURE.walk;
+    const speed = c.state === 'flieht' ? CREATURE.run : c.data.kind === 'schnecke' ? CREATURE.walk * CREATURE.snail : CREATURE.walk;
     const to = c.goal.clone().sub(c.pos);
     const d = to.length();
     if (d < 1e-3) return;
@@ -152,6 +164,20 @@ export class Creatures {
     // back onto the sphere at the ground's height
     const dir = c.pos.clone().normalize();
     c.pos.copy(dir.multiplyScalar(this.p.radius + this.ground.height({ x: dir.x, y: dir.y, z: dir.z })));
+  }
+
+  /**
+   * the legs swing in a walking cycle while it walks (a trot when it runs), diagonal pairs together; at rest they
+   * hang still. Each pivot's phase is in Creature.legs order: front left, front right, back left, back right.
+   */
+  private animate(c: Creature, dt: number) {
+    const moving = c.state === 'wandert' || c.state === 'geht' || c.state === 'flieht';
+    if (moving) c.phase += dt * (c.state === 'flieht' ? 16 : 9);
+    const amp = moving ? (c.state === 'flieht' ? 0.6 : 0.4) : 0;
+    const offset = [0, Math.PI, Math.PI, 0];
+    c.legs.forEach((leg, i) => {
+      leg.rotation.x = Math.sin(c.phase + offset[i % 4]) * amp;
+    });
   }
 
   /** the group on the ground, its head (+Z) towards the way it walks */
@@ -180,9 +206,13 @@ export class Creatures {
   }
 }
 
-/** a small body on four legs, a head with two eyes: the visitor is pale, the thief dark with a crystal on its back */
-function build(g: Group, kind: CreatureData['kind']) {
+/**
+ * a small body on four legs, a head with two eyes: the visitor is pale, the thief dark with a crystal on its back.
+ * Returns the leg pivots, hung at the hips, for the walking cycle (animate).
+ */
+function build(g: Group, kind: CreatureData['kind']): Group[] {
   if (kind === 'krebs') return buildKrebs(g);
+  if (kind === 'schnecke') return buildSchnecke(g);
   const body = toon({ color: kind === 'besucher' ? 0xe8d9b8 : 0x3d3f57 });
   const accent = toon({ color: kind === 'besucher' ? 0x7fcf53 : 0x8ff0ff });
   const b = new Mesh(new CapsuleGeometry(0.28, 0.5, 4, 8), body);
@@ -192,14 +222,13 @@ function build(g: Group, kind: CreatureData['kind']) {
   const head = new Mesh(new SphereGeometry(0.3, 12, 8), body);
   head.position.set(0, 0.9, 0.55);
   g.add(head);
-  for (const x of [-0.22, 0.22]) {
-    const leg = new Mesh(new BoxGeometry(0.1, 0.5, 0.1), body);
-    leg.position.set(x, 0.25, 0.2);
-    g.add(leg);
-    const legB = leg.clone();
-    legB.position.z = -0.2;
-    g.add(legB);
-  }
+  // legs in the order front left, front right, back left, back right (see Creatures.animate)
+  const legs = [
+    legPivot(g, -0.22, 0.2, 0.5, body),
+    legPivot(g, 0.22, 0.2, 0.5, body),
+    legPivot(g, -0.22, -0.2, 0.5, body),
+    legPivot(g, 0.22, -0.2, 0.5, body),
+  ];
   if (kind === 'dieb') {
     const crystal = new Mesh(new SphereGeometry(0.16, 8, 6), accent);
     crystal.position.set(0, 1.05, -0.1);
@@ -212,22 +241,67 @@ function build(g: Group, kind: CreatureData['kind']) {
   g.traverse((o) => {
     if (o instanceof Mesh) o.castShadow = true;
   });
+  return legs;
 }
 
-/** a crab on the sea floor: a flat brown shell, two claws and eyes on stalks */
-function buildKrebs(g: Group) {
+/** a leg hung at its hip: a pivot at (x, h, z) with the leg hanging down from it */
+function legPivot(g: Group, x: number, z: number, h: number, mat: ReturnType<typeof toon>): Group {
+  const pivot = new Group();
+  pivot.position.set(x, h, z);
+  const leg = new Mesh(new BoxGeometry(0.1, 0.5, 0.1), mat);
+  leg.position.y = -0.25;
+  pivot.add(leg);
+  g.add(pivot);
+  return pivot;
+}
+
+/** a crab on the sea floor: a flat brown shell and two claws that lift and lower as it walks */
+function buildKrebs(g: Group): Group[] {
   const shell = toon({ color: 0xc0573d });
   const claw = toon({ color: 0xd9825f });
   const top = new Mesh(new SphereGeometry(0.4, 12, 8), shell);
   top.scale.set(1.3, 0.45, 1);
   top.position.y = 0.2;
   g.add(top);
+  // the claws hang from their hinges and move as the crab walks; the two that walk pair up like legs
+  const claws: Group[] = [];
   for (const x of [-0.5, 0.5]) {
+    const pivot = new Group();
+    pivot.position.set(x, 0.18, 0.3);
     const c = new Mesh(new BoxGeometry(0.22, 0.18, 0.45), claw);
-    c.position.set(x, 0.18, 0.5);
-    g.add(c);
+    c.position.z = 0.2;
+    pivot.add(c);
+    g.add(pivot);
+    claws.push(pivot);
   }
   g.traverse((o) => {
     if (o instanceof Mesh) o.castShadow = true;
   });
+  // the crab has no legs of its own to swing: the claws take the four places of the walking cycle
+  return [claws[0], claws[1], claws[1], claws[0]];
+}
+
+/** a snail on the sea floor (Phase 5b): a soft brown body with a spiral shell on its back and two eye stalks */
+function buildSchnecke(g: Group): Group[] {
+  const body = toon({ color: 0xc9b48a });
+  const shell = toon({ color: 0x9c6b3e });
+  const foot = new Mesh(new CapsuleGeometry(0.22, 0.9, 4, 8), body);
+  foot.rotation.x = Math.PI / 2;
+  foot.scale.set(1, 1, 0.8);
+  foot.position.y = 0.2;
+  g.add(foot);
+  const whorl = new Mesh(new SphereGeometry(0.32, 12, 8), shell);
+  whorl.scale.set(1, 0.9, 1.1);
+  whorl.position.set(0, 0.62, -0.1);
+  g.add(whorl);
+  for (const x of [-0.12, 0.12]) {
+    const stalk = new Mesh(new BoxGeometry(0.05, 0.3, 0.05), body);
+    stalk.position.set(x, 0.42, 0.5);
+    g.add(stalk);
+  }
+  // the snail glides: its foot does not swing, so it has no legs to animate
+  g.traverse((o) => {
+    if (o instanceof Mesh) o.castShadow = true;
+  });
+  return [];
 }

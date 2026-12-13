@@ -39,12 +39,14 @@ import { setDetailOrigin } from './render/detail';
 import { LOOK, lookUniforms } from './render/look';
 import { placeShadow, setupShadow } from './render/shadow';
 import { underWater, waterTime } from './render/water';
+import { Caustics } from './render/caustics';
 import { DISC_FROM, Sky, type LocalSky } from './render/sky';
 import { FishSchool, findSchoolSpot } from './world/fish';
 import { Codex } from './systems/codex';
 import { closeGuide, initGuide } from './ui/guide';
-import { loadCodex, loadInventory, saveCodex, saveInventory, SAVE_VERSION, type CodexSave } from './save/store';
+import { clearSave, loadCodex, loadDeposits, loadInventory, saveCodex, saveDeposits, saveInventory, SAVE_VERSION, type CodexSave } from './save/store';
 import { Inventory } from './systems/inventory';
+import { InventoryView } from './ui/inventory';
 import { Research } from './systems/research';
 import { StationView } from './ui/station';
 import { loadResearch, saveResearch } from './save/store';
@@ -66,7 +68,7 @@ import { ScanMarkers } from './ui/markers';
 import { NavMarkers } from './ui/nav';
 import { type MapBody, SystemMap } from './ui/systemmap';
 import { startFacing } from './world/props';
-import { glowNight } from './world/scatter';
+import { glowNight, swayClock } from './world/scatter';
 import { Surroundings } from './world/surroundings';
 import { Body } from './world/world';
 
@@ -115,6 +117,8 @@ const hazeTint = new Color(), hazeDir = new Vector3();
 const underTint = new Color(), UNDER_NEAR = new Color(0x3fa9ad), UNDER_DEEP = new Color(0x0a2f55), UNDER_LIGHT = new Color(0x9fe0e4);
 /** the fish of Miras Meer (world/fish.ts): a school over a spot of the sea near the crash site, in Mira's frame */
 let fish: FishSchool | null = null;
+/** the light patches on the sea floor under the diver (render/caustics.ts) */
+let caustics: Caustics | null = null;
 scene.add(hemi);
 const sun = new DirectionalLight(0xfff1dc, LOOK.sun);
 setupShadow(sun);
@@ -410,10 +414,14 @@ async function buildBody(radius: number) {
   markers.clear();
   mira?.dispose();
   const b = (mira = new Body({ ...MIRA, radius }, MIRA_SITES, MIRA_FINDS, TERRAIN_WORKERS));
+  keepDeposits(mira);
   mira.terrain.morphing = morphOn;
   root.add(mira.group);
   fish?.mesh.removeFromParent();
   fish = buildSchool();
+  caustics?.dispose();
+  caustics = mira.planet.seaLevel === null ? null : new Caustics(mira.planet.radius, mira.planet.seaLevel, mira.ground.height);
+  if (caustics) mira.group.add(caustics.mesh);
   if (onMira) body = mira;
   // sky and Pip's circle belong to this size of Mira: the circle grows with the planet
   skyView?.dispose();
@@ -556,7 +564,24 @@ void loadInventory().then((d) => d && inventory.restore(d));
 inventory.onChange = () => {
   if (!viewing) void saveInventory(inventory.snapshot());
   if (stationView.open) stationView.render();
+  if (inventoryView.open) inventoryView.render();
 };
+// the empty deposits (Phase 5): saved when one is mined out, and counted down by the wall clock, so they regrow
+// while the game is closed. Set again whenever Mira is made anew (its size changes).
+let depositsSaved: Record<string, number> = {};
+void loadDeposits().then((d) => {
+  if (!d) return;
+  depositsSaved = d.ready ?? {};
+  if (mira) mira.deposits.restoreReady(depositsSaved, Date.now());
+});
+function keepDeposits(b: Body) {
+  b.deposits.restoreReady(depositsSaved, Date.now());
+  b.deposits.onMined = () => {
+    if (viewing) return;
+    depositsSaved = b.deposits.readyTimes(Date.now());
+    void saveDeposits({ saveVersion: 1, ready: depositsSaved });
+  };
+}
 // the research station's blueprints (Phase 5): built ones change the ship and the scanner
 const research = new Research();
 /** what the built blueprints change: the scanner's reach (the ship's repair is checked where it starts) */
@@ -572,6 +597,8 @@ research.onChange = () => {
   applyResearch();
   if (!viewing) void saveResearch(research.snapshot());
 };
+/** the inventory on screen (K) */
+const inventoryView = new InventoryView(document.body, inventory);
 const stationView = new StationView(document.body, research, inventory, (id) => {
   const b = blueprint(id);
   if (!b) return;
@@ -582,11 +609,50 @@ const stationView = new StationView(document.body, research, inventory, (id) => 
   } else stationView.say('Dafür fehlen noch Mineralien oder Kristalle.');
 });
 /** the reactive plant that turns to the cave (src/world/reactive.ts) */
-/** the air under water (systems/breath.ts); empty, the swimmer is pulled up */
+/** the air under water (systems/breath.ts); empty, the swimmer comes up at the nearest shore */
 const breath = new Breath();
 /** the head is under the surface: the feet are more than 1.2 m under it (the head is about 1.7 m above the feet) */
-let breathEmpty = false;
 const headUnder = (pos: Vector3) => body.planet.seaLevel !== null && body.planet.radius + body.planet.seaLevel - pos.length() > 1.2;
+/**
+ * the nearest land from a point at sea, searched outwards in 24 directions over the ground: the shore point three
+ * metres inland, and the way back out to sea as the facing. Null when no land is within 900 m.
+ */
+function nearestShore(from: Vector3): { pos: Vector3; facing: Vector3 } | null {
+  const sea = body.planet.seaLevel;
+  if (sea === null) return null;
+  const R = body.planet.radius;
+  const up = from.clone().normalize();
+  const t1 = new Vector3().crossVectors(up, Math.abs(up.x) < 0.9 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0)).normalize();
+  const t2 = new Vector3().crossVectors(up, t1);
+  const d = new Vector3();
+  let best: { r: number; a: number } | null = null;
+  for (let k = 0; k < 24; k++) {
+    const a = (k / 24) * Math.PI * 2;
+    for (let r = 10; r <= 900 && (!best || r < best.r); r += 10) {
+      d.copy(up).addScaledVector(t1, (Math.cos(a) * r) / R).addScaledVector(t2, (Math.sin(a) * r) / R).normalize();
+      if (body.walk.height(d) >= sea + 0.5) {
+        best = { r, a };
+        break;
+      }
+    }
+  }
+  if (!best) return null;
+  const inland = best.r + 3;
+  const pos = up.clone().addScaledVector(t1, (Math.cos(best.a) * inland) / R).addScaledVector(t2, (Math.sin(best.a) * inland) / R).normalize();
+  return { pos, facing: from.clone().sub(pos) };
+}
+/** the air is gone under water: the swimmer stands up on the nearest shore, looking out to sea. With no land near,
+ * the air comes back half way, so the swimmer is not stuck in a loop of toasts. */
+function surfaceAtShore() {
+  const shore = nearestShore(walker.pos);
+  if (!shore) {
+    breath.air = breath.max / 2;
+    toast('Kein Ufer in der Nähe: Sie schwimmen weiter');
+    return;
+  }
+  walker = newWalker(body.walk, shore.pos, shore.facing);
+  toast('Die Luft ist aus: Sie tauchen am nächsten Ufer wieder auf', 'info', 4000);
+}
 const onPlantSignal = (id: string) => {
   void id;
   toast('Eine Pflanze dreht ihre Blätter, als zeige sie auf etwas im Gelände', 'found', 4000);
@@ -600,7 +666,12 @@ function gain(id: ResourceId) {
   if (inventory.room(id) === 0) note(BRUMMEL.inventarVoll, 'info', 4000);
 }
 /** the inventory in one line for the HUD */
-const inventoryLine = () => RESOURCES.map((r) => `${r.plural} ${inventory.count(r.id)}`).join(' · ');
+const inventoryLine = () => [inventory.hasTool() ? 'Werkzeug' : null, ...RESOURCES.map((r) => `${r.plural} ${inventory.count(r.id)}`)].filter(Boolean).join(' · ');
+/** the jetpack's tank as five bars, full to empty (the walker's fuel, in seconds of burst) */
+const tankLine = () => {
+  const n = Math.round((walker.fuel / WALK.jetFuel) * 5);
+  return `${'▮'.repeat(n)}${'▯'.repeat(5 - n)}`;
+};
 const codexView = new CodexView(document.body, codex, {
   export: () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(codex.snapshot(), null, 2)], { type: 'application/json' }));
@@ -787,6 +858,30 @@ startEl.addEventListener('click', () => {
   sound.init();
   renderer.domElement.requestPointerLock()?.catch?.(() => undefined);
 });
+/** the first start of a game (Startsequenz, Phase 5): Brummel greets and explains the controls, once */
+const BEGUN_KEY = 'frontier.begonnen';
+function startSequence() {
+  try {
+    if (localStorage.getItem(BEGUN_KEY)) return;
+    localStorage.setItem(BEGUN_KEY, '1');
+  } catch {
+    return; // no storage (private window): the greeting is skipped, the game goes on
+  }
+  note(BRUMMEL.begruessung, 'info', 6000);
+  note(BRUMMEL.steuerung, 'info', 7000);
+}
+/** Neu beginnen (Hauptmenü): the save game is deleted after a question, and the page starts again */
+document.getElementById('new-game')!.addEventListener('click', async (e) => {
+  e.stopPropagation();
+  if (!confirm('Den Spielstand löschen und neu beginnen? Codex, Inventar und Forschung gehen verloren.')) return;
+  await clearSave();
+  try {
+    localStorage.removeItem(BEGUN_KEY);
+  } catch {
+    // nothing to remove
+  }
+  location.reload();
+});
 renderer.domElement.addEventListener('click', () => {
   sound.init();
   if (!document.pointerLockElement) renderer.domElement.requestPointerLock()?.catch?.(() => undefined);
@@ -796,6 +891,7 @@ document.addEventListener('pointerlockchange', () => {
   const locked = document.pointerLockElement === renderer.domElement;
   running = locked || AUTOSTART;
   if (locked) {
+    if (!started) startSequence();
     started = true;
     // a control on the start screen keeps the focus otherwise, and the game's keys would change it
     (document.activeElement as HTMLElement | null)?.blur?.();
@@ -1152,22 +1248,26 @@ function frame(now: number) {
     }
   }
   // TAB: the codex; while it is open the game takes no other keys and no mouse (the physics runs on)
-  if (running && started && input.hit('Tab')) {
+  if (running && started && input.hit('Tab') && !inventoryView.open) {
     codexView.toggle();
     sysMap.toggle(false);
   }
   // I: the research station, in the ship when it is landed; I or Esc closes it
-  if (running && started && (stationView.open ? input.hit('KeyI') || input.hit('Escape') : ready && !boarding && !codexView.open && !sysMap.open && input.hit('KeyI') && inShip)) {
+  if (running && started && (stationView.open ? input.hit('KeyI') || input.hit('Escape') : ready && !boarding && !codexView.open && !sysMap.open && !inventoryView.open && input.hit('KeyI') && inShip)) {
     if (stationView.open) stationView.toggle(false);
     else if (ship.mode === 'landed' && !boarding) stationView.toggle(true);
-    else toast('Die Forschungsstation ist nur im gelandeten Schiff nutzbar');
+    else toast(BRUMMEL.nichtGelandet);
+  }
+  // K: the inventory, on foot or in the ship; K or Esc closes it
+  if (running && started && (inventoryView.open ? input.hit('KeyK') || input.hit('Escape') : ready && !boarding && !codexView.open && !sysMap.open && !stationView.open && input.hit('KeyK'))) {
+    inventoryView.toggle(!inventoryView.open);
   }
   // M: the system map; like the codex, the game takes no other keys meanwhile, the mouse moves its pointer
-  if (running && started && ready && input.hit('KeyM')) {
+  if (running && started && ready && !inventoryView.open && input.hit('KeyM')) {
     sysMap.toggle();
     codexView.toggle(false);
   }
-  const control = running && ready && !boarding && !codexView.open && !sysMap.open && !stationView.open;
+  const control = running && ready && !boarding && !codexView.open && !sysMap.open && !stationView.open && !inventoryView.open;
   const m = input.mouse();
   if (sysMap.open) {
     sysMap.move(m.dx, m.dy);
@@ -1175,7 +1275,7 @@ function frame(now: number) {
     if (input.hit('ArrowUp') || input.hit('KeyW')) sysMap.step(-1);
     if ((input.hit('Mouse0') || input.hit('KeyT') || input.hit('Enter')) && sysMap.hover) pickTarget(sysMap.hover);
   }
-  if (codexView.open || sysMap.open || stationView.open) m.dx = m.dy = 0;
+  if (codexView.open || sysMap.open || stationView.open || inventoryView.open) m.dx = m.dy = 0;
   // T: aim at the body in front of the view; again, or with none in front, the next one (nearest first), then none
   if (control && input.hit('KeyT')) {
     const all = navTargets(), view = fwdTmp.set(0, 0, -1).applyQuaternion(q);
@@ -1193,8 +1293,10 @@ function frame(now: number) {
     body.reactive.update(dt, walker.pos);
     body.creatures.update(dt, walker.pos, ship.pos, ship.mode === 'landed');
     breath.max = breathCapacity((id) => research.has(id));
-    breath.update(dt, !inShip && headUnder(walker.pos));
-    breathEmpty = breath.air <= 0 && !inShip && headUnder(walker.pos);
+    const under = !inShip && headUnder(walker.pos);
+    breath.update(dt, under);
+    // the air is gone: the swimmer comes up at the nearest shore (no damage, nothing is lost)
+    if (under && breath.air <= 0) surfaceAtShore();
     if (body.cave && body.cave.on !== research.has('maschine')) body.cave.setOn(research.has('maschine'));
   }
   // R: a photo of the known find in view; it is taken with the frame (below), where the view is final
@@ -1212,9 +1314,10 @@ function frame(now: number) {
   const step = Math.floor(progress * 8);
   if (step !== tickStep && progress > 0) sound.tick(progress);
   tickStep = step;
-  // B held at a deposit within reach on foot mines a unit (src/world/deposits.ts); a full inventory mines nothing
+  // B held at a deposit within reach on foot mines a unit (src/world/deposits.ts); mining needs the tool in hand,
+  // and a full inventory mines nothing
   const mining = control && !inShip && !viewing ? body.deposits.aim(walker.pos, cam, fwdTmp.set(0, 0, -1).applyQuaternion(q)) : null;
-  const mined = body.deposits.work(mining && inventory.room(mining.data.resource) > 0 ? mining : null, input.held('KeyB'), running ? dt : 0);
+  const mined = body.deposits.work(mining && inventory.hasTool() && inventory.room(mining.data.resource) > 0 ? mining : null, input.held('KeyB'), running ? dt : 0);
   if (mined) gain(mined);
   const near = !inShip && shipPoint(ship, 0, CENTRE_Y, 0, tmp).distanceTo(walker.pos) < BOARD_REACH;
   if (codexView.open) codexView.scroll(input.wheel());
@@ -1297,7 +1400,7 @@ function frame(now: number) {
       wi.x = 0;
       turnAxis = input.axis(LEFT, RIGHT);
       wi.run = input.held('ShiftLeft') || input.held('ShiftRight');
-      wi.jump = input.held('Space') || breathEmpty;
+      wi.jump = input.held('Space');
       // C: sink in the water (Phase 5b)
       wi.dive = input.held('KeyC');
       wi.yaw = pend.yaw;
@@ -1373,7 +1476,7 @@ function frame(now: number) {
   }
 
   body.setMoving(inShip ? [] : shipColliders(ship));
-  shipModel.update(ship, running ? dt : 0, { canopy: boarding?.canopy ?? 0, pilot: inShip || !!boarding?.seated });
+  shipModel.update(ship, running ? dt : 0, { canopy: boarding?.canopy ?? 0, pilot: inShip || !!boarding?.seated, broken: !research.has('triebwerk') });
   // hovering low: a ring on the ground says whether the ship can land here
   const ground: GroundCheck | null = inShip && !boarding && ship.mode === 'hover' && gearClearance(ship, body.walk) < EXPEDITION.landMaxHeight
     ? landingCheck(ship, shipWorld(), EXPEDITION) : null;
@@ -1429,6 +1532,7 @@ function frame(now: number) {
     ring.on.value = 1 - (pl.r / scanner.range) ** 2;
   } else ring.on.value = 0;
   mira.finds.update(adt);
+  swayClock.value = now / 1000;
   if (fish && body === mira) fish.update(now / 1000, adt, inShip || boarding ? null : eye);
   body.update(inShip ? cam : eye);
   // the others: as bodies only within DISC_FROM of them, farther off the sky draws them as discs
@@ -1534,6 +1638,7 @@ function frame(now: number) {
   const uw = smooth(0, 0.6, under);
   const deep = Math.max(0, under);
   underWater.value = uw;
+  if (caustics && body === mira) caustics.update(now / 1000, eye, uw);
   skyView.group.visible = uw < 0.5;
   underTint.copy(UNDER_NEAR).lerp(UNDER_DEEP, 1 - Math.exp(-deep / 25));
   (scene.background as Color).copy(underTint).multiplyScalar(uw);
@@ -1657,9 +1762,10 @@ function frame(now: number) {
     hud.innerHTML = `<div class="place">${viewing ? 'Betrachter · ' : ''}${body.planet.name}${news}</div><div class="dim">${VIEW_LABEL[views.view]} · ${body.planet.seaLevel === null ? '' : `${overSea.toFixed(0)} m über dem Meer · `}${where}</div>`
       + tgtLine
       + `<div class="dim">Inventar: ${inventoryLine()}</div>`
+      + (!inShip ? `<div class="dim">Jetpack ${tankLine()}</div>` : '')
       + (!inShip && headUnder(walker.pos) ? `<div class="dim">Luft unter Wasser: ${Math.ceil(breath.air)} s${breath.air < 5 ? ' · Auftauchen!' : ''}</div>` : '')
       + (question ?  `<div class="dim">Offene Frage: ${question.text}</div>` : '')
-      + `<div class="keys-hint">F Scan-Puls · E halten: analysieren · B halten: abbauen · TAB Codex · T Ziel · M Karte</div>`;
+      + `<div class="keys-hint">F Scan-Puls · E halten: analysieren · B halten: abbauen · TAB Codex · T Ziel · M Karte · K Inventar</div>`;
   }
 
   const f = debug.frameStats(), st = body.terrain.stats(), info = renderer.info.render;

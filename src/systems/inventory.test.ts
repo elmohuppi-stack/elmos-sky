@@ -57,3 +57,30 @@ describe('inventory', () => {
     expect(inv.count('mineral')).toBe(INVENTORY.stack);
   });
 });
+
+describe('inventory: the tool (Phase 5)', () => {
+  it('starts with the tool in hand, keeps it through a save, and reads a version 1 save as carrying it', () => {
+    const inv = new Inventory();
+    expect(inv.hasTool()).toBe(true);
+    inv.tool = false;
+    const saved = inv.snapshot();
+    expect(saved.saveVersion).toBe(2);
+    const back = new Inventory();
+    back.restore(saved);
+    expect(back.hasTool()).toBe(false);
+    const old = new Inventory();
+    old.tool = false;
+    old.restore({ saveVersion: 1, slots: [] });
+    expect(old.hasTool()).toBe(true);
+  });
+
+  it('gives the slots in order for the view, as copies', () => {
+    const inv = new Inventory();
+    inv.add('bio', 3);
+    const view = inv.stacks();
+    expect(view).toHaveLength(INVENTORY.slots);
+    expect(view[0]).toEqual({ id: 'bio', n: 3 });
+    view[0]!.n = 99;
+    expect(inv.count('bio')).toBe(3);
+  });
+});
