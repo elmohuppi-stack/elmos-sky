@@ -72,6 +72,13 @@ export const CODEX_ENTRIES: CodexEntryData[] = [
     text: 'Eine gelbe, brüchige Kruste auf dunklem Stein, dort, wo Dämpfe aus einer Spalte aufsteigen. Sie riecht scharf, wenn man sie berührt, und klingt beim Scan-Puls dumpf.',
     photoText: 'Auf dem Foto ist die gelbe Kruste auf dem dunklen Stein gut zu sehen.',
   },
+  {
+    id: 'tiefenmarke',
+    name: 'Tiefenmarke',
+    category: 'struktur',
+    text: 'Eine Platte aus dem Stein der Stele, auf dem Grund eines Grabens unter dem Meer. Ihre Striche zeigen in drei Richtungen, zwei davon zu Orten an Land. Das Wasser hat die Ränder rund geschliffen.',
+    photoText: 'Auf dem Foto liegt die Platte im blauen Licht, und die Striche sind trotz des Wassers gut zu lesen.',
+  },
 ];
 
 export const CATEGORY_LABEL: Record<CodexEntryData['category'], string> = {

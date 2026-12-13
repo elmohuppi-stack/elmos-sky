@@ -28,4 +28,9 @@ export const MIRA_FINDS: FindData[] = [
     id: 'ader-west', body: 'mira', entry: 'kristallader', shape: 'vein', toward: 'vermessungspunkt-1',
     dir: { x: -0.7467101084781825, y: 0.12358414413077096, z: -0.6535678795779101 },
   },
+  // the Kartografen's survey mark in the deep (Phase 5b): on the floor of a trench 1.3 km north of the start, 40 m down
+  {
+    id: 'tiefenmarke-1', body: 'mira', entry: 'tiefenmarke', shape: 'marker',
+    dir: { x: -0.7635017022306801, y: 0.41555042632828254, z: -0.4943510836128881 },
+  },
 ];

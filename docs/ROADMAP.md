@@ -377,12 +377,12 @@ Ziel: Ein vollständiger kleiner Spielabschnitt, der schon Spaß macht. Alles au
 - [x] **Drei Ressourcen** (0.1.30): Mineralien, Bioproben und Energiekristalle als Vorkommen in der Welt (vier auf Mira, bei der Absturzstelle), Abbau mit B halten (1,5 s, ein Stück je Vorkommen), Inventar mit 16 Plätzen zu je 20 im Spielstand. Ein volles Inventar baut nichts ab. Daten: `src/data/resources.ts`, `src/data/deposits/mira.ts`; Logik: `src/systems/inventory.ts`, `src/world/deposits.ts`. Offen: das Werkzeug als eigener Gegenstand, das Inventar als Ansicht (bisher nur die Zeile im HUD), und die Leere eines Vorkommens wird nicht gespeichert (nach dem Neuladen wieder voll)
 - [x] **Forschungsstation im Schiff** statt Herstellungsmenü: Baupläne mit Kosten, direkt bezahlen (0.1.30, I im gelandeten Schiff; Daten in `src/data/research.ts`, Logik in `src/systems/research.ts`, Ansicht in `src/ui/station.ts`)
 - [x] **Schiffsreparatur als erster Bogen** (0.1.30): Ohne das Triebwerk startet das Schiff nicht (G und L bleiben am Boden, das HUD sagt warum). Das Triebwerk kostet 6 Mineralien und 2 Energiekristalle. Offen: der kaputte Zustand ist nur die Sperre, kein Bild am Schiff
-- [ ] **Reagierende Pflanzen:** drei Arten mit Zustandswechsel (Leuchtkolben gibt es schon; dazu z. B. Sporenpilz und Sprungpflanze)
-- [ ] **Zwei Tierarten** mit Zustandsmaschine aus Daten und prozeduraler Bewegung, z. B. der neugierige Schiffsbesucher und der Kristalldieb (GDD, Abschnitt 9)
-- [ ] **Höhlen-Test:** ein Eingang als eigenes Modell im Gelände, dahinter ein kleiner, handgebauter Innenraum mit eigener Kollision (Architektur, Abschnitt 4). Erst klein ausprobieren, dann ausbauen
-- [ ] **Das Rätsel des Slice:** Eine Pflanze reagiert auf das Signal des Schiffs und führt zum Höhleneingang; die Maschine darin wird mit einem Energiekristall angeschaltet und gibt dem Scanner eine neue Funktion (GDD, Abschnitt 10). Ersetzt „Das erste Echo“ als Einführung; der Signal-Empfänger kommt in Phase 6
+- [x] **Reagierende Pflanzen** (0.1.30, `src/world/reactive.ts`): Sporenpilz (öffnet sich beim Scan-Puls), Sprungpflanze (duckt sich und springt, wenn man nahe kommt), Signalpflanze (dreht ihre Blätter zur Höhle, wenn der Puls vom Schiff kommt). Der Leuchtkolben ist die dritte, bereits vorhandene Art und reagiert nach wie vor über den Scan.
+- [x] **Zwei Tierarten** (0.1.30, `src/world/creatures.ts`): Schiffsbesucher (kommt zu einem gelandeten Schiff, bleibt 15 s) und Kristalldieb (läuft weg, wenn man nahe kommt). Bewegung über den Boden mit einem festen Zufall. Offen: Tiere sind einfache Formen, ohne Animation.
+- [x] **Höhlen-Test** (0.1.30, `src/world/cave.ts`, `src/data/cave/mira.ts`): Eine Kuppel aus Stein auf ebenem Grund 103 m westlich des Startplatzes, Öffnung zum Startplatz, mit Wänden als Kugel-Kollision. Im Innenraum steht die Maschine. Offen: Die Kuppel ist dunkel und einfach, ohne Lichtquelle im Innenraum.
+- [x] **Das Rätsel des Slice** (0.1.30): Die Signalpflanze dreht sich zur Höhle, wenn der Puls vom Schiff kommt; in der Höhle schaltet ein Energiekristall die Maschine an. Danach zeigt der Scan-Puls die Vorkommen durch den Boden (der Meilenstein „maschine“). Offen: Das Rätsel ist eine Kette ohne Erklärung, die noch nicht im Spieltest geprüft ist; „Das erste Echo“ ist nicht umgesetzt.
 - [x] **Ein Upgrade** an der Forschungsstation (0.1.30): Scanner-Reichweite 60 → 90 m, 4 Mineralien und 3 Energiekristalle
-- [ ] **Schiffscomputer Brummel:** Persönlichkeit mit Humor und Charme, Texte nur auf Deutsch, dezente Hinweise; Startsequenz, Hauptmenü
+- [~] **Schiffscomputer Brummel** (0.1.30, `src/data/brummel.ts`): Hinweise zum Triebwerk, zum Abbau, zum vollen Inventar, zum Bauen und zur Maschine. Offen: Startsequenz und Hauptmenü.
 - [ ] Prüfen in Firefox und Safari (bisher nur Chrome gemessen)
 
 **Stand 0.1.30, Drei Ressourcen:** Im Browser geprüft: Der Stein liegt beim Startplatz, B halten füllt den Fortschritt, danach ist er leer und wächst nach 60 s nach, die Zeile im HUD zählt mit, und der Bestand bleibt nach dem Neuladen. Tests (Inventar, Vorkommen) laufen durch.
@@ -397,12 +397,12 @@ Beschlossen am 13.12.2026 (VISION, Entscheidungen; GDD, Abschnitt 15). Kommt nac
 
 - [x] **Tauch-Test zuerst (1–2 Sitzungen):** Schwimmen und Tauchen statt der Wand im tiefen Wasser (C taucht, die Blickrichtung gibt die Richtung, Leertaste steigt, ohne Taste bleibt man auf der Tiefe), Kamera unter der Oberfläche, Unterwasserbild (Nebel und Lichtabfall mit der Tiefe, die Oberfläche von unten als helles Band; **Lichtmuster am Boden fehlen noch**), gedämpfter Ton (Tiefpass), ein Fischschwarm (40 Fische in einer Instanz, flüchten vor dem Taucher). Gebaut am 13.12.2026 (Abschnitt unten).
   **Entscheidungspunkt (offen beim Nutzer):** Fühlt sich Tauchen gut an? Wenn nein, bleibt es beim Flachwasser
-- [ ] Atemluft als Schutzbalken, Auftauchen am Ufer, wenn er leer ist (gemeinsam mit dem Gefahrensystem; wird dafür aus Phase 6 vorgezogen)
-- [ ] Meeresgrund mit Riffen, Schelfkante und Gräben in der Planetenwerkstatt entwerfen (neuer `GENERATOR_VERSION`, neue Golden Tests, Ortsadressen `v4`; alte Adressen weiter lesbar)
+- [x] Atemluft als Schutzbalken (0.1.30, `src/systems/breath.ts`): 15 s ohne Gerät, 60 s mit Tauchgerät I, 150 s mit II; leer zieht es den Schwimmer nach oben. Offen: Auftauchen am Ufer statt an der Oberfläche, und kein Schaden
+- [~] Meeresgrund mit Riffen und Gräben (0.1.30, Generator v4, `src/gen/height.ts`): Riffe steigen in den Flachen bis 1,5 m unter die Oberfläche, Gräben schneiden in die Tiefe. Die Höhen an Land und in der Golden Tests bleiben gleich. Offen: die Schelfkante, und der Entwurf in der Planetenwerkstatt fehlt noch
 - [ ] Pflanzen unter Wasser (3–4 Arten, wiegen sich), über die vorhandene Streuung nach Tiefe
 - [ ] Tiere unter Wasser (3 Arten) mit den Verhaltenszuständen aus Phase 5; Schwärme als Gruppe mit Instancing
-- [ ] Tauchgerät I und II an der Forschungsstation
-- [ ] Felsbogen, Riff und Graben als besondere Orte; Fundort der Kartografen in der Tiefe mit einem Rätsel
+- [x] Tauchgerät I und II an der Forschungsstation (0.1.30)
+- [~] Felsbogen, Riff und Graben als besondere Orte; Fundort der Kartografen in der Tiefe mit einem Rätsel (0.1.30): Die Tiefenmarke liegt 1,3 km nördlich des Startplatzes auf 40 m Tiefe im Graben (`tiefenmarke-1`), ihr Eintrag im Codex deutet die Richtung an. Offen: Felsbogen und Riff als Orte, und das Rätsel selbst
 - [ ] Messstrecke unter Wasser in `npm run messung`
 
 **Abnahme:** Ein Testspieler taucht ohne Anleitung vom Strand bis in die Tiefe, findet den Fundort und löst das Rätsel. Kein Bild über 50 ms unter Wasser.
