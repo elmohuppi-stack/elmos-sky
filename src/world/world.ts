@@ -13,8 +13,12 @@ import { waterUniforms, withWaterGround, withWaterSurface, type WaterUniforms } 
 import { workerSource } from '../terrain/pool';
 import { Terrain } from '../terrain/terrain';
 import { MIRA_DEPOSITS } from '../data/deposits/mira';
+import { MIRA_CAVE } from '../data/cave/mira';
+import { MIRA_REACTIVE } from '../data/reactive/mira';
+import { Cave } from './cave';
 import { Deposits } from './deposits';
 import { Finds } from './finds';
+import { ReactivePlants } from './reactive';
 import { buildProps, disposeProps, type Props } from './props';
 import { Scatter } from './scatter';
 
@@ -26,6 +30,10 @@ export class Body {
   readonly finds: Finds;
   /** the resources in the ground (Phase 5); none on bodies without them */
   readonly deposits: Deposits;
+  /** the cave with its machine (Phase 5), none on other bodies */
+  readonly cave: Cave | null;
+  /** plants that react to the scan pulse, the walker and the ship (Phase 5) */
+  readonly reactive: ReactivePlants;
   /** plants and rocks; none on an airless body */
   readonly scatter: Scatter | null;
   readonly walk: WalkWorld;
@@ -67,6 +75,12 @@ export class Body {
     this.group.add(this.finds.group);
     this.deposits = new Deposits(p, this.ground, MIRA_DEPOSITS, sites);
     this.group.add(this.deposits.group);
+    const caveData = MIRA_CAVE.find((c) => c.body === p.id);
+    this.cave = caveData ? new Cave(p, this.ground, caveData, sites) : null;
+    if (this.cave) this.group.add(this.cave.group);
+    const entrance = this.cave?.entrance;
+    this.reactive = new ReactivePlants(p, this.ground, MIRA_REACTIVE, sites, entrance ? { pos: entrance, dir: entrance.clone().normalize() } : null);
+    this.group.add(this.reactive.group);
     const blocked = (d: Dir) => this.finds.blocks(d);
     this.props = buildProps(p, this.ground, sites, blocked);
     this.group.add(this.props.group);
@@ -74,7 +88,7 @@ export class Body {
     if (this.scatter) this.group.add(this.scatter.group);
     this.rim = !p.airless && !p.sky.air ? new PlainRim(p.radius, new Color(p.sky.zenith).lerp(new Color(p.sky.horizon), 0.4).getHex()) : null;
     if (this.rim) this.group.add(this.rim.mesh);
-    this.walk = { radius: p.radius, g: p.g, seaLevel: p.seaLevel, height: this.ground.height, colliders: [...this.props.colliders, ...this.finds.colliders] };
+    this.walk = { radius: p.radius, g: p.g, seaLevel: p.seaLevel, height: this.ground.height, colliders: [...this.props.colliders, ...this.finds.colliders, ...(this.cave?.colliders ?? [])] };
   }
 
   /** builds everything around the eye, for the start: plants and rocks at once, the ground when the workers are done */
@@ -107,7 +121,7 @@ export class Body {
 
   /** only the fixed obstacles: trees and rocks, for the ship */
   get fixedColliders(): Collider[] {
-    return [...this.props.colliders, ...this.finds.colliders, ...(this.scatter?.colliders ?? [])];
+    return [...this.props.colliders, ...this.finds.colliders, ...(this.scatter?.colliders ?? []), ...(this.cave?.colliders ?? [])];
   }
 
   private refreshColliders() {
@@ -120,6 +134,8 @@ export class Body {
     disposeProps(this.props);
     this.finds.dispose();
     this.deposits.dispose();
+    this.cave?.dispose();
+    this.reactive.dispose();
     this.scatter?.dispose();
     this.rim?.dispose();
     this.group.removeFromParent();

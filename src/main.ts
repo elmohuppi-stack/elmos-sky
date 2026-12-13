@@ -543,6 +543,11 @@ const stationView = new StationView(document.body, research, inventory, (id) => 
     toast(`${b.name} gebaut`, 'found');
   } else stationView.say('Dafür fehlen noch Mineralien oder Kristalle.');
 });
+/** the reactive plant that turns to the cave (src/world/reactive.ts) */
+const onPlantSignal = (id: string) => {
+  void id;
+  toast('Eine Pflanze dreht ihre Blätter, als zeige sie auf etwas im Gelände', 'found', 4000);
+};
 /** what the ship says when it should start but its engine is broken */
 const BROKEN = 'Das Triebwerk ist defekt · Forschungsstation (I) im Schiff';
 /** one unit of a resource taken from a deposit (or not, when the inventory has no room for it) */
@@ -584,7 +589,17 @@ function markLabel(find: string) {
   if (!e) return { text: 'Unbekannt', known: false };
   return codex.knows(e.id) ? { text: codex.title(e.id), known: true } : { text: `Unbekannt · ${CATEGORY_LABEL[e.category]}`, known: false };
 }
-bus.on('scan:pulse', () => sound.pulse());
+bus.on('scan:pulse', ({ origin }) => {
+  sound.pulse();
+  // the reactive plants near the pulse answer (src/world/reactive.ts)
+  body.reactive.ping(origin, inShip);
+  // with the machine on, the pulse shows the deposits round it, through the ground (the scanner's new function)
+  if (research.has('maschine')) {
+    for (const d of body.deposits.list) {
+      if (d.pos.distanceTo(origin) <= scanner.range) markers.mark(d.data.id, d.pos, performance.now() / 1000);
+    }
+  }
+});
 bus.on('scan:hit', ({ target, dist }) => {
   body.finds.flash(target);
   markers.mark(target.find, target.pos, performance.now() / 1000);
@@ -1085,6 +1100,9 @@ function frame(now: number) {
   if (running && ready) {
     scanner.update(dt);
     body.deposits.update(dt);
+    body.reactive.onSignal = onPlantSignal;
+    body.reactive.update(dt, walker.pos);
+    if (body.cave && body.cave.on !== research.has('maschine')) body.cave.setOn(research.has('maschine'));
   }
   // R: a photo of the known find in view; it is taken with the frame (below), where the view is final
   if (control && running && started && ready && !viewing && !codexView.open && !sysMap.open && input.hit('KeyR')) snapRequest = true;
@@ -1115,7 +1133,16 @@ function frame(now: number) {
   }
   // E: get in when close, get out once landed (in flight E rolls); aimed at a find, E analyses instead
   if (control && !analysable && input.hit('KeyE')) {
-    if (!inShip && near) {
+    const cave = body.cave;
+    if (!inShip && !near && cave && cave.machine.distanceTo(walker.pos) < 3) {
+      // the machine in the cave: an energy crystal switches it on, for good (the scanner's new function)
+      if (research.has('maschine')) toast('Die Maschine läuft');
+      else if (inventory.remove('kristall', 1)) {
+        research.unlock('maschine');
+        cave.setOn(true);
+        toast('Die Maschine springt an: der Scan-Puls zeigt jetzt die Vorkommen durch den Boden', 'found', 4500);
+      } else toast('Die Maschine braucht einen Energiekristall');
+    } else if (!inShip && near) {
       startBoarding('in');
     } else if (inShip && ship.mode === 'landed') {
       startBoarding('out');

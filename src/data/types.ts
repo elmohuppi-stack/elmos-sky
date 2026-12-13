@@ -284,3 +284,26 @@ export interface DepositData {
   east: number;
   north: number;
 }
+
+/** a plant that reacts (Phase 5): what it does is set by its kind (src/world/reactive.ts) */
+export interface ReactivePlantData {
+  id: string;
+  body: string;
+  kind: 'sporenpilz' | 'sprungpflanze' | 'signalpflanze';
+  /** metres east and north of the start site */
+  east: number;
+  north: number;
+}
+
+/** the cave of a body (Phase 5, Höhlen-Test): a dome on the ground, its opening facing the start site */
+export interface CaveData {
+  id: string;
+  body: string;
+  /** metres east and north of the start site */
+  east: number;
+  north: number;
+  /** radius of the room, m */
+  room: number;
+  /** how far the machine stands behind the centre, m */
+  machine: number;
+}

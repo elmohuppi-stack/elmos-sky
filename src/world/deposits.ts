@@ -7,6 +7,7 @@ import type { DepositData, PlanetData, SiteData } from '../data/types';
 import type { Ground } from '../gen/height';
 import { toon } from '../render/toon';
 import { resource, type ResourceId } from '../data/resources';
+import { frameOf, spotAt } from './place';
 
 const Y = new Vector3(0, 1, 0);
 
@@ -94,17 +95,11 @@ export class Deposits {
    * plane there, so a deposit keeps its place for every planet size.
    */
   constructor(p: PlanetData, ground: Ground, data: DepositData[], sites: SiteData[]) {
-    const start = sites.find((s) => s.body === p.id && s.kind === 'start');
-    if (!start) return;
-    const up = new Vector3(start.dir.x, start.dir.y, start.dir.z).normalize();
-    const ref = Math.abs(up.y) > 0.9 ? new Vector3(1, 0, 0) : Y;
-    const east = new Vector3().crossVectors(ref, up).normalize();
-    const north = new Vector3().crossVectors(up, east).normalize();
+    const frame = frameOf(p, sites);
+    if (!frame) return;
     for (const d of data) {
       if (d.body !== p.id) continue;
-      const dir = up.clone().multiplyScalar(p.radius).addScaledVector(east, d.east).addScaledVector(north, d.north).normalize();
-      const h = ground.height({ x: dir.x, y: dir.y, z: dir.z });
-      const pos = dir.clone().multiplyScalar(p.radius + h);
+      const { dir, pos } = spotAt(p, ground, frame, d.east, d.north);
       const g = new Group();
       g.add(BUILD[d.resource](resource(d.resource).color));
       g.position.copy(pos).addScaledVector(dir, -0.05);

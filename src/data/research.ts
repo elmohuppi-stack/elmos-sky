@@ -27,3 +27,6 @@ export const BLUEPRINTS: readonly Blueprint[] = [
 ];
 
 export const blueprint = (id: string): Blueprint | undefined => BLUEPRINTS.find((b) => b.id === id);
+
+/** milestones: things the player gets to, with no cost (the cave's machine is on) */
+export const MILESTONES: readonly string[] = ['maschine'];

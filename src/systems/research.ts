@@ -1,7 +1,7 @@
 // The research station (Phase 5): which blueprints are built. Building pays the cost from the inventory at once.
 // Effects are read by main.ts (the scanner's reach, the ship's start). Changes go to onChange (src/save/store.ts).
 // No DOM, no Three.js.
-import { BLUEPRINTS, blueprint, type Blueprint } from '../data/research';
+import { BLUEPRINTS, blueprint, MILESTONES, type Blueprint } from '../data/research';
 import type { ResourceId } from '../data/resources';
 import type { Inventory } from './inventory';
 
@@ -39,12 +39,19 @@ export class Research {
     return BLUEPRINTS;
   }
 
+  /** a milestone (no cost, e.g. the machine in the cave is on): kept like a built blueprint */
+  unlock(id: string) {
+    if (this.has(id) || !MILESTONES.includes(id)) return;
+    this.built.push(id);
+    this.onChange();
+  }
+
   snapshot(): ResearchState {
     return { saveVersion: 1, done: [...this.built] };
   }
 
   restore(d: ResearchState) {
     const saved = Array.isArray(d?.done) ? d.done : [];
-    this.built = saved.filter((id, i) => typeof id === 'string' && blueprint(id) !== undefined && saved.indexOf(id) === i);
+    this.built = saved.filter((id, i) => typeof id === 'string' && (blueprint(id) !== undefined || MILESTONES.includes(id)) && saved.indexOf(id) === i);
   }
 }
