@@ -14,6 +14,10 @@ import { newBus } from './core/events';
 import { Input } from './core/input';
 import { CATEGORY_LABEL } from './data/codex';
 import { MIRA_FINDS } from './data/finds/mira';
+import { MIRA_DEPOSITS } from './data/deposits/mira';
+import { MIRA_CAVE } from './data/cave/mira';
+import { PlanetMap, dirOf, planeOf, type MapMark, type MapView, type PlaneFrame } from './ui/planetmap';
+import { frameOf } from './world/place';
 import { RESOURCES, resource, type ResourceId } from './data/resources';
 import { PLANET_FINDS } from './data/finds/planets';
 import { MIRA } from './data/planets/mira';
@@ -722,6 +726,40 @@ const markers = new ScanMarkers(document.body);
 // the target on screen (T) and the system map (M)
 const navMarkers = new NavMarkers(document.body);
 const sysMap = new SystemMap(document.body, orbits);
+/** the planet map (M on a planet, ui/planetmap.ts) */
+const planetMap = new PlanetMap(document.body);
+/** a map is open: the game takes no keys but the map's own */
+const mapOpen = () => sysMap.open || planetMap.open;
+/** the start site's frame of the body underfoot, or null when the body has no start site */
+function planetFrame(): PlaneFrame | null {
+  const f = frameOf(body.planet, SITES[body.planet.id] ?? []);
+  return f ? { up: f.up, east: f.east, north: f.north } : null;
+}
+/** the colour of a deposit on the map, by its resource */
+const DEPOSIT_COLOR: Record<string, string> = { mineral: '#9bd3ff', bio: '#7fff9a', kristall: '#ff9af0' };
+/** what the planet map shows: the sites, deposits and cave by their metres, the finds the codex knows, the player */
+function planetView(frame: PlaneFrame): MapView {
+  const id = body.planet.id, R = body.planet.radius;
+  const marks: MapMark[] = [];
+  for (const s of SITES[id] ?? []) {
+    marks.push({ kind: s.kind === 'start' ? 'start' : 'site', name: s.name, at: planeOf(frame, new Vector3(s.dir.x, s.dir.y, s.dir.z).normalize(), R), color: s.kind === 'start' ? '#ffd166' : '#e8f7ff' });
+  }
+  for (const d of id === 'mira' ? MIRA_DEPOSITS : []) {
+    marks.push({ kind: 'deposit', name: resource(d.resource).name, at: { x: d.east, y: d.north }, color: DEPOSIT_COLOR[d.resource] ?? '#9bd3ff' });
+  }
+  for (const c of id === 'mira' ? MIRA_CAVE : []) marks.push({ kind: 'cave', name: 'Höhle', at: { x: c.east, y: c.north }, color: '#c08a5a' });
+  for (const f of [...MIRA_FINDS, ...(PLANET_FINDS[id] ?? [])]) {
+    if (f.body !== id || !codex.knows(f.entry)) continue;
+    marks.push({ kind: 'find', name: codex.title(f.entry), at: planeOf(frame, new Vector3(f.dir.x, f.dir.y, f.dir.z).normalize(), R), color: '#ff9ad5' });
+  }
+  const at = planeOf(frame, (inShip ? ship.pos : walker.pos).clone().normalize(), R);
+  const look = inShip ? null : { x: walker.fwd.dot(frame.east), y: walker.fwd.dot(frame.north) };
+  return {
+    key: id, half: 700, seaLevel: body.planet.seaLevel ?? -1e9,
+    height: (p) => body.ground.height(dirOf(frame, p, R)),
+    marks, player: { at, look },
+  };
+}
 const findEntry = new Map([...MIRA_FINDS, ...Object.values(PLANET_FINDS).flat()].map((f) => [f.id, f.entry]));
 /** what a scan mark says: the kind while unknown, the name once in the codex */
 function markLabel(find: string) {
@@ -925,6 +963,7 @@ document.addEventListener('pointerlockchange', () => {
   if (!running) {
     codexView.toggle(false);
     sysMap.toggle(false);
+    planetMap.toggle(false);
   }
   startEl.classList.toggle('hidden', running);
   // back to the start screen's main view the next time it shows
@@ -1023,6 +1062,7 @@ Object.assign(window, {
     get target() { return navTarget; },
     set target(id: string | null) { navTarget = id; },
     sysMap,
+    planetMap,
     set drive(f: typeof drive) { drive = f; },
     /** shader programs built after the warm-up: each one may stall a frame (scripts/messung.mjs counts them) */
     newPrograms,
@@ -1278,23 +1318,40 @@ function frame(now: number) {
   if (running && started && input.hit('Tab') && !inventoryView.open) {
     codexView.toggle();
     sysMap.toggle(false);
+    planetMap.toggle(false);
   }
   // I: the research station, in the ship when it is landed; I or Esc closes it
-  if (running && started && (stationView.open ? input.hit('KeyI') || input.hit('Escape') : ready && !boarding && !codexView.open && !sysMap.open && !inventoryView.open && input.hit('KeyI') && inShip)) {
+  if (running && started && (stationView.open ? input.hit('KeyI') || input.hit('Escape') : ready && !boarding && !codexView.open && !mapOpen() && !inventoryView.open && input.hit('KeyI') && inShip)) {
     if (stationView.open) stationView.toggle(false);
     else if (ship.mode === 'landed' && !boarding) stationView.toggle(true);
     else toast(BRUMMEL.nichtGelandet);
   }
   // K: the inventory, on foot or in the ship; K or Esc closes it
-  if (running && started && (inventoryView.open ? input.hit('KeyK') || input.hit('Escape') : ready && !boarding && !codexView.open && !sysMap.open && !stationView.open && input.hit('KeyK'))) {
+  if (running && started && (inventoryView.open ? input.hit('KeyK') || input.hit('Escape') : ready && !boarding && !codexView.open && !mapOpen() && !stationView.open && input.hit('KeyK'))) {
     inventoryView.toggle(!inventoryView.open);
   }
   // M: the system map; like the codex, the game takes no other keys meanwhile, the mouse moves its pointer
   if (running && started && ready && !inventoryView.open && input.hit('KeyM')) {
-    sysMap.toggle();
-    codexView.toggle(false);
+    if (planetMap.open) planetMap.toggle(false);
+    else if (sysMap.open) sysMap.toggle(false);
+    else if (planetFrame()) {
+      planetMap.toggle(true);
+      codexView.toggle(false);
+    } else {
+      sysMap.toggle(true);
+      codexView.toggle(false);
+    }
   }
-  const control = running && ready && !boarding && !codexView.open && !sysMap.open && !stationView.open && !inventoryView.open;
+  // O: the system map, from anywhere
+  if (running && started && ready && !inventoryView.open && input.hit('KeyO')) {
+    if (sysMap.open) sysMap.toggle(false);
+    else {
+      planetMap.toggle(false);
+      sysMap.toggle(true);
+      codexView.toggle(false);
+    }
+  }
+  const control = running && ready && !boarding && !codexView.open && !mapOpen() && !stationView.open && !inventoryView.open;
   const m = input.mouse();
   if (sysMap.open) {
     sysMap.move(m.dx, m.dy);
@@ -1302,7 +1359,7 @@ function frame(now: number) {
     if (input.hit('ArrowUp') || input.hit('KeyW')) sysMap.step(-1);
     if ((input.hit('Mouse0') || input.hit('KeyT') || input.hit('Enter')) && sysMap.hover) pickTarget(sysMap.hover);
   }
-  if (codexView.open || sysMap.open || stationView.open || inventoryView.open) m.dx = m.dy = 0;
+  if (codexView.open || mapOpen() || stationView.open || inventoryView.open) m.dx = m.dy = 0;
   // T: aim at the body in front of the view; again, or with none in front, the next one (nearest first), then none
   if (control && input.hit('KeyT')) {
     const all = navTargets(), view = fwdTmp.set(0, 0, -1).applyQuaternion(q);
@@ -1330,7 +1387,7 @@ function frame(now: number) {
     if (body.cave && body.cave.on !== research.has('maschine')) body.cave.setOn(research.has('maschine'));
   }
   // R: a photo of the known find in view; it is taken with the frame (below), where the view is final
-  if (control && running && started && ready && !viewing && !codexView.open && !sysMap.open && input.hit('KeyR')) snapRequest = true;
+  if (control && running && started && ready && !viewing && !codexView.open && !mapOpen() && input.hit('KeyR')) snapRequest = true;
   // a shared place from the address: shown once the ground stands
   if (pendingView && running && started && ready && !rescuing) {
     const a = pendingView;
@@ -1718,9 +1775,14 @@ function frame(now: number) {
   // the target on screen; in space the other bodies carry their names. The body one stands on or flies low
   // over has no mark: it would sit under one's feet
   const nav = navTargets();
-  if (sysMap.open) navMarkers.clear();
+  if (mapOpen()) navMarkers.clear();
   else navMarkers.update(camera, cam, q, nav, navTarget, atm < 0.3 && started, (t) => surfaceDistance(t, cam) < t.radius * 0.5);
   if (sysMap.open) sysMap.draw(mapState(nav));
+  if (planetMap.open) {
+    const frame = planetFrame();
+    if (frame) planetMap.draw(planetView(frame));
+    else planetMap.toggle(false);
+  }
   if (aimed) {
     const e = codex.entry(aimed.entry)!;
     if (analysable) prompt.innerHTML = `E halten: ${CATEGORY_LABEL[e.category]} analysieren<div class="bar"><i style="width:${(progress * 100).toFixed(0)}%"></i></div>`;
@@ -1735,7 +1797,7 @@ function frame(now: number) {
     toastUntil = 0;
   }
 
-  const showHorizon = inShip && settings.horizon && ship.mode !== 'wrecked' && started && !sysMap.open;
+  const showHorizon = inShip && settings.horizon && ship.mode !== 'wrecked' && started && !mapOpen();
   horizon.visible = showHorizon;
   if (showHorizon) {
     // speed and climb against the body nearest to its surface (at Dorn, not against Mira)
@@ -1778,7 +1840,7 @@ function frame(now: number) {
       : ship.auto ? 'Die Landeautomatik fliegt · L, Schub oder Steigen übernimmt wieder'
       : ship.landing ? 'sinkt zur Landung · G abbrechen'
       : ship.pulse ? 'Pulsantrieb · Shift loslassen bricht ab'
-      : ship.mode === 'space' ? `Raumflug: Maus lenken · W/S Schub · Q/E rollen · X Stillstand · T Ziel · M Karte · Shift halten: Pulsantrieb ${tgt ? `zu ${tgt.name}` : 'zum Ziel'}`
+      : ship.mode === 'space' ? `Raumflug: Maus lenken · W/S Schub · Q/E rollen · X Stillstand · T Ziel · M Karte · O Systemkarte · Shift halten: Pulsantrieb ${tgt ? `zu ${tgt.name}` : 'zum Ziel'}`
       : ship.mode === 'hover' ? 'W/S Schub · Leertaste/C steigen/sinken · G landen · L Landeautomatik · X bremsen'
       : 'Maus lenken · W/S Schub · Shift Boost · Q/E rollen · X bremsen · L Landeautomatik';
     const label = ship.auto ? 'Landeautomatik' : MODE_LABEL[ship.mode];
@@ -1794,7 +1856,7 @@ function frame(now: number) {
       + `<div class="dim">Inventar: ${inventoryLine()}</div>`
       + (!inShip ? `<div class="dim">Jetpack ${tankLine()}</div>` : '')
       + (question ?  `<div class="dim">Offene Frage: ${question.text}</div>` : '')
-      + `<div class="keys-hint">F Scan-Puls · E halten: analysieren · B halten: abbauen · TAB Codex · T Ziel · M Karte · K Inventar</div>`;
+      + `<div class="keys-hint">F Scan-Puls · E halten: analysieren · B halten: abbauen · TAB Codex · T Ziel · M Karte · O Systemkarte · K Inventar</div>`;
   }
 
   const f = debug.frameStats(), st = body.terrain.stats(), info = renderer.info.render;

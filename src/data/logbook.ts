@@ -14,7 +14,7 @@ export const LOGBOOK_TIPS: Tip[] = [
   { title: 'Inventar', text: 'K öffnet das Inventar: 16 Plätze zu je 20 Stück. Ein volles Inventar baut nichts mehr ab.' },
   { title: 'Triebwerk', text: 'Das Schiff startet erst mit dem Triebwerk. Es kostet 6 Mineralien und 2 Energiekristalle. Die Forschungsstation (I) im gelandeten Schiff baut es.' },
   { title: 'Tauchen', text: 'C taucht, Leertaste steigt. Ohne Gerät reicht die Luft 15 s. Tauchgerät I und II an der Forschungsstation verlängern sie auf 60 s und 150 s.' },
-  { title: 'Ziel und Karte', text: 'T wählt ein Ziel, M zeigt die Systemkarte. Beim Pulsantrieb (Shift) fliegt das Schiff zum gewählten Ziel.' },
+  { title: 'Ziel und Karte', text: 'T wählt ein Ziel. M zeigt die Karte des Planeten mit Orten, Vorkommen und Funden, O die Systemkarte. Beim Pulsantrieb (Shift) fliegt das Schiff zum gewählten Ziel.' },
   { title: 'Jetpack', text: 'In der Luft Leertaste halten gibt einen kurzen Schub. Der Tank lädt am Boden wieder auf.' },
   { title: 'Notruf', text: 'N zweimal drücken bringt Schiff und Figur zurück zur Absturzstelle. Nichts geht dabei verloren.' },
 ];
