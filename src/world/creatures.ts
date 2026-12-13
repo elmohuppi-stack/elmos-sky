@@ -53,7 +53,7 @@ export function step(kind: CreatureData['kind'], state: CreatureState, timer: nu
     if (state === 'wandert' && t <= 0) return { state: 'ruht', timer: CREATURE.restTime };
     return { state, timer: t };
   }
-  // dieb
+  // dieb and krebs: they keep away from the walker
   if (state !== 'flieht' && c.walkerDist < CREATURE.fleeReach) return { state: 'flieht', timer: CREATURE.fleeTime };
   if (state === 'flieht' && t <= 0) return { state: 'ruht', timer: CREATURE.restTime };
   if (state === 'ruht' && t <= 0) return { state: 'wandert', timer: CREATURE.restTime };
@@ -182,6 +182,7 @@ export class Creatures {
 
 /** a small body on four legs, a head with two eyes: the visitor is pale, the thief dark with a crystal on its back */
 function build(g: Group, kind: CreatureData['kind']) {
+  if (kind === 'krebs') return buildKrebs(g);
   const body = toon({ color: kind === 'besucher' ? 0xe8d9b8 : 0x3d3f57 });
   const accent = toon({ color: kind === 'besucher' ? 0x7fcf53 : 0x8ff0ff });
   const b = new Mesh(new CapsuleGeometry(0.28, 0.5, 4, 8), body);
@@ -207,6 +208,24 @@ function build(g: Group, kind: CreatureData['kind']) {
     const antenna = new Mesh(new BoxGeometry(0.05, 0.35, 0.05), accent);
     antenna.position.set(0, 1.25, 0.55);
     g.add(antenna);
+  }
+  g.traverse((o) => {
+    if (o instanceof Mesh) o.castShadow = true;
+  });
+}
+
+/** a crab on the sea floor: a flat brown shell, two claws and eyes on stalks */
+function buildKrebs(g: Group) {
+  const shell = toon({ color: 0xc0573d });
+  const claw = toon({ color: 0xd9825f });
+  const top = new Mesh(new SphereGeometry(0.4, 12, 8), shell);
+  top.scale.set(1.3, 0.45, 1);
+  top.position.y = 0.2;
+  g.add(top);
+  for (const x of [-0.5, 0.5]) {
+    const c = new Mesh(new BoxGeometry(0.22, 0.18, 0.45), claw);
+    c.position.set(x, 0.18, 0.5);
+    g.add(c);
   }
   g.traverse((o) => {
     if (o instanceof Mesh) o.castShadow = true;

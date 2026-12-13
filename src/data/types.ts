@@ -314,7 +314,7 @@ export interface CaveData {
 export interface CreatureData {
   id: string;
   body: string;
-  kind: 'besucher' | 'dieb';
+  kind: 'besucher' | 'dieb' | 'krebs';
   /** metres east and north of the start site */
   east: number;
   north: number;

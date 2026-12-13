@@ -7,4 +7,6 @@ import type { CreatureData } from '../types';
 export const MIRA_CREATURES: CreatureData[] = [
   { id: 'besucher-1', body: 'mira', kind: 'besucher', east: -30, north: -10 },
   { id: 'dieb-1', body: 'mira', kind: 'dieb', east: 18, north: 30 },
+  // a crab on the sea floor, 16 m down (Phase 5b): it keeps away from the diver
+  { id: 'krebs-1', body: 'mira', kind: 'krebs', east: 340, north: 380 },
 ];
