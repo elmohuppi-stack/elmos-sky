@@ -343,7 +343,7 @@ Die Reihenfolge der Roadmap hat sich geändert: Vor Phase 4 sind die drei fernen
 Baut auf dem Verstehens-Test aus Phase 1b auf.
 
 - [ ] Scan-Puls mit Markierungen nach Kategorie
-- [~] Funde auf Dorn, Esse und Glas: je zwei Markierungen mit eigenem Codex-Eintrag (`src/data/finds/planets.ts`, Einträge in `src/data/codex.ts`). Im Browser geprüft: Dorn baut sich an, beide Funde stehen im Scan. Noch nicht geprüft: Antwort des Pulses aus der Nähe und Analyse dort.
+- [~] Funde auf Dorn, Esse und Glas: je zwei Markierungen mit eigenem Codex-Eintrag (`src/data/finds/planets.ts`, Einträge in `src/data/codex.ts`). Im Browser geprüft: Dorn baut sich an, beide Funde stehen im Scan, und der Puls aus 40 m trifft den Steinring. Geprüft auch: auf Dorn neben dem Steinring gelandet und zu Fuß analysiert (E gehalten, 3 s): der Steinring steht danach im Codex.
 - [ ] Analyse aus der Nähe, Kamera mit Bewertung
 - [ ] Codex-Oberfläche mit Einträgen, Umbenennen, Fotos
 - [ ] Erkenntnisse und offene Fragen als Daten; jede offene Frage verweist auf einen Ort
