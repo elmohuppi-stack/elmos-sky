@@ -14,6 +14,7 @@ import { newBus } from './core/events';
 import { Input } from './core/input';
 import { CATEGORY_LABEL } from './data/codex';
 import { MIRA_FINDS } from './data/finds/mira';
+import { PLANET_FINDS } from './data/finds/planets';
 import { MIRA } from './data/planets/mira';
 import { PIP } from './data/planets/pip';
 import { PLANETS } from './data/planets';
@@ -379,7 +380,7 @@ function placeBodies() {
 const building = new Set<string>();
 async function buildFar(id: string, camHome: Vector3) {
   building.add(id);
-  const b = new Body(PLANETS[id], [], [], TERRAIN_WORKERS);
+  const b = new Body(PLANETS[id], [], PLANET_FINDS[id] ?? [], TERRAIN_WORKERS);
   b.terrain.morphing = morphOn;
   b.group.visible = false;
   root.add(b.group);
@@ -467,7 +468,7 @@ const markers = new ScanMarkers(document.body);
 // the target on screen (T) and the system map (M)
 const navMarkers = new NavMarkers(document.body);
 const sysMap = new SystemMap(document.body, orbits);
-const findEntry = new Map(MIRA_FINDS.map((f) => [f.id, f.entry]));
+const findEntry = new Map([...MIRA_FINDS, ...Object.values(PLANET_FINDS).flat()].map((f) => [f.id, f.entry]));
 /** what a scan mark says: the kind while unknown, the name once in the codex */
 function markLabel(find: string) {
   const e = codex.entry(findEntry.get(find) ?? '');
