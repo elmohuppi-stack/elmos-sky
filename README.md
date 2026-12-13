@@ -4,7 +4,7 @@ Ein Singleplayer-Erkundungsspiel im Browser: Du strandest in einem kleinen, hand
 
 **Stand (0.1.28):** Phasen 0 bis 4 sind gebaut. Man steht auf dem Planeten Mira an der Absturzstelle, läuft über die Kugel (3., 1. oder 2. Person) und fliegt nahtlos ins All, zum Mond Pip und zu den Planeten Dorn, Esse und Glas (dort Rohfassungen ohne Rätsel). Mira hat Biome, Pflanzen, Tag und Nacht und einen eigenen Toon-Look. Scan-Puls, Analyse und Kamera füllen den Codex mit Funden, Fotos und Erkenntnissen; der Spielstand liegt in IndexedDB. Ton und Musik entstehen im Browser, das Gelände in Web Workern.
 
-**Als Nächstes (neu ausgerichtet am 13.12.2026):** ein vollständiger kleiner Spielabschnitt auf Mira, der Vertical Slice: drei Ressourcen, Schiffsreparatur, reagierende Pflanzen, zwei Tierarten, eine Höhle mit Rätsel und ein erstes Upgrade. Siehe [docs/ROADMAP.md](docs/ROADMAP.md), Phase 5. Danach wird Miras Meer belebt: schwimmen, tauchen, Leben unter Wasser (Phase 5b).
+**Als Nächstes (neu ausgerichtet am 13.12.2026):** ein vollständiger kleiner Spielabschnitt auf Mira, der Vertical Slice: drei Ressourcen, Schiffsreparatur, reagierende Pflanzen, zwei Tierarten, eine Höhle mit Rätsel und ein erstes Upgrade. Siehe [docs/ROADMAP.md](docs/ROADMAP.md), Phase 5. Danach wird Miras Meer belebt: schwimmen, tauchen, Leben unter Wasser (Phase 5b). Der Tauch-Test steht (schwimmen, tauchen, Unterwasserbild, Fischschwarm); offen ist die Entscheidung, ob Tauchen so trägt (Roadmap, Phase 5b).
 
 Planung: [Vision](docs/VISION.md) · [Game Design](docs/GDD.md) · [Architektur](docs/TECHNICAL_ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Offene Fragen](docs/OPEN_QUESTIONS.md)
 

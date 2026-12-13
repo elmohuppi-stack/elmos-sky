@@ -4,7 +4,7 @@
 // as one InstancedMesh whose matrices are relative to an anchor near the player (float32 stays exact).
 // Taken forward from phase 3 on 7 December 2026, because open land without plants read as boring.
 import {
-  Color, DodecahedronGeometry, Group, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, Vector3, type BufferGeometry,
+  CylinderGeometry, Color, DodecahedronGeometry, Group, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, Vector3, type BufferGeometry,
 } from 'three';
 import type { Life, PlanetData, SiteData } from '../data/types';
 import type { Ground } from '../gen/height';
@@ -14,6 +14,7 @@ import type { Collider } from '../player/walker';
 import { beachWidth, dryness, lushness, moisture } from '../render/biome';
 import { toon } from '../render/toon';
 import { chosenShape, paint } from './plants';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const FACES: [number[], number[], number[]][] = [
   [[1, 0, 0], [0, 0, -1], [0, 1, 0]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]],
@@ -25,8 +26,10 @@ const CELLS = 64;
 const TRIES = 170;
 
 /** umbrella tree, forest tree, bush, grass, rock, palm, glow plant (plants.ts, series A) */
-enum Kind { Tree, Bush, Grass, Rock, Forest, Palm, Glow }
-const ALL_KINDS = [Kind.Tree, Kind.Bush, Kind.Grass, Kind.Rock, Kind.Forest, Kind.Palm, Kind.Glow];
+enum Kind { Tree, Bush, Grass, Rock, Forest, Palm, Glow, Tang }
+const ALL_KINDS = [Kind.Tree, Kind.Bush, Kind.Grass, Kind.Rock, Kind.Forest, Kind.Palm, Kind.Glow, Kind.Tang];
+/** the sea floor under the surface, m: seagrass and stones grow down to SEA_DEEP, thinning out from half of it (Phase 5b) */
+const SEA_DEEP = 20;
 
 /** 0 by day, 1 at night: the glow plants light up (set from main.ts with the sky's light) */
 export const glowNight = { value: 0 };
@@ -50,6 +53,7 @@ const KINDS: Record<Kind, KindSpec> = {
   [Kind.Bush]: { reach: 350, capacity: 5000, collide: 0, collideY: 0 },
   [Kind.Grass]: { reach: 110, capacity: 9000, collide: 0, collideY: 0 },
   [Kind.Rock]: { reach: 450, capacity: 3000, collide: 0.8, collideY: 0.3 },
+  [Kind.Tang]: { reach: 160, capacity: 6000, collide: 0, collideY: 0 },
 };
 
 interface Thing {
@@ -84,9 +88,21 @@ function shapes(rockColor: number): { body: Record<Kind, BufferGeometry>; glow: 
       [Kind.Tree]: chosenShape('schirm').body, [Kind.Forest]: chosenShape('wald').body, [Kind.Bush]: chosenShape('busch').body,
       [Kind.Grass]: chosenShape('gras').body, [Kind.Palm]: chosenShape('kueste').body, [Kind.Glow]: glow.body,
       [Kind.Rock]: paint(new DodecahedronGeometry(1, 0), rockColor),
+      [Kind.Tang]: seagrass(),
     },
     glow: glow.glow!,
   };
+}
+
+/** seagrass (Phase 5b): a tuft of thin blades in sea greens, a metre or so high, leaning a little */
+function seagrass(): BufferGeometry {
+  const parts: BufferGeometry[] = [];
+  const greens = [0x3f9a6b, 0x58b07f, 0x2f7f5f];
+  for (let i = 0; i < 7; i++) {
+    const a = i * 2.3, r = 0.05 + (i % 3) * 0.08, h = 0.9 + ((i * 5) % 4) * 0.25, lean = i % 2 ? 0.15 : -0.12;
+    parts.push(paint(new CylinderGeometry(0.02, 0.05, h, 4, 2, true).translate(0, h / 2, 0).rotateZ(lean).translate(Math.cos(a) * r, 0, Math.sin(a) * r), greens[i % 3]));
+  }
+  return mergeGeometries(parts)!;
 }
 
 /** the glowing parts: unlit, pale by day, bright at night, and lit up where the scan ring has passed */
@@ -228,7 +244,16 @@ export class Scatter {
       const roll = r(), yaw = r() * Math.PI * 2, sr = r(), tint = r();
       const d = dirAt(a, b);
       const h = this.ground.height(d);
-      if (h < sea + 0.8) continue;
+      if (h < sea + 0.8) {
+        // under the sea (Phase 5b): seagrass on the shelf, thinning out with the depth, and a few stones
+        const depth = sea - h;
+        if (depth > 0.5 && depth < SEA_DEEP && !this.avoid.some((s) => chord(d, s.dir, R) < s.r) && !this.blocked(d)) {
+          const grass = 0.55 * (1 - smooth(SEA_DEEP * 0.5, SEA_DEEP, depth)) * L.grass;
+          if (roll < grass) out.push(this.thing(Kind.Tang, d, h, yaw, 0.7 + sr * 0.6, tint, 0));
+          else if (roll < grass + 0.03 * L.rocks) out.push(this.thing(Kind.Rock, d, h, yaw, 0.3 + sr * sr * 1.2, tint, 0));
+        }
+        continue;
+      }
       if (this.avoid.some((s) => chord(d, s.dir, R) < s.r) || this.blocked(d)) continue;
       // on the beach only a few palms, on its upper half
       const bw = p.seaLevel !== null ? this.beach(d) : -Infinity;

@@ -1,6 +1,7 @@
 // Walking in first person on a sphere: a capsule against the height function, gravity towards the centre,
-// "up" is away from the centre. Simpler than Oliversum's rigid-body astronaut on purpose: no falling over,
-// no jetpack yet. Planet frame, no DOM, no WebGL.
+// "up" is away from the centre. Simpler than Oliversum's rigid-body astronaut on purpose: no falling over.
+// Below the sea surface the walker swims (Phase 5b): no gravity, buoyancy, the look steers up and down.
+// Planet frame, no DOM, no WebGL.
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { Dir } from '../gen/vec';
 
@@ -37,10 +38,25 @@ export const WALK = {
   maxSlope: 0.79,
   /** radius of the capsule, m */
   radius: 0.35,
-  /** deepest water one can wade into, m */
-  wade: 1.0,
+  /** swimming (feet below the surface): speed of swimming and of swimming fast, m/s */
+  swim: 2.6,
+  swimRun: 3.6,
+  /** how fast a swimmer reaches the wanted velocity in the water, m/s² */
+  swimAccel: 10,
+  /** rising with jump (Space) or sinking with dive (C), m/s; the most a swimmer floats up or down by itself, too */
+  swimRise: 2,
   /** stays on the ground when walking down while the ground drops less than this per step, m */
   stick: 0.35,
+  /** jetpack: a short burst in the air while jump is held (GDD, section 12); m/s² of thrust */
+  jetAccel: 16,
+  /** seconds of burst a full tank gives */
+  jetFuel: 1.2,
+  /** seconds of burst regained per second on the ground */
+  jetRefill: 1.5,
+  /** the burst waits this long after leaving the ground, so the jump itself stays as it was, s */
+  jetDelay: 0.25,
+  /** on a slope steeper than maxSlope the feet slide; the slide speeds up to this, m/s */
+  slideMax: 12,
 };
 
 export interface Walker {
@@ -52,6 +68,12 @@ export interface Walker {
   /** looking up (+) or down, rad */
   pitch: number;
   onGround: boolean;
+  /** the feet are below the sea surface: the walker swims or wades (set by stepWalker) */
+  wet: boolean;
+  /** seconds since the feet left the ground */
+  airTime: number;
+  /** jetpack tank, seconds of burst left */
+  fuel: number;
 }
 
 export interface WalkInput {
@@ -60,12 +82,14 @@ export interface WalkInput {
   z: number;
   run: boolean;
   jump: boolean;
+  /** dive (C): sinks in the water, nothing on land */
+  dive: boolean;
   /** look changes this step, rad: turn right (+), look up (+) */
   yaw: number;
   pitch: number;
 }
 
-export const noWalkInput = (): WalkInput => ({ x: 0, z: 0, run: false, jump: false, yaw: 0, pitch: 0 });
+export const noWalkInput = (): WalkInput => ({ x: 0, z: 0, run: false, jump: false, dive: false, yaw: 0, pitch: 0 });
 
 const up = new Vector3(), right = new Vector3(), wish = new Vector3(), vt = new Vector3(), diff = new Vector3();
 const n = new Vector3(), down = new Vector3(), prev = new Vector3(), d = new Vector3(), a = new Vector3(), b = new Vector3();
@@ -78,7 +102,7 @@ export function newWalker(world: WalkWorld, dir: Dir, facing?: Vector3): Walker 
   const fwd = (facing?.clone() ?? new Vector3(0, 1, 0)).addScaledVector(u, -(facing ?? new Vector3(0, 1, 0)).dot(u));
   if (fwd.lengthSq() < 1e-8) fwd.set(1, 0, 0).addScaledVector(u, -u.x);
   fwd.normalize();
-  return { pos, vel: new Vector3(), fwd, pitch: 0, onGround: true };
+  return { pos, vel: new Vector3(), fwd, pitch: 0, onGround: true, wet: false, airTime: 0, fuel: WALK.jetFuel };
 }
 
 /** outward ground normal from central differences about 1 m wide */
@@ -110,6 +134,53 @@ export function stepWalker(w: Walker, input: WalkInput, world: WalkWorld, dt: nu
   w.fwd.addScaledVector(up, -w.fwd.dot(up)).normalize();
   right.crossVectors(w.fwd, up);
 
+  // feet below the surface: swimming (or wading on the bottom), else walking and falling
+  const sea = world.seaLevel === null ? null : world.radius + world.seaLevel;
+  w.wet = sea !== null && w.pos.length() < sea;
+  if (w.wet && sea !== null) swimVelocity(w, input, dt, T);
+  else walkVelocity(w, input, world, dt, T);
+
+  prev.copy(w.pos);
+  w.pos.addScaledVector(w.vel, dt);
+
+  // simple obstacles: spheres against the body from knees to head
+  for (const c of world.colliders) {
+    up.copy(w.pos).normalize();
+    seg.copy(c.center).sub(w.pos);
+    const along = Math.min(1.5, Math.max(0.3, seg.dot(up)));
+    delta.copy(w.pos).addScaledVector(up, along).sub(c.center);
+    const dist = delta.length(), reach = c.radius + T.radius;
+    if (dist >= reach) continue;
+    delta.addScaledVector(up, -delta.dot(up));
+    if (delta.lengthSq() < 1e-10) delta.copy(w.fwd).negate();
+    delta.normalize();
+    w.pos.addScaledVector(delta, reach - dist);
+    const into = w.vel.dot(delta);
+    if (into < 0) w.vel.addScaledVector(delta, -into);
+  }
+
+  // the ground
+  d.copy(w.pos).normalize();
+  const ground = world.radius + world.height(d);
+  const alt = w.pos.length() - ground;
+  let vr = w.vel.dot(d);
+  if (alt <= 0 || (w.onGround && vr <= 0.01 && alt < T.stick)) {
+    w.pos.copy(d).multiplyScalar(ground);
+    if (vr < 0) w.vel.addScaledVector(d, -vr);
+    w.onGround = true;
+  } else {
+    w.onGround = false;
+  }
+  if (w.onGround) {
+    w.airTime = 0;
+    w.fuel = Math.min(T.jetFuel, w.fuel + T.jetRefill * dt);
+  } else {
+    w.airTime += dt;
+  }
+}
+
+/** on land (and in the air): the feet walk, gravity pulls down, jump and the jetpack */
+function walkVelocity(w: Walker, input: WalkInput, world: WalkWorld, dt: number, T: typeof WALK) {
   // the speed the feet want
   wish.set(0, 0, 0).addScaledVector(w.fwd, input.z).addScaledVector(right, input.x);
   if (wish.lengthSq() > 1) wish.normalize();
@@ -134,56 +205,46 @@ export function stepWalker(w: Walker, input: WalkInput, world: WalkWorld, dt: nu
   diff.subVectors(wish, vt);
   const most = (w.onGround ? T.accel : T.airAccel) * dt;
   if (diff.lengthSq() > most * most) diff.setLength(most);
-  vt.add(diff);
-  if (steep) vt.addScaledVector(down, world.g * steep * dt);
+  // on a steep slope the feet do not brake the slide: only gravity changes it, up to slideMax
+  if (steep) {
+    diff.addScaledVector(down, -diff.dot(down));
+    vt.add(diff);
+    if (vt.dot(down) < T.slideMax) vt.addScaledVector(down, world.g * steep * dt);
+  } else {
+    vt.add(diff);
+  }
 
   if (w.onGround && input.jump) {
     vr = T.jump;
     w.onGround = false;
   }
-  vr -= world.g * dt;
+  // jetpack: while jump is held in the air, a short burst of thrust; the tank refills on the ground
+  let thrust = 0;
+  if (!w.onGround && input.jump && w.airTime > T.jetDelay && w.fuel > 0) {
+    thrust = T.jetAccel;
+    w.fuel = Math.max(0, w.fuel - dt);
+  }
+  vr += (thrust - world.g) * dt;
   w.vel.copy(vt).addScaledVector(up, vr);
+}
 
-  prev.copy(w.pos);
-  w.pos.addScaledVector(w.vel, dt);
+/** below the surface: no gravity, no buoyancy. The feet swim where the look points (up and down with the pitch);
+ * jump rises and dive sinks, and without a key the swimmer keeps the depth it has. On the bottom the feet walk in
+ * the water at swimming speed */
+function swimVelocity(w: Walker, input: WalkInput, dt: number, T: typeof WALK) {
+  const p = w.onGround ? 0 : w.pitch;
+  wish.set(0, 0, 0).addScaledVector(w.fwd, input.z * Math.cos(p)).addScaledVector(up, input.z * Math.sin(p)).addScaledVector(right, input.x);
+  if (wish.lengthSq() > 1) wish.normalize();
+  wish.multiplyScalar(input.run ? T.swimRun : T.swim);
 
-  // deep water is a wall (GDD: shallow shores, deep parts are closed)
-  if (world.seaLevel !== null) {
-    d.copy(w.pos).normalize();
-    if (world.height(d) < world.seaLevel - T.wade) {
-      w.pos.copy(prev);
-      w.vel.copy(up).multiplyScalar(vr);
-    }
-  }
+  let rise = 0;
+  if (input.jump) rise = T.swimRise;
+  else if (input.dive) rise = -T.swimRise;
 
-  // simple obstacles: spheres against the body from knees to head
-  for (const c of world.colliders) {
-    up.copy(w.pos).normalize();
-    seg.copy(c.center).sub(w.pos);
-    const along = Math.min(1.5, Math.max(0.3, seg.dot(up)));
-    delta.copy(w.pos).addScaledVector(up, along).sub(c.center);
-    const dist = delta.length(), reach = c.radius + T.radius;
-    if (dist >= reach) continue;
-    delta.addScaledVector(up, -delta.dot(up));
-    if (delta.lengthSq() < 1e-10) delta.copy(w.fwd).negate();
-    delta.normalize();
-    w.pos.addScaledVector(delta, reach - dist);
-    const into = w.vel.dot(delta);
-    if (into < 0) w.vel.addScaledVector(delta, -into);
-  }
-
-  // the ground
-  d.copy(w.pos).normalize();
-  const ground = world.radius + world.height(d);
-  const alt = w.pos.length() - ground;
-  vr = w.vel.dot(d);
-  if (alt <= 0 || (w.onGround && vr <= 0.01 && alt < T.stick)) {
-    w.pos.copy(d).multiplyScalar(ground);
-    if (vr < 0) w.vel.addScaledVector(d, -vr);
-    w.onGround = true;
-  } else {
-    w.onGround = false;
-  }
+  diff.copy(wish).addScaledVector(up, rise).sub(w.vel);
+  const most = T.swimAccel * dt;
+  if (diff.lengthSq() > most * most) diff.setLength(most);
+  w.vel.add(diff);
 }
 
 /** eye position, planet frame */

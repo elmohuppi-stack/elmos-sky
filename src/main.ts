@@ -35,8 +35,9 @@ import { ShipModel } from './ship/model';
 import { setDetailOrigin } from './render/detail';
 import { LOOK, lookUniforms } from './render/look';
 import { placeShadow, setupShadow } from './render/shadow';
-import { waterTime } from './render/water';
+import { underWater, waterTime } from './render/water';
 import { DISC_FROM, Sky, type LocalSky } from './render/sky';
+import { FishSchool, findSchoolSpot } from './world/fish';
 import { Codex } from './systems/codex';
 import { closeGuide, initGuide } from './ui/guide';
 import { loadCodex, saveCodex, SAVE_VERSION, type CodexSave } from './save/store';
@@ -100,6 +101,10 @@ scene.fog = fog;
 const hemi = new HemisphereLight(sky.zenith, 0x6b5a45, LOOK.ambient);
 const SUN_COLOR = new Color(0xfff1dc), SKY_LIGHT = new Color(sky.zenith), NIGHT_LIGHT = new Color(0x4a5c92);
 const hazeTint = new Color(), hazeDir = new Vector3();
+// under the sea (Phase 5b): the murk near the surface is teal, deep down blue; the light there is pale blue-green
+const underTint = new Color(), UNDER_NEAR = new Color(0x3fa9ad), UNDER_DEEP = new Color(0x0a2f55), UNDER_LIGHT = new Color(0x9fe0e4);
+/** the fish of Miras Meer (world/fish.ts): a school over a spot of the sea near the crash site, in Mira's frame */
+let fish: FishSchool | null = null;
 scene.add(hemi);
 const sun = new DirectionalLight(0xfff1dc, LOOK.sun);
 setupShadow(sun);
@@ -200,11 +205,33 @@ function toMira() {
   body = mira;
 }
 
+/** ?ufer (for testing the sea): the figure stands on land 25 m from the shore, facing the sea. The ship stays at
+ * the crash site. Searches from the crash site in 16 directions, outwards, for the first point under the sea */
+function shoreStart(): Walker | null {
+  const sea = mira.planet.seaLevel;
+  if (sea === null) return null;
+  const R = mira.planet.radius, t2 = new Vector3().crossVectors(startUp, side);
+  const d = new Vector3(), p = new Vector3(), facing = new Vector3();
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2;
+    for (let r = 10; r <= 600; r += 5) {
+      d.copy(startUp).addScaledVector(side, (Math.cos(a) * r) / R).addScaledVector(t2, (Math.sin(a) * r) / R).normalize();
+      if (mira.walk.height(d) < sea + 0.5) {
+        // 25 m back on land, looking at the shore
+        p.copy(startUp).addScaledVector(side, (Math.cos(a) * (r - 25)) / R).addScaledVector(t2, (Math.sin(a) * (r - 25)) / R).normalize();
+        facing.copy(d).sub(p);
+        return newWalker(mira.walk, p, facing);
+      }
+    }
+  }
+  return null;
+}
+
 function spawnAtStart() {
   // behind and beside the ship, so it stands ahead on the left, looking towards the stele on its hill
   toMira();
   const dir = startUp.clone().addScaledVector(side, 7 / mira.planet.radius).addScaledVector(toStele, -14 / mira.planet.radius).normalize();
-  walker = newWalker(mira.walk, dir, toStele);
+  walker = (query.has('ufer') ? shoreStart() : null) ?? newWalker(mira.walk, dir, toStele);
 }
 
 /** the ship back on its feet at the crash site */
@@ -342,6 +369,8 @@ async function buildBody(radius: number) {
   const b = (mira = new Body({ ...MIRA, radius }, MIRA_SITES, MIRA_FINDS, TERRAIN_WORKERS));
   mira.terrain.morphing = morphOn;
   root.add(mira.group);
+  fish?.mesh.removeFromParent();
+  fish = buildSchool();
   if (onMira) body = mira;
   // sky and Pip's circle belong to this size of Mira: the circle grows with the planet
   skyView?.dispose();
@@ -640,6 +669,8 @@ const debug = new DebugPanel(document.body);
 debug.slider({ label: 'Gehen m/s', get: () => WALK.walk, set: (v) => (WALK.walk = v), min: 1, max: 10, step: 0.5 });
 debug.slider({ label: 'Rennen m/s', get: () => WALK.run, set: (v) => (WALK.run = v), min: 2, max: 20, step: 0.5 });
 debug.slider({ label: 'Sprung m/s', get: () => WALK.jump, set: (v) => (WALK.jump = v), min: 1, max: 12, step: 0.1 });
+debug.slider({ label: 'Jetpack m/s²', get: () => WALK.jetAccel, set: (v) => (WALK.jetAccel = v), min: 0, max: 30, step: 0.5 });
+debug.slider({ label: 'Jetpack s', get: () => WALK.jetFuel, set: (v) => (WALK.jetFuel = v), min: 0.2, max: 5, step: 0.1 });
 debug.slider({ label: 'Schwerkraft', get: () => body.walk.g, set: (v) => (body.walk.g = v), min: 0.5, max: 20, step: 0.5 });
 debug.slider({ label: 'Blickhöhe m', get: () => WALK.eye, set: (v) => (WALK.eye = v), min: 0.5, max: 3, step: 0.05 });
 debug.slider({ label: 'Uhrzeit', get: () => day.hours, set: (v) => day.setHour(v), min: 0, max: 24, step: 0.25 });
@@ -698,6 +729,9 @@ Object.assign(window, {
     /** sea, forest and savanna around the listener (world/surroundings.ts) */
     get around() { return surroundings(); },
     get body() { return body; },
+    /** 0 on the surface, 1 under the sea (the look and the sound follow it); the school of fish (world/fish.ts) */
+    get under() { return underWater.value; },
+    get fish() { return fish; },
     get mira() { return mira; },
     /** direction to the sun (the same in every frame) */
     sun: sunDir,
@@ -882,6 +916,39 @@ async function enterViewer(a: Address) {
   toast('Betrachter-Modus: Dieser Ort wird nur gezeigt, nichts wird gespeichert', 'info', 4000);
 }
 
+// the compass (HUD, top right): north is the game's north (side, the day's), the marker the crash site; the
+// distance is the way over the ground. Shown on Mira only
+const compassEl = document.getElementById('compass')!;
+const compassN = document.getElementById('cpN')!, compassS = document.getElementById('cpS')!, compassD = document.getElementById('cpD')!;
+const cpUp = new Vector3(), cpFwd = new Vector3(), cpRight = new Vector3(), cpT = new Vector3();
+function updateCompass(pos: Vector3, nose: Vector3, onMira: boolean) {
+  compassEl.classList.toggle('hidden', !onMira);
+  if (!onMira) return;
+  cpUp.copy(pos).normalize();
+  cpFwd.copy(nose).addScaledVector(cpUp, -nose.dot(cpUp)).normalize();
+  cpRight.crossVectors(cpFwd, cpUp);
+  // clockwise from straight ahead, in degrees, to a direction on the ground
+  const bearing = (dir: Vector3) => {
+    cpT.copy(dir).addScaledVector(cpUp, -dir.dot(cpUp));
+    return (Math.atan2(cpT.dot(cpRight), cpT.dot(cpFwd)) * 180) / Math.PI;
+  };
+  compassN.style.transform = `rotate(${bearing(side).toFixed(1)}deg)`;
+  compassS.style.transform = `rotate(${bearing(startUp).toFixed(1)}deg)`;
+  const away = Math.acos(Math.min(1, cpUp.dot(startUp))) * mira.planet.radius;
+  compassD.textContent = away < 1000 ? `Absturzstelle ${Math.round(away)} m` : `Absturzstelle ${(away / 1000).toFixed(1)} km`;
+}
+
+/** the school of fish over a spot of the sea near the crash site (none when Mira has no sea or no spot is found) */
+function buildSchool(): FishSchool | null {
+  const p = mira.planet;
+  if (p.seaLevel === null) return null;
+  const spot = findSchoolSpot(mira.ground.height, p.seaLevel, p.radius, startSite.dir);
+  if (!spot) return null;
+  const school = new FishSchool(spot, p.radius, mira.ground.height(spot), p.seaLevel);
+  mira.group.add(school.mesh);
+  return school;
+}
+
 // ---------- loop ----------
 
 const crosshair = document.getElementById('crosshair')!;
@@ -1050,6 +1117,8 @@ function frame(now: number) {
       turnAxis = input.axis(LEFT, RIGHT);
       wi.run = input.held('ShiftLeft') || input.held('ShiftRight');
       wi.jump = input.held('Space');
+      // C: sink in the water (Phase 5b)
+      wi.dive = input.held('KeyC');
       wi.yaw = pend.yaw;
       wi.pitch = pend.pitch;
     }
@@ -1064,11 +1133,13 @@ function frame(now: number) {
       // the ship steps also when empty (one can only leave it landed, where it stays put)
       for (const msg of stepShip(ship, shipIn, sw, EXPEDITION, STEP, info)) toast(msg);
       if (!inShip) {
-        const wasOnGround = walker.onGround, fall = -walker.vel.dot(tmp.copy(walker.pos).normalize());
+        const wasOnGround = walker.onGround, wasWet = walker.wet, fall = -walker.vel.dot(tmp.copy(walker.pos).normalize());
         // the turn of this step, from the keys (the mouse's turn is in wi.yaw already)
         wi.yaw += turnAxis * WALK.turn * STEP;
         stepWalker(walker, wi, body.walk, STEP);
         if (!wasOnGround && walker.onGround && fall > 3) sound.thump(Math.min(1, fall / 12));
+        // into the sea: a splash, the harder the fall
+        if (!wasWet && walker.wet) sound.thump(Math.min(0.8, 0.3 + Math.max(0, fall) / 15), 700);
         if (walker.onGround) {
           // a step every 1.6 m walked (about two and a half a second), 2.2 m running
           stride += walker.vel.length() * STEP;
@@ -1127,6 +1198,7 @@ function frame(now: number) {
   marker.show(ground, now / 1000);
   const up = (inShip ? ship.pos : walker.pos).clone().normalize();
   const speed = inShip ? ship.vel.length() : walker.vel.clone().addScaledVector(up, -walker.vel.dot(up)).length();
+  updateCompass(inShip ? ship.pos : walker.pos, inShip ? new Vector3(0, 0, 1).applyQuaternion(ship.q) : walker.fwd, body === mira && !boarding);
   const adt = running ? dt : 0;
   if (boarding) avatar.pose(boarding.pose(), adt);
   else if (inShip) {
@@ -1175,6 +1247,7 @@ function frame(now: number) {
     ring.on.value = 1 - (pl.r / SCAN.range) ** 2;
   } else ring.on.value = 0;
   mira.finds.update(adt);
+  if (fish && body === mira) fish.update(now / 1000, adt, inShip || boarding ? null : eye);
   body.update(inShip ? cam : eye);
   // the others: as bodies only within DISC_FROM of them, farther off the sky draws them as discs
   body.group.visible = true;
@@ -1272,6 +1345,27 @@ function frame(now: number) {
     hemi.intensity = LOOK.ambient * (0.3 + 0.7 * atm);
     lookUniforms.uRim.value = LOOK.rim;
   }
+  // under the sea (Phase 5b): the surface is over the eye. Then the sky is gone, the light goes out with the depth
+  // and the murk closes the view (the sound follows in sound.update)
+  const seaLevel = body.planet.seaLevel;
+  const under = !inShip && !boarding && seaLevel !== null ? body.planet.radius + seaLevel - eye.length() : 0;
+  const uw = smooth(0, 0.6, under);
+  const deep = Math.max(0, under);
+  underWater.value = uw;
+  skyView.group.visible = uw < 0.5;
+  underTint.copy(UNDER_NEAR).lerp(UNDER_DEEP, 1 - Math.exp(-deep / 25));
+  (scene.background as Color).copy(underTint).multiplyScalar(uw);
+  if (uw > 0) {
+    fog.color.lerp(underTint, uw);
+    fog.near -= fog.near * uw;
+    fog.far += (6 + 34 * Math.exp(-deep / 30) - fog.far) * uw;
+    sun.color.lerp(UNDER_LIGHT, 0.7 * uw);
+    hemi.color.lerp(UNDER_LIGHT, 0.7 * uw);
+  }
+  // the light fades with the depth: a tenth left at 20 m or so
+  const lightK = 1 + (0.1 + 0.9 * Math.exp(-deep / 9) - 1) * uw;
+  sun.intensity = LOOK.sun * lightK;
+  hemi.intensity *= lightK;
   const space = atm < 0.02;
   if (space !== wasSpace) {
     toast(space ? 'Weltraum' : 'Zurück in der Atmosphäre');
@@ -1293,8 +1387,10 @@ function frame(now: number) {
     engine: ship.mode === 'landed' || ship.mode === 'wrecked' ? 0 : ship.mode === 'hover' ? 0.35 + Math.min(0.3, ship.vel.length() / 40) : 0.35 + ship.throttle * 0.65,
     hover: ship.mode !== 'flight' && ship.mode !== 'space',
     airSpeed: inShip ? ship.vel.length() : walker.vel.length(),
-    air: atm,
+    // under the water the air sounds are gone: wind and the open world are heard only faintly
+    air: atm * (1 - 0.8 * uw),
     inShip,
+    submerged: uw,
   });
   // the shadow box on the ground ahead of the view (render/shadow.ts)
   shadowGround.copy(cam).normalize();

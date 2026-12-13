@@ -1,6 +1,6 @@
 // One body with everything on it: ground function, terrain mesh, sea, props, finds and the walking world.
 // Rebuilt as a whole when the planet size changes in the debug panel.
-import { Color, Group, Mesh, SphereGeometry, type Vector3 } from 'three';
+import { Color, DoubleSide, Group, Mesh, SphereGeometry, type Vector3 } from 'three';
 import type { FindData, PlanetData, SiteData } from '../data/types';
 import { makeGround, type Ground } from '../gen/height';
 import type { Dir } from '../gen/vec';
@@ -52,8 +52,8 @@ export class Body {
     );
     this.group.add(this.terrain.group);
     if (p.seaLevel !== null) {
-      // a plain sphere shell: no swimming, no underwater world (GDD); deep water is a wall for the walker
-      const seaMat = toon({ color: p.sky.sea, transparent: true, opacity: 0.88 });
+      // a sphere shell, seen from above and, under the water, from below (Phase 5b; render/water.ts); the walker swims
+      const seaMat = toon({ color: p.sky.sea, transparent: true, opacity: 0.88, side: DoubleSide });
       if (this.water) withWaterSurface(seaMat, this.water);
       this.sea = new Mesh(new SphereGeometry(p.radius + p.seaLevel, 384, 192), seaMat);
       this.sea.receiveShadow = true;

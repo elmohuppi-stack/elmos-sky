@@ -21,6 +21,8 @@ export interface SoundFrame {
   air: number;
   /** in the ship (the engines are near) */
   inShip: boolean;
+  /** under the sea, 0..1: everything is heard through the water, muffled (Phase 5b) */
+  submerged: number;
   /** for the soundscape: daylight 0..1, nearness to the ground 0..1, and sea, forest and savanna around 0..1 */
   day: number;
   near: number;
@@ -40,6 +42,8 @@ export class Sound {
   private ambience!: Ambience;
   private steps!: Steps;
   private wind!: { gain: GainNode; filter: BiquadFilterNode };
+  /** over everything: it closes under the sea (SoundFrame.submerged) */
+  private muffle!: BiquadFilterNode;
   private music: Music | null = null;
   private soundOn = true;
   private musicOn = true;
@@ -57,7 +61,11 @@ export class Sound {
     const ctx = (this.ctx = new AC({ latencyHint: 'interactive' }));
     const master = ctx.createGain();
     master.gain.value = 0.8;
-    master.connect(ctx.destination);
+    this.muffle = ctx.createBiquadFilter();
+    this.muffle.type = 'lowpass';
+    this.muffle.frequency.value = 20000;
+    this.muffle.Q.value = 0.7;
+    master.connect(this.muffle).connect(ctx.destination);
     this.sfx = ctx.createGain();
     this.sfx.connect(master);
     this.musicBus = ctx.createGain();
@@ -121,6 +129,8 @@ export class Sound {
   update(f: SoundFrame) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
+    // under the water the high sounds go: the filter closes from 20 kHz to about 800 Hz
+    this.muffle.frequency.setTargetAtTime(20000 - (20000 - 800) * f.submerged, t, 0.25);
     // in the ship the engines are near; outside they are heard through the air only
     const carry = f.inShip ? 0.35 + 0.65 * f.air : f.air * 0.6;
     this.engine.update({ engine: f.engine, hover: f.hover, carry });

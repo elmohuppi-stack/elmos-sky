@@ -93,6 +93,14 @@
       #codex button.link { border: none; padding: 0; margin-left: 0.4rem; text-decoration: underline; font-size: 0.8rem; }
       #codex input[data-name] { font: inherit; color: var(--text); background: var(--bg, #0a111c); border: 1px solid var(--accent); border-radius: 4px; padding: 0.1rem 0.4rem; }
       #hud .target { color: var(--accent); }
+      /* compass: north on the ring (the game's north, the day's), a marker for the crash site, the distance to it */
+      #compass { position: fixed; right: 1rem; top: 1rem; width: 84px; text-align: center; pointer-events: none; font-size: 0.78rem; }
+      #compass .ring { position: relative; width: 84px; height: 84px; border-radius: 50%; background: var(--panel); }
+      #compass .needle { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+      #compass .needle span { position: absolute; left: -6px; top: -40px; line-height: 12px; }
+      #compass .north span { font-weight: 700; }
+      #compass .site span { left: -4px; top: -36px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+      #compass .dist { margin-top: 0.25rem; color: var(--dim); }
       .nav-mark { position: fixed; transform: translate(-50%, -50%); pointer-events: none; font-size: 0.75rem; white-space: nowrap; }
       .nav-mark .label { position: absolute; left: 50%; top: 0.9rem; transform: translateX(-50%); color: rgba(234, 242, 250, 0.7); text-shadow: 0 0 3px #000; }
       .nav-mark .box { display: block; width: 26px; height: 26px; box-sizing: border-box; border: 2px solid var(--accent); border-radius: 4px; }
@@ -151,7 +159,8 @@
             <tr><td>A / D · ← / →</td><td>drehen, links und rechts</td></tr>
             <tr><td>Maus</td><td>umsehen</td></tr>
             <tr><td>Shift</td><td>rennen</td></tr>
-            <tr><td>Leertaste</td><td>springen</td></tr>
+            <tr><td>Leertaste</td><td>springen; im Wasser auftauchen</td></tr>
+            <tr><td>C</td><td>im Wasser tauchen; mit der Blickrichtung schwimmst du nach oben oder unten</td></tr>
             <tr><td>E</td><td>einsteigen, wenn du nah am Schiff bist; gelandet aussteigen</td></tr>
             <tr><td>Mausrad</td><td>Abstand der Kamera</td></tr>
             <tr><td>V</td><td>Ansicht: 3. / 1. / 2. Person</td></tr>
@@ -222,6 +231,7 @@
     </div>
     <div id="crosshair"></div>
     <div id="hud"></div>
+    <div id="compass" class="hidden"><div class="ring"><div class="needle north" id="cpN"><span>N</span></div><div class="needle site" id="cpS"><span></span></div></div><div class="dist" id="cpD"></div></div>
     <div id="fade"></div>
     <div id="toast" class="off"></div>
     <div id="prompt" class="hidden"></div>

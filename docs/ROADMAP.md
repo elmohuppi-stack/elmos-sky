@@ -373,7 +373,7 @@ Stand: Zehn Einträge gibt es. Im Browser geprüft: Analyse aus der Nähe (Stein
 
 Ziel: Ein vollständiger kleiner Spielabschnitt, der schon Spaß macht. Alles auf Mira, in der Gegend um die Absturzstelle. Die Reihenfolge der Punkte ist die Reihenfolge der Arbeit.
 
-- [ ] **Jetpack-Schub und Rutschen:** in der Luft ein kurzer Schub (Leertaste), an zu steilen Hängen rutscht man hinunter (GDD, Abschnitt 12)
+- [x] **Jetpack-Schub und Rutschen** (0.1.29): In der Luft gibt Leertaste, gehalten, einen kurzen Schub (1,2 s Tank, lädt am Boden in etwa einer Sekunde wieder auf, Startwerte im Debug-Panel). An steilen Hängen rutscht die Figur hinunter; der Hang bremst nicht mehr, sondern beschleunigt bis 12 m/s. Das Rutschen gab es in Teilen schon, aber der Hang bremste es zu einem Kriechen. Offen: Der Tank ist noch nicht angezeigt (kommt mit dem HUD) und die Spieltest-Abnahme fehlt.
 - [ ] **Drei Ressourcen** (Mineralien, Bioproben, Energiekristalle) als Objekte in der Welt, Abbau mit dem Werkzeug, Inventar mit 16 Plätzen, im Spielstand (GDD, Abschnitt 6)
 - [ ] **Forschungsstation im Schiff** statt Herstellungsmenü: Baupläne mit Kosten, direkt bezahlen
 - [ ] **Schiffsreparatur als erster Bogen:** Das Schiff startet anfangs nicht (es bekommt den kaputten Zustand des Wracks aus Phase 0 zurück), das Triebwerk kostet Mineralien
@@ -393,7 +393,8 @@ Ziel: Ein vollständiger kleiner Spielabschnitt, der schon Spaß macht. Alles au
 
 Beschlossen am 13.12.2026 (VISION, Entscheidungen; GDD, Abschnitt 15). Kommt nach der Abnahme des Vertical Slice, weil es dessen Tiere, Pflanzen, Ressourcen und das Gefahrensystem nutzt. Die Technik ist klein, der Inhalt bestimmt die Dauer.
 
-- [ ] **Tauch-Test zuerst (1–2 Sitzungen):** Schwimmen und Tauchen statt der Wand im tiefen Wasser, Kamera unter der Oberfläche erlaubt, Unterwasserbild (Nebel, Lichtabfall, Lichtmuster, Oberfläche von unten), gedämpfter Ton, ein Fischschwarm. **Entscheidungspunkt:** Fühlt sich Tauchen gut an? Wenn nein, bleibt es beim Flachwasser
+- [x] **Tauch-Test zuerst (1–2 Sitzungen):** Schwimmen und Tauchen statt der Wand im tiefen Wasser (C taucht, die Blickrichtung gibt die Richtung, Leertaste steigt, ohne Taste bleibt man auf der Tiefe), Kamera unter der Oberfläche, Unterwasserbild (Nebel und Lichtabfall mit der Tiefe, die Oberfläche von unten als helles Band; **Lichtmuster am Boden fehlen noch**), gedämpfter Ton (Tiefpass), ein Fischschwarm (40 Fische in einer Instanz, flüchten vor dem Taucher). Gebaut am 13.12.2026 (Abschnitt unten).
+  **Entscheidungspunkt (offen beim Nutzer):** Fühlt sich Tauchen gut an? Wenn nein, bleibt es beim Flachwasser
 - [ ] Atemluft als Schutzbalken, Auftauchen am Ufer, wenn er leer ist (gemeinsam mit dem Gefahrensystem; wird dafür aus Phase 6 vorgezogen)
 - [ ] Meeresgrund mit Riffen, Schelfkante und Gräben in der Planetenwerkstatt entwerfen (neuer `GENERATOR_VERSION`, neue Golden Tests, Ortsadressen `v4`; alte Adressen weiter lesbar)
 - [ ] Pflanzen unter Wasser (3–4 Arten, wiegen sich), über die vorhandene Streuung nach Tiefe
@@ -403,6 +404,8 @@ Beschlossen am 13.12.2026 (VISION, Entscheidungen; GDD, Abschnitt 15). Kommt nac
 - [ ] Messstrecke unter Wasser in `npm run messung`
 
 **Abnahme:** Ein Testspieler taucht ohne Anleitung vom Strand bis in die Tiefe, findet den Fundort und löst das Rätsel. Kein Bild über 50 ms unter Wasser.
+
+**Stand Tauch-Test (13.12.2026):** Die Figur geht vom Ufer ins Meer, schwimmt mit Schwimmpose, taucht und bleibt auf der Tiefe, bis sie steigt; der Fischschwarm liegt nahe 330 m vom Startplatz in 5 bis 9 m Tiefe. `npm test`, `npm run typecheck` und `npm run build` sind grün. Bilder in [docs/tauchen/](tauchen/), Messung mit `node scripts/tauchen.mjs` (Chrome mit Fenster). Gemessen: Bildzeit im Median 6,4 ms; über 50 ms liegen am Ufer 4 %, im Wasser 6 %, beim Tauchen etwa 6 % der Bilder. Die Spitzen treten also auch ohne Wasser auf und sind nicht geklärt; der Fischschwarm ist es nicht (an und aus ähnlich). **Stand danach:** Auf dem Meeresgrund bis 20 m Tiefe wächst Seegras (ein eigener Streuungstyp, ohne Wiegen) und liegen einzelne Steine; der Kompass oben rechts zeigt Norden und die Richtung zur Absturzstelle mit Entfernung. Noch nicht im Browser geprüft: das Seegras, der Kompass. **Stand Schwimmpose:** Im Wasser gilt die Schwimmpose auch auf dem Grund (dort etwas flacher), sonst läuft die Figur dort wie an Land. Vorwärts schwimmt in Blickrichtung, eine Neigung nach unten taucht, ohne Taste hält die Figur die Tiefe. **Offen:** die Spitzen klären, bevor die Abnahme (kein Bild über 50 ms unter Wasser) gilt; Lichtmuster am Boden; danach Atemluft und die übrigen Punkte oben.
 
 ## Phase 6 – Kapitel 1 (ca. 10–14 Wochen)
 

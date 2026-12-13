@@ -219,11 +219,11 @@ Weitere Orte (je 2–3 pro Planet, ohne Rätselpflicht): Wracks, Kartografen-Ste
 | W / S oder ↑ / ↓ | Vor und zurück |
 | A / D oder ← / → | Drehen (links, rechts); seit 0.1.28, vorher seitwärts |
 | Maus | Umsehen |
-| Leertaste | Springen; in der Luft noch einmal: kurzer Schub mit dem Jetpack (geplant, Phase 5; kein Dauerflug). Steile Hänge rutscht man hinunter statt zu stehen (geplant) |
+| Leertaste | Springen; in der Luft gehalten: kurzer Schub mit dem Jetpack (1,2 s Tank, lädt am Boden auf; seit 0.1.29, kein Dauerflug). Steile Hänge rutscht man hinunter (seit 0.1.29 beschleunigt) |
 | V | Ansicht: 3. Person (Start), 1. Person, 2. Person |
 | Mausrad | Abstand der Kamera in der 3. und 2. Person |
 | Shift | Rennen; im Wasser schneller schwimmen |
-| Leertaste / C im Wasser | Auftauchen / Abtauchen (geplant, Phase 5b); die Maus gibt die Schwimmrichtung |
+| Leertaste / C im Wasser | Auftauchen / Abtauchen (seit Phase 5b); die Blickrichtung gibt die Schwimmrichtung, ohne Taste bleibt man auf der Tiefe |
 | E | Interagieren, Analyse (halten), ins Schiff einsteigen |
 | F | Scan-Puls |
 | R | Kamera |
@@ -282,7 +282,7 @@ An die Adresse des Spiels angehängt (Pfad egal). `v3` ist die Generator-Version
 
 Beschlossen am 13.12.2026. Mira hat Meer und Meeresgrund schon (Höhenfunktion, Farben der Tiefe); bisher ist tiefes Wasser für die Figur eine Wand. Künftig kann man schwimmen und tauchen.
 
-**Bewegung:** Im Wasser schwimmt die Figur langsamer als sie geht, in alle Richtungen, mit leichtem Auftrieb. Leertaste taucht auf, C ab, die Maus gibt die Richtung. Aus dem Wasser steigt man am Ufer oder springt an der Oberfläche heraus. Das Schiff bleibt über Wasser (kein U-Boot in v1); landen auf dem Wasser geht weiterhin nicht.
+**Bewegung:** Im Wasser schwimmt die Figur langsamer als sie geht, in alle Richtungen, ohne Auftrieb: ohne Taste bleibt man auf der Tiefe. Leertaste steigt, C sinkt, die Maus gibt die Richtung. Aus dem Wasser steigt man am Ufer oder springt an der Oberfläche heraus. Das Schiff bleibt über Wasser (kein U-Boot in v1); landen auf dem Wasser geht weiterhin nicht.
 
 **Tiefe als Tor:** Ohne Ausrüstung reicht die Atemluft für kurze Tauchgänge im Flachwasser. Ein Luftbalken läuft ab wie der Hitzebalken auf Dorn; ist er leer, taucht man am nächsten Ufer wieder auf, nichts geht verloren. **Tauchgerät I** (Bioproben aus dem Flachwasser) öffnet den Schelf, **Tauchgerät II** (Energiekristalle) die Tiefe. Kein Hunger, kein Schaden durch Tiere.
 

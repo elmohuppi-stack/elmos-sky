@@ -26,6 +26,8 @@ export interface AvatarPose {
   airborne: boolean;
   /** sitting in the ship: legs forward, hands on the controls */
   sitting?: boolean;
+  /** 0..1: swimming in the sea (lying forward, arms paddling, legs kicking) */
+  swim?: number;
   /** 0..1: squashed down, before a jump and after a landing */
   crouch?: number;
   /** 0..1: waving with the right hand */
@@ -52,6 +54,8 @@ export class Avatar {
   private nextBlink = 2;
   private blink = -1;
   private sit = 0;
+  /** how much of the swimming pose is on, 0..1 (eased) */
+  private swimAmt = 0;
   private time = 0;
 
   constructor() {
@@ -166,7 +170,8 @@ export class Avatar {
     const back = w.fwd.clone().negate();
     const right = new Vector3().crossVectors(w.fwd, up);
     const q = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(right, up, back));
-    this.pose({ pos: w.pos, q, vel: w.vel, pitch: w.pitch, speed, airborne: !w.onGround }, dt);
+    // swimming: in the water, also when walking on the bottom (then the body leans less, so it does not dip into the ground)
+    this.pose({ pos: w.pos, q, vel: w.vel, pitch: w.pitch, speed, airborne: !w.onGround, swim: w.wet ? (w.onGround ? 0.6 : 1) : 0 }, dt);
   }
 
   /** places and animates the figure in any pose */
@@ -183,6 +188,8 @@ export class Avatar {
     const amount = Math.min(1, speed / 3.5);
     this.air += ((p.airborne ? 1 : 0) - this.air) * Math.min(1, dt * 10);
     this.sit += ((p.sitting ? 1 : 0) - this.sit) * Math.min(1, dt * 9);
+    this.swimAmt += ((p.swim ?? 0) - this.swimAmt) * Math.min(1, dt * 6);
+    const swimK = this.swimAmt;
     const sit = this.sit, stand = 1 - sit;
     const walk = amount * (1 - this.air) * stand;
     const s = Math.sin(this.phase);
@@ -192,6 +199,12 @@ export class Avatar {
     this.legs[1].rotation.x = (-s * 0.8 * walk + this.air * 0.25) * stand + 1.45 * sit;
     this.arms[0].rotation.x = (-s * 0.7 * walk - this.air * 0.4) * stand + (0.95 + Math.sin(t * 3.1) * 0.06) * sit;
     this.arms[1].rotation.x = (s * 0.7 * walk - this.air * 0.4) * stand + (0.95 + Math.sin(t * 2.7 + 1) * 0.06) * sit;
+    // swimming: legs kick, arms paddle in turn, the body lies forward (the pose blends in and out)
+    const kick = Math.sin(t * 5);
+    this.legs[0].rotation.x += (0.35 * kick - 0.15 - this.legs[0].rotation.x) * swimK;
+    this.legs[1].rotation.x += (-0.35 * kick - 0.15 - this.legs[1].rotation.x) * swimK;
+    this.arms[0].rotation.x += (-1.7 + 0.9 * Math.sin(t * 2.6) - this.arms[0].rotation.x) * swimK;
+    this.arms[1].rotation.x += (-1.7 - 0.9 * Math.sin(t * 2.6) - this.arms[1].rotation.x) * swimK;
     // arms a little out from the body, up and out in the air
     this.arms[0].rotation.z = -0.18 - this.air * 0.9 * stand;
     this.arms[1].rotation.z = 0.18 + this.air * 0.9 * stand;
@@ -203,7 +216,7 @@ export class Avatar {
     // a bouncy waddle: up twice per cycle, a sway from side to side, leaning into a run
     this.body.position.y = Math.abs(Math.cos(this.phase)) * 0.07 * walk + Math.sin(t * 1.8) * 0.008 - crouch * 0.12;
     this.body.rotation.z = s * 0.07 * walk;
-    this.body.rotation.x = -0.1 * Math.min(1, speed / 7) * stand;
+    this.body.rotation.x = -0.1 * Math.min(1, speed / 7) * stand - 1.2 * swimK;
     // squashed in a crouch, a little stretched when flying up
     const stretch = this.air * stand * 0.06;
     this.body.scale.set(1 + crouch * 0.16 - stretch * 0.5, 1 - crouch * 0.22 + stretch, 1 + crouch * 0.16 - stretch * 0.5);

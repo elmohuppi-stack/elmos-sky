@@ -13,6 +13,8 @@ import { addPlanetPos } from './detail';
 
 /** seconds, for the swash and the waves; the same for every body */
 export const waterTime = { value: 0 };
+/** 1 while the eye is under the surface (set every frame, main.ts): the surface is then seen from below */
+export const underWater = { value: 0 };
 
 export interface WaterUniforms {
   uWaterR: { value: number };
@@ -24,6 +26,7 @@ export interface WaterUniforms {
   uSkyTint: { value: Color };
   uClear: { value: number };
   uWaterTime: { value: number };
+  uUnder: { value: number };
 }
 
 /** the water's uniforms for a planet with a sea, or null */
@@ -39,6 +42,7 @@ export function waterUniforms(p: PlanetData): WaterUniforms | null {
     uSkyTint: { value: new Color(p.sky.horizon) },
     uClear: { value: w.clear },
     uWaterTime: waterTime,
+    uUnder: underWater,
   };
 }
 
@@ -51,6 +55,7 @@ uniform vec3 uFoam;
 uniform vec3 uSkyTint;
 uniform float uClear;
 uniform float uWaterTime;
+uniform float uUnder;
 `;
 
 /** on the ground, after its colour and the detail: under the water, foam and damp sand on the beach */
@@ -77,6 +82,9 @@ const GROUND = `
 
 /** the sea surface's colour and clearness */
 const SURFACE = `
+// the sea is a double-sided shell: from above only its outer side is drawn, from under the water only the
+// inner side (the surface seen from below)
+if ( gl_FrontFacing == ( uUnder > 0.5 ) ) discard;
 float wDist = length( vViewPosition );
 vec3 wN = normalize( vNormal );
 vec3 wV = normalize( vViewPosition );
