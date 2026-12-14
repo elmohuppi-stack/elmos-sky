@@ -14,4 +14,14 @@ export const HAZARDS = {
     /** the research that protects the walker (research.ts) */
     protection: 'hitzeschutz-1',
   },
+  /** Dorn's sandstorm (GDD, section 5): the dust hides the distance and the scanner gives no answer while it blows */
+  storm: {
+    planet: 'dorn',
+    /** game seconds from one storm to the next */
+    period: 480,
+    /** game seconds a storm blows */
+    lasts: 100,
+    /** the distance the fog reaches to while it blows (m); normally it is far further */
+    fogFar: 90,
+  },
 } as const;

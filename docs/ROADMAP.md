@@ -424,7 +424,8 @@ Beschlossen am 13.12.2026 (VISION, Entscheidungen; GDD, Abschnitt 15). Kommt nac
 ## Phase 6 – Kapitel 1 (ca. 10–14 Wochen)
 
 - [ ] Dorn: Gelände, Palette, Pflanzen, Tiere, Sandsturm
-- [~] Gefahrensystem mit Schutzbalken und Rücksetzen, Hitzeschutz I (0.1.39): Dorn am Tag brennt, ohne Hitzeschutz I läuft der Schutzbalken in 60 s ab (zu Fuß; im Schiff keine Hitze), dann wacht man beim Schiff auf (Notruf-Ablauf), nichts geht verloren. Hitzeschutz I ist ein Bauplan an der Forschungsstation (4 Mineralien, 3 Bioproben) und hält den Balken voll. Daten in `src/data/hazards.ts`, Logik in `src/systems/hazard.ts` (Tests), Anzeige `src/ui/heat.ts`. Offen: Schatten als zweiter Schutz, Gefahren auf Dorn bei Sandsturm, Spieltest
+- [~] Gefahrensystem mit Schutzbalken und Rücksetzen, Hitzeschutz I (0.1.39): Dorn am Tag brennt, ohne Hitzeschutz I läuft der Schutzbalken in 60 s ab (zu Fuß; im Schiff keine Hitze), dann wacht man beim Schiff auf (Notruf-Ablauf), nichts geht verloren. Hitzeschutz I ist ein Bauplan an der Forschungsstation (4 Mineralien, 3 Bioproben) und hält den Balken voll. Daten in `src/data/hazards.ts`, Logik in `src/systems/hazard.ts` (Tests), Anzeige `src/ui/heat.ts`. Offen: Schatten als zweiter Schutz, Spieltest
+- [x] Sandsturm auf Dorn (0.1.40): alle 480 Spielsekunden weht er 100 s lang, die Sicht schrumpft auf 90 m, und der Scanner gibt keine Antwort (F meldet das). Daten in `src/data/hazards.ts` (`storm`), Zeitregel in `src/systems/hazard.ts` (`inStorm`, getestet). Offen: der Sturm ist nur Sicht und Scanner, noch kein Schaden und keine Sandpartikel.
 - [ ] Module: Habitat, Lager, Energieanlage, Labor
 - [ ] Rätsel „Das Observatorium“ (Pip) und „Die wandernden Schatten“ (Dorn); „Das erste Echo“ (Mira) führt den Signal-Empfänger ein
 - [ ] Signal-Empfänger vollständig

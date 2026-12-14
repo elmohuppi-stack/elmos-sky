@@ -30,3 +30,8 @@ export class Shield {
 export function heatExposed(sunHeight: number, sunFrom: number, protectedBy: boolean): boolean {
   return !protectedBy && sunHeight > sunFrom;
 }
+
+/** a sandstorm comes every `period` seconds of game time and lasts `lasts` of them (data/hazards.ts) */
+export function inStorm(time: number, period: number, lasts: number): boolean {
+  return time % period < lasts;
+}

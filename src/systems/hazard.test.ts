@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Shield, heatExposed } from './hazard';
+import { Shield, heatExposed, inStorm } from './hazard';
 
 describe('hazard shield', () => {
   it('runs down while exposed and reports empty', () => {
@@ -27,5 +27,15 @@ describe('heat on Dorn', () => {
     expect(heatExposed(0.5, 0.1, false)).toBe(true);
     expect(heatExposed(0.05, 0.1, false)).toBe(false);
     expect(heatExposed(0.5, 0.1, true)).toBe(false);
+  });
+});
+
+describe('sandstorm on Dorn', () => {
+  it('comes back at the period and lasts its share of it', () => {
+    expect(inStorm(0, 480, 100)).toBe(true);
+    expect(inStorm(99, 480, 100)).toBe(true);
+    expect(inStorm(100, 480, 100)).toBe(false);
+    expect(inStorm(480 + 50, 480, 100)).toBe(true);
+    expect(inStorm(400, 480, 100)).toBe(false);
   });
 });
