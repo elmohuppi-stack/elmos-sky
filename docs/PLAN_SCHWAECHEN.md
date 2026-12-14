@@ -44,6 +44,9 @@ Neue Inhalte für Phase 7 (weitere Glas-Teile) und Phase 8 und 8b (Esse, Mycelia
 | S23 | Inventar mit 16 Plätzen, Lager mit 60, Laderaum-Upgrade für drei Ressourcen ohne Gewicht | Löst ein Problem, das das Spiel nicht hat | CREATE, Regel 2 | GDD 6, 7, 8 | 5 |
 | S24 | Fünf von sechs Modulen haben keine Rolle; das Labor nimmt das Verstehen ab, die Energieanlage dient nur Modulen, das Habitat hebelt die Gefahren aus | Survival-Bausteine in einem Spiel, das keines ist | CREATE, UNDERSTAND | GDD 8, Frage 17 | 1 (Entscheidung), 5 |
 | S25 | Zu viel Automatik im Flug (Landeautomatik, Pulsantrieb, Leitstrahl, Notruf); der künstliche Horizont gehört eher zu Oliversum | Fliegen wird zum Zuschauen, EXPLORE verliert sein Gefühl | EXPLORE | GDD 7, VISION Abgrenzung | 1, 2 |
+| S26 | Die gebauten Tiere sind fast nur Kulisse (halten Abstand oder wandern; nur der Besucher am Schiff hat echtes Verhalten); GDD 9 verlangt nur ein nützliches Verhalten pro Planet; Pflanzen reagieren überall gleich (öffnen beim Puls) | Widerspricht Regel 7 („Hinweise, keine Kulisse“) | Regel 7, UNDERSTAND | GDD 9 | 5 |
+| S27 | Rätsel gleichförmig (drei von fünf: zur richtigen Zeit am richtigen Ort in die richtige Richtung schauen) und einstufig (wer den Ort findet, ist fast fertig); das Observatorium nutzt nicht die Regel von Pip | Verstehen schrumpft zum Finden; Regel 3 gebrochen | UNDERSTAND, Regel 3 | GDD 10 | 4 |
+| S28 | Ton ist Teil der Rätsel, aber ohne sichtbares Gegenstück | Wer schlecht hört oder ohne Ton spielt, kommt nicht weiter | – | GDD 11, Frage 33 | 4 |
 
 ## Welle 0 – Spieltest (vor allem anderen)
 
@@ -154,6 +157,8 @@ Billig, sofort, ohne Risiko.
 | 4.4 | **Resonanzfeld umbauen:** Die Reihe (2, 0, 3, 1) wird nicht mehr durch Probieren gefunden, sondern liest sich aus der Welt (etwa: die Kristalle klingen unterschiedlich hoch, die Reihe folgt der Tonhöhe; oder die Reihenfolge, in der das Polarlicht sie anstrahlt). Die Logik in `src/systems/resonance.ts` bleibt, die Daten in `src/data/puzzles.ts` bekommen die Hinweisquelle |
 | 4.5 | **Hinweisstufen von Brummel** (Frage 39): Richtung, Beobachtung, Verknüpfung, nach einigen Minuten ohne Fortschritt am Ort. Die Minuten legt der Spieltest fest. Texte in `src/data/brummel.ts` |
 | 4.6 | **Zeit vorspulen** im gelandeten Schiff oder im Habitat (Frage 27), damit niemand für das Schattenzeichen auf Dorn minutenlang wartet |
+| 4.7 (S27) | **Zwei Beobachtungen je Haupträtsel.** Jedes Haupträtsel verlangt, zwei Dinge zu verbinden, die man an verschiedenen Stellen gesehen hat. Beispiel Schatten auf Dorn: Die Stele zeigt das Zeichen, aber erst ein Fund an einer zweiten Stelle verrät, wozu es dient. Die Typen Umwelt und Erkundung aus GDD 10 kommen in mindestens einem Haupträtsel vor. Das Observatorium bekommt entweder die Bahnen als Regel von Pip (GDD 2) oder nutzt den weiten Sprung (4.3) |
+| 4.8 (S28) | **Sichtbares Gegenstück zu jedem Ton.** Der Empfänger zeigt die Stärke auch als Bild (Ausschlag oder Lissajous-Figur, Frage 31), die Kristalle auf Glas leuchten in ihrer Tonhöhe. Prüfung: Jedes Rätsel ist mit ausgeschaltetem Ton lösbar |
 
 **Abnahme:** Das Resonanzfeld wird im Spieltest durch Überlegen gelöst, nicht durch Reihenprobieren. Die Wartezeit auf Dorn liegt unter einer Minute.
 
@@ -166,7 +171,12 @@ Billig, sofort, ohne Risiko.
 2. Ziel je Körper: **eine wirklich neue Tierart**, der Rest Varianten einer Grundart (Farbe, Größe, Leuchten, ein Zustand mehr). Erste Varianten: der Krebs von Mira auf Glas gläsern, der Kristalldieb auf Esse glühend.
 3. Der Codex bekommt die Frage „Dieselbe Art? Was hat sie verändert?“ und verknüpft sie mit der Erkenntnis über das Netz (hängt von Welle 3 ab).
 
-**Abnahme:** Die Gesamtzahl der Arten steht im GDD, ist deutlich unter 60 und trägt dieselbe Geschichte.
+### S26: Jede Art verrät etwas
+- Regel für GDD 9 statt „ein nützliches Verhalten pro Planet“: **Jede Art hat mindestens ein Verhalten, das etwas verrät** (wo etwas liegt, wann etwas geschieht, was sich verändert hat). Fliehen und Wandern allein reichen nicht.
+- Für die gebauten Arten je ein solches Verhalten in den Daten ergänzen (`src/data/creatures/`), Zustände aus der vorhandenen Liste: der Kristalldieb versteckt wirklich (Lager, S7), die Echse flüchtet in Richtung Schatten (Dorn, S4), der Pinguin sammelt sich an Wärmequellen (Glas, S22), die Robbe taucht nur dort, wo das Eis dünn ist. Arten ohne solches Verhalten werden zu Varianten oder entfallen.
+- Pflanzen: je Körper eine andere Reaktion (Berührung, Wärme, Erschütterung, federnd), nicht überall „öffnet sich beim Puls“.
+
+**Abnahme:** Die Gesamtzahl der Arten steht im GDD, ist deutlich unter 60 und trägt dieselbe Geschichte. Ein Spieler nennt im Spieltest mindestens zwei Tiere, deren Verhalten ihm geholfen hat.
 
 ### S3: CREATE hohl? Etwas bauen, das etwas öffnet (Frage 38)
 - **Laderaum und Steuerung** ersetzen durch **Scheinwerfer** (Höhlen, Tiefe) und **Seilwinde** (Wrackteile heben, schwere Steine von Eingängen ziehen). Beide öffnen neue Orte.
