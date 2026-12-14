@@ -47,6 +47,9 @@ Neue Inhalte für Phase 7 (weitere Glas-Teile) und Phase 8 und 8b (Esse, Mycelia
 | S26 | Die gebauten Tiere sind fast nur Kulisse (halten Abstand oder wandern; nur der Besucher am Schiff hat echtes Verhalten); GDD 9 verlangt nur ein nützliches Verhalten pro Planet; Pflanzen reagieren überall gleich (öffnen beim Puls) | Widerspricht Regel 7 („Hinweise, keine Kulisse“) | Regel 7, UNDERSTAND | GDD 9 | 5 |
 | S27 | Rätsel gleichförmig (drei von fünf: zur richtigen Zeit am richtigen Ort in die richtige Richtung schauen) und einstufig (wer den Ort findet, ist fast fertig); das Observatorium nutzt nicht die Regel von Pip | Verstehen schrumpft zum Finden; Regel 3 gebrochen | UNDERSTAND, Regel 3 | GDD 10 | 4 |
 | S28 | Ton ist Teil der Rätsel, aber ohne sichtbares Gegenstück | Wer schlecht hört oder ohne Ton spielt, kommt nicht weiter | – | GDD 11, Frage 33 | 4 |
+| S29 | Ortsadressen mit alter Generator-Version führen still an einen falschen Ort; der Meeresgrund bringt die nächste Version | Ein geteilter Link, der falsch führt, ist schlimmer als einer, der nicht geht | Regel 6 | GDD 14 und 15 | 1 |
+| S30 | Das Meer wiederholt Balken und Gerätestufen (Tauchgerät I und II) | Verpasst den besten Ort für ein Wissens-Tor | UNDERSTAND, EXPLORE | GDD 15, Frage 22 | 4 |
+| S31 | Fast alle Fragen 25 bis 39 haben die Annahme „Ja“; ein Dutzend Funktionen ist stillschweigend eingeplant; GDD 16 doppelt OPEN_QUESTIONS | Der Umfang wächst gegen Regel 2, ohne dass jemand es beschlossen hat | Regel 2 | GDD 16, OPEN_QUESTIONS | 1 |
 
 ## Welle 0 – Spieltest (vor allem anderen)
 
@@ -88,6 +91,8 @@ Billig, sofort, ohne Risiko.
 | 1.8 (S18) | Regeln schärfen: Glas bekommt als Regel die Kälte mit Wärme zum Mitnehmen (siehe Welle 4, S4), Resonanz bleibt Rätsel. Mycelia bekommt eine Regel, die nur dort gilt (Vorschlag: Lautstärke und Erschütterung des Spielers steuern die Sporen, leise gehen). Tor zu Esse ohne Mycelia-Proben, damit Esse vor Mycelia baubar ist. Kürzung 5 der Roadmap neu fassen (Mycelia streichen vor Esse) | GDD 2 und 5, Roadmap Kürzungen |
 | 1.9 (S19) | GDD bereinigen: Verlaufsangaben („seit 0.1.x“, „bis 0.1.21“) in die Roadmap verschieben; im GDD bleibt nur, was gelten soll, und „gebaut“ oder „Vorschlag“ als Marke | GDD liest sich ohne Versionsnummern |
 | 1.10 (S21, S1) | Regel 1 schärfen: „Navigation zu Bekanntem ist erlaubt (Ziele, Heimweg, eigene Wegpunkte). Kein Marker zeigt auf etwas, das der Spieler noch nicht gefunden oder verstanden hat.“ Dazu im GDD den Kreislauf (Abschnitt 3, Schritt 3) umformulieren: „Der Spieler zieht einen Schluss, der Codex hält ihn fest“, und das Beispiel in Abschnitt 4 durch eines ersetzen, das man selbst schließen und in der Welt prüfen kann | VISION Regel 1 und GDD 3 und 4 angepasst |
+| 1.11 (S29) | Ein Link mit älterer Generator-Version zeigt einen Hinweis („Dieser Ort stammt aus einer älteren Welt“) statt eines falschen Ortes; der Betrachter zeigt keine Funde und Rätselorte als Markierung. Höhenänderungen (Meeresgrund, Phase 5b) werden gebündelt, damit neue Versionen selten bleiben | Alter Link im Browser geprüft, Hinweis erscheint |
+| 1.12 (S31) | Die Annahmen der Fragen 25 bis 41 in OPEN_QUESTIONS werden auf „Nein, bis dieser Plan sie aufruft“ gesetzt, außer denen, die hier als Schritt stehen. GDD 16 entfällt (die Liste steht in OPEN_QUESTIONS). Neue Regel im Abschnitt „Wie der Plan gepflegt wird“ (unten) | OPEN_QUESTIONS und GDD angepasst |
 
 ## Welle 2 – Marker-Drift stoppen (S2)
 
@@ -149,6 +154,11 @@ Billig, sofort, ohne Risiko.
 - Die Spalte „Woher kommt das Wissen“ in GDD 5 nennt künftig eine Beobachtung, kein Material.
 - Das Relais (Phase 8): Jedes Fragment verrät einen Teil des Weges oder der Bedienung. Der Schlüssel ist, was man weiß, nicht dass man alle fünf besitzt.
 
+### S30: Das Meer als Wissens-Tor
+- Erst nach der Entscheidung zu Frage 22 (lohnt sich die Tiefe?).
+- Pflanzen am Meeresgrund geben Luftblasen ab und füllen die Atemluft auf. In einer Linie gesetzt, bilden sie eine Spur in die Tiefe. Wer sie versteht, kommt ohne Tauchgerät II tiefer. Tauchgerät I bleibt für den Schelf; Tauchgerät II entfällt oder wird der bequeme Weg für die, die die Spur nicht finden.
+- Später, mit den Gezeiten (4.2): Bei Ebbe liegt ein Weg in die Tiefe frei.
+
 **Abnahme:** Ein Spieler beschreibt Dorn und Glas mit unterschiedlichen Verben („wandern“, „tragen“), nicht beide mit „Balken im Auge behalten“.
 
 ### S6: Rätsel fair machen
@@ -206,13 +216,13 @@ Billig, sofort, ohne Risiko.
 | Welle | Inhalt | Aufwand (grob) | Abhängig von |
 | --- | --- | --- | --- |
 | 0 | Spieltest | 1 Sitzung plus Testperson | – |
-| 1 | Entscheidungen und Texte | 2 bis 3 Sitzungen | – |
+| 1 | Entscheidungen, Texte und Adressen | 3 bis 4 Sitzungen | – |
 | 2 | Marker-Drift stoppen | 4 Sitzungen | 0 (Bestätigung) |
 | 3 | Vermutungs-Versuch auf Mira | 3 bis 4 Sitzungen plus Spieltest | 2 |
 | 4 | Finsternis, Gefahren, Rätsel fair, Vorspulen | 6 bis 8 Sitzungen | 0 |
 | 5 | Varianten, Bauen, Abbau, Brummel | 6 bis 8 Sitzungen | 3 (für Varianten und Brummel) |
 
-Bei 5 Stunden pro Woche sind das grob **10 bis 14 Wochen**. Das ist ehrlich gerechnet, nicht klein. Deshalb gilt die Reihenfolge: Welle 2 und 3 sind das, was das Spiel von seiner Idee trennt; wer nur zwei Wellen schafft, macht diese.
+Bei 5 Stunden pro Woche sind das grob **12 bis 16 Wochen**. Das ist ehrlich gerechnet, nicht klein. Deshalb gilt die Reihenfolge: Welle 2 und 3 sind das, was das Spiel von seiner Idee trennt; wer nur zwei Wellen schafft, macht diese.
 
 ## Was nicht in diesem Plan steht
 
@@ -223,5 +233,6 @@ Bei 5 Stunden pro Woche sind das grob **10 bis 14 Wochen**. Das ist ehrlich gere
 ## Wie der Plan gepflegt wird
 
 - Nach jeder Welle: Stand und Abnahme hier eintragen, betroffene Fragen in OPEN_QUESTIONS in „Entschieden“ verschieben, GDD an das Gebaute anpassen (Regel aus der Roadmap).
+- **Eine neue Idee nur gegen eine alte (S31):** Was neu in GDD oder OPEN_QUESTIONS kommt, nennt, was dafür entfällt. Annahmen für neue Fragen lauten „Nein“, bis ein Schritt dieses Plans sie aufruft.
 - Vor einer Messung, die verglichen werden soll, die Version in `package.json` erhöhen.
 - Ändert ein Schritt eine Höhe, braucht er einen neuen `GENERATOR_VERSION` und aktualisierte Golden Tests. Keiner der Schritte oben tut das; Gezeiten (4.2) und der Meeresgrund (Phase 5b) sind die Stellen, an denen man aufpassen muss.
