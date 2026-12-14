@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: 2026-12-13 · gehört zu [VISION.md](VISION.md), [GDD.md](GDD.md), [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md)
+Stand: 2026-12-14 · gehört zu [VISION.md](VISION.md), [GDD.md](GDD.md), [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md)
 
 ## Grundlage der Planung
 
@@ -423,7 +423,7 @@ Beschlossen am 13.12.2026 (VISION, Entscheidungen; GDD, Abschnitt 15). Kommt nac
 
 ## Phase 6 – Kapitel 1 (ca. 10–14 Wochen)
 
-- [ ] Dorn: Gelände, Palette, Pflanzen, Tiere, Sandsturm
+- [~] Dorn: Gelände, Palette, Pflanzen, Tiere, Sandsturm. Stand 0.1.47: Wüstenblumen, die sich beim Scan-Puls öffnen (`src/world/reactive.ts`, `src/data/reactive/dorn.ts`), und zwei Tierarten: die Echse flieht vor dem Spieler, der Skarabäus wandert in aller Ruhe (`src/world/creatures.ts`, `src/data/creatures/dorn.ts`). Im Browser geladen, Tiere und Blumen stehen am Startort. Offen: Sicht und Verhalten im Spieltest, Sandpartikel im Sturm
 - [~] Gefahrensystem mit Schutzbalken und Rücksetzen, Hitzeschutz I (0.1.39): Dorn am Tag brennt, ohne Hitzeschutz I läuft der Schutzbalken in 60 s ab (zu Fuß; im Schiff keine Hitze), dann wacht man beim Schiff auf (Notruf-Ablauf), nichts geht verloren. Hitzeschutz I ist ein Bauplan an der Forschungsstation (4 Mineralien, 3 Bioproben) und hält den Balken voll. Daten in `src/data/hazards.ts`, Logik in `src/systems/hazard.ts` (Tests), Anzeige `src/ui/heat.ts`. Schatten als zweiter Schutz (0.1.41): Im Schatten des Geländes, also wenn der Boden zwischen dem Fuß und der Sonne höher steht, bleibt der Balken voll (Strahl mit 24 Schritten bis 300 m, `inShade` in `src/systems/hazard.ts`, getestet). Offen: Spieltest; Schatten von Felsen und Bäumen nur, soweit sie im Gelände stehen
 - [x] Sandsturm auf Dorn (0.1.40): alle 480 Spielsekunden weht er 100 s lang, die Sicht schrumpft auf 90 m, und der Scanner gibt keine Antwort (F meldet das). Daten in `src/data/hazards.ts` (`storm`), Zeitregel in `src/systems/hazard.ts` (`inStorm`, getestet). Offen: der Sturm ist nur Sicht und Scanner, noch kein Schaden und keine Sandpartikel.
 - [x] Module: Habitat, Lager, Energieanlage, Labor (0.1.42): Baupläne an der Forschungsstation, aufgestellt mit P sechs Meter vor einem auf flachem Boden (kein Steilhang, kein Wasser, 12 m Abstand zu anderen Modulen). Habitat: Notruf weckt dort, und im Umkreis von 25 m hält einen auf Dorn keine Hitze auf. Lager: 60 Inventarplätze mehr. Energieanlage: Strom für das Labor im Umkreis von 50 m. Labor: betritt man seine Reichweite mit Strom, zeigt es die offene Frage. Daten in `src/data/modules.ts`, Logik in `src/systems/modules.ts` (Tests), Bauten in `src/world/modules.ts` (Platzhalter aus Grundformen). Offen: Spieltest, Scannerstation und Landeplattform (Glas), Gebäude auf Dorn gesehen
@@ -431,10 +431,12 @@ Beschlossen am 13.12.2026 (VISION, Entscheidungen; GDD, Abschnitt 15). Kommt nac
 - [~] Rätsel „Das Observatorium“ (Pip, 0.1.45): Vier Pfeiler um eine Sichtsäule, 14 m östlich des Startorts. Wer dort steht und durch die Säule auf Dorn blickt, wenn Dorn über dem Horizont steht, löst es: Dorns Signal liegt auf Frequenz 62 und wird mit dem Empfänger gefunden (Fragment `dorn-signal`). Offen: der Spieltest, ob Dorn oft genug über dem Horizont steht
 - [~] Rätsel „Die wandernden Schatten“ (Dorn, 0.1.45): Eine 14 m hohe Säule wirft ihren Schatten auf ein Zeichen im Sand, 10 m entfernt. Das Zeichen zeigt sich nur, wenn der Schatten es trifft: rund 70 s von etwa 22 Minuten, berechnet aus der Sonnenbahn auf Dorn. Wer dort steht und es liest (6 m), löst es; das Fragment liegt im Sand (`dorn-schatten`). Offen: der Spieltest der Fensterzeit (Hinweis von Brummel), und ob das Zeichen von Ferne gut zu sehen ist
 - [~] Signal-Empfänger (0.1.43): Im Schiff stimmt man mit [ und ] eine Frequenz (0 bis 100) ab und dreht die Nase auf ein Signal. Hält die Stärke 1,5 s, rastet der Empfänger ein: das Fragment wird sichtbar und steht im Codex. Die Stärke hängt von Abstimmung und Richtung ab, Reichweite 400 m. Daten in `src/data/finds/mira.ts` (`freq`, `hidden`), Logik in `src/systems/signal.ts` (Tests). Offen: der Spieltest, die Fragmente auf Pip, Dorn, Glas, Esse, und die Anzeige in der Planetenkarte
-- [~] Abschluss von Kapitel 1 (0.1.46): Die drei Fragmente (Mira, Dorn, Dorns Schatten) ergeben die Erkenntnis „Das Gerät auf Glas“ im Codex, mit der offenen Frage nach der Stelle auf Glas. Offen: Glas selbst ist noch eine Rohfassung ohne Fragment und Rätsel
-- [~] Feinschliff, Einstellungen (*aus Oliversum*): Grafikstufen Hoch, Mittel, Niedrig (0.1.44: Bildpunkte und Größe der Schattenkarte, im Startbildschirm sofort wirksam); Lautstärke war schon da (0.1.5). Offen: Tastenbelegung mit Konfliktprüfung
+- [~] Abschluss von Kapitel 1 (0.1.46): Die drei Fragmente (Mira, Dorn, Dorns Schatten) ergeben die Erkenntnis „Das Gerät auf Glas“ im Codex, mit der offenen Frage nach der Stelle auf Glas. Stand 0.1.47: Glas hat das Rätsel „Das Resonanzfeld“ (vier Kristalle im Ring im Tiefland, in der Reihe 2, 0, 3, 1 mit dem Scan-Puls anregen; eine Pause von 25 s oder ein falscher Kristall fängt die Reihe von vorn an; `src/systems/resonance.ts`, Daten in `src/data/puzzles.ts`) und das Fragment auf Frequenz 81. Der Codex-Eintrag „Das Resonanzfeld“ beantwortet die Frage nach der Stelle, die Erkenntnis „Das Gerät ist gefunden“ schließt sie. Offen: der Spieltest der ganzen Kette
+- [x] Feinschliff, Einstellungen (*aus Oliversum*): Grafikstufen Hoch, Mittel, Niedrig (0.1.44: Bildpunkte und Größe der Schattenkarte, im Startbildschirm sofort wirksam); Lautstärke war schon da (0.1.5). Tastenbelegung mit Konfliktprüfung (0.1.47): jede Handlung lässt sich im Startbildschirm auf eine andere Taste legen; liegt die Taste schon in demselben Bereich an, bietet die Liste das Tauschen an (`src/core/keys.ts`, `src/ui/keysettings.ts`). Die Tabellen der Steuerung zeigen die eigenen Tasten
 
 **Stand 0.1.44 (Phase 6):** Gebaut: Module (Habitat, Lager, Energieanlage, Labor, 0.1.42), der Signal-Empfänger mit dem ersten Echo (0.1.43), die Grafikstufen (0.1.44), Hitzeschutz und Schatten auf Dorn (0.1.39 und 0.1.41), Sandsturm als Sicht und Scanner (0.1.40). Offen, und damit nicht erledigt: Dorn mit Pflanzen und Tieren (noch kein Pflanzen- und Tierbestand, Sandpartikel im Sturm), „Das Observatorium“ auf Pip, „Die wandernden Schatten“ auf Dorn, die Fragmente auf Pip, Dorn und Glas, der Abschluss mit der Lage von Glas, die Tastenbelegung, und der Spieltest der ganzen Kette bis zur Abnahme. Mit den Modulen ist die offene Frage „Gebäude oder nur Upgrades“ (OPEN_QUESTIONS, Nr. 17) gebaut worden, ohne dass sie entschieden wäre.
+
+**Stand 0.1.47 (Phase 6):** Gebaut: Dorn mit Wüstenblumen und zwei Tierarten, die Tastenbelegung mit Konfliktprüfung, Glas mit Resonanzfeld und Fragment. Die Ortsbestimmung der Inhalte nimmt auf Dorn, Pip und Glas den ersten Landeort (Tiefland) als Bezugspunkt, weil diese Körper keinen Startort haben. Offen: der Spieltest der ganzen Kette, Sandpartikel im Sturm, und die Rätsel auf Pip und Dorn im Spieltest.
 
 **Abnahme:** Durchspielbar von der Bruchlandung bis zum Ende von Kapitel 1 in 3–5 Stunden.
 **Veröffentlichung:** v1.0.
@@ -454,6 +456,8 @@ Beschlossen am 13.12.2026: Der Pilzplanet kommt als fünfter Körper hinzu. Er i
 ## Phase 7 und 8 – Glas und Esse
 
 Je Planet: Gelände und Look, Gefahren-Tor, 3–4 Tierarten, reagierende Pflanzen, ein Haupträtsel, 2–3 Nebenorte, zugehörige Baupläne und Module. Phase 8 bringt zusätzlich das Relais und das Ende mit der Wahl (GDD, Abschnitt 1).
+
+**Stand 0.1.47, Glas:** Das Haupträtsel steht (Resonanzfeld, siehe Phase 6) und das Fragment mit Frequenz 81. Noch nicht gebaut: Tiere, Pflanzen, Gefahren-Tor und Module auf Glas.
 
 ## Wenn es zu lange dauert: Kürzungen in dieser Reihenfolge
 

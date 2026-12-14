@@ -118,7 +118,7 @@ Das Heimatsystem ist „Seed + Handarbeit“:
 
 ```
 src/
-  core/        Hauptschleife, Spielzeit, Ereignisbus, Eingabe
+  core/        Hauptschleife, Spielzeit, Ereignisbus, Eingabe, Tastenbelegung (`keys.ts`)
   universe/    Körper, Bahnen, Bezugssysteme
   gen/         Rauschen, Hash, Höhenfunktion (rein, ohne Three.js)
   terrain/     Quadtree, Chunk-Verwaltung, Worker
@@ -224,7 +224,7 @@ Stand der Übersicht: Oliversum 0.6.40 vom 8. Dezember 2026. Die Spalte „Phase
 | Ton und Musik im Browser erzeugt (Web Audio), ohne Dateien | `src/audio/sound.ts`, `music.ts` | 3 | als Grundlage für Klangflächen; beantwortet Frage 7 |
 | Detail pro Bildpunkt aus der Nähe (Körnung, kleine Unebenheiten) | `src/world/terrain.ts` (seit 0.6.13) | 3 | übernommen (11.12.2026) als Nahdetail in `src/render/detail.ts`, angepasst an den Toon-Look: nur die Farbe (Flecken und Tupfer mit fester Kante), keine Unebenheiten in den Normalen |
 | Spielstand mit Versionsnummer, Autosave, Export/Import | `src/save.ts` | 4 | IndexedDB statt localStorage; nur Abweichungen vom Seed speichern |
-| Tastenbelegung mit Konfliktprüfung je Lage | `src/input/bindings.ts` | 6 | – |
+| Tastenbelegung mit Konfliktprüfung je Lage | `src/input/bindings.ts` | 6 | übernommen (0.1.47) als `src/core/keys.ts`: Bereiche statt Lagen (zu Fuß, im Schiff, im Flug, Karten), Tausch bei Doppelbelegung, Escape, F2 und Browser-Tasten bleiben frei; Maustasten und Pfeiltasten sind fest |
 | Grafikstufen Hoch, Mittel, Niedrig (Pixeldichte, Schatten, Geländedetail) | `src/settings.ts`, `src/main.ts` (seit 0.6.37) | 6 | ohne Touch-Vorauswahl |
 
 **Bewusst nicht übernommen:** Einflusssphären und Kepler-Vorhersage für das Schiff, Navball, Manöverknoten, Treibstoff, Starrkörper-Physik für Schiff und Astronaut, Multiversum-Generator, Weltraumcenter, Mannschaft und mehrere Flugkörper, Ringe und Asteroidengürtel, Touch-Steuerung (Mobilgeräte sind laut VISION nicht in v1). Auch die Drehung der Körper mit Scheinkräften (`src/physics/spin.ts`) entfällt: Im mitdrehenden System aus Abschnitt 2.2 steht der Boden still. Sie dienen Oliversums Kern (Können beim Fliegen), nicht FRONTIERs (Verstehen). Code aus Benweltall wird nicht übernommen (eine Datei, Three.js r128); von dort stammt nur die Bestätigung, dass das mitdrehende Bezugssystem aus Abschnitt 2.2 sich gut anfühlt.

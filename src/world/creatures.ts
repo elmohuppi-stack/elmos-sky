@@ -1,9 +1,10 @@
-// Animals of the slice (Phase 5, GDD 9): two kinds, each a small state machine with the same shape: a state, a
-// timer, and a place it walks to. The curious visitor (besucher) walks to a landed ship and stops near it for a
-// while, then wanders off again. The crystal thief (dieb) wanders, and runs away when the walker comes close.
-// The rules are pure (step), the walking is here. Positions are unit directions on the planet, walked over the
+// Animals (Phase 5, GDD 9; Dorn in Phase 6): each kind is a small state machine with the same shape: a state, a timer,
+// and a place it walks to. The curious visitor (besucher) walks to a landed ship and stops near it for a while, then
+// wanders off again. The crystal thief (dieb), the crab, the desert lizard (echse) wander and run away when the walker
+// comes close. The snail and the sand beetle (skarabaeus) only wander, the snail slowly. The rules are pure (step),
+// the walking is here. Positions are unit directions on the planet, walked over the
 // ground with the planet's height (no Math.random: a seeded generator keeps every visit the same).
-import { BoxGeometry, CapsuleGeometry, Group, Matrix4, Mesh, SphereGeometry, Vector3 } from 'three';
+import { BoxGeometry, CapsuleGeometry, ConeGeometry, Group, Matrix4, Mesh, SphereGeometry, Vector3 } from 'three';
 import type { CreatureData, PlanetData, SiteData } from '../data/types';
 import type { Ground } from '../gen/height';
 import { toon } from '../render/toon';
@@ -55,13 +56,13 @@ export function step(kind: CreatureData['kind'], state: CreatureState, timer: nu
     if (state === 'wandert' && t <= 0) return { state: 'ruht', timer: CREATURE.restTime };
     return { state, timer: t };
   }
-  // the snail only wanders, slowly; it does not keep away
-  if (kind === 'schnecke') {
+  // the snail and the sand beetle only wander; they do not keep away
+  if (kind === 'schnecke' || kind === 'skarabaeus') {
     if (state === 'ruht' && t <= 0) return { state: 'wandert', timer: CREATURE.restTime * 2 };
     if (state === 'wandert' && t <= 0) return { state: 'ruht', timer: CREATURE.restTime };
     return { state, timer: t };
   }
-  // dieb and krebs: they keep away from the walker
+  // dieb, krebs and echse: they keep away from the walker
   if (state !== 'flieht' && c.walkerDist < CREATURE.fleeReach) return { state: 'flieht', timer: CREATURE.fleeTime };
   if (state === 'flieht' && t <= 0) return { state: 'ruht', timer: CREATURE.restTime };
   if (state === 'ruht' && t <= 0) return { state: 'wandert', timer: CREATURE.restTime };
@@ -213,6 +214,8 @@ export class Creatures {
 function build(g: Group, kind: CreatureData['kind']): Group[] {
   if (kind === 'krebs') return buildKrebs(g);
   if (kind === 'schnecke') return buildSchnecke(g);
+  if (kind === 'echse') return buildEchse(g);
+  if (kind === 'skarabaeus') return buildSkarabaeus(g);
   const body = toon({ color: kind === 'besucher' ? 0xe8d9b8 : 0x3d3f57 });
   const accent = toon({ color: kind === 'besucher' ? 0x7fcf53 : 0x8ff0ff });
   const b = new Mesh(new CapsuleGeometry(0.28, 0.5, 4, 8), body);
@@ -304,4 +307,66 @@ function buildSchnecke(g: Group): Group[] {
     if (o instanceof Mesh) o.castShadow = true;
   });
   return [];
+}
+
+/** a desert lizard on four legs (Phase 6): a sand-coloured body with a dark back, a long tail and two eyes */
+function buildEchse(g: Group): Group[] {
+  const skin = toon({ color: 0xd49a55 });
+  const back = toon({ color: 0x7a4a2c });
+  const body = new Mesh(new CapsuleGeometry(0.2, 0.7, 4, 8), skin);
+  body.rotation.x = Math.PI / 2;
+  body.position.y = 0.45;
+  g.add(body);
+  const ridge = new Mesh(new BoxGeometry(0.1, 0.06, 0.9), back);
+  ridge.position.set(0, 0.64, 0);
+  g.add(ridge);
+  // the tail points backwards: the cone's tip is turned to -Z
+  const tail = new Mesh(new ConeGeometry(0.12, 0.8, 6), skin);
+  tail.rotation.x = -Math.PI / 2;
+  tail.position.set(0, 0.42, -0.75);
+  g.add(tail);
+  const head = new Mesh(new SphereGeometry(0.2, 10, 8), skin);
+  head.position.set(0, 0.5, 0.6);
+  g.add(head);
+  for (const x of [-0.12, 0.12]) {
+    const eye = new Mesh(new SphereGeometry(0.05, 6, 4), back);
+    eye.position.set(x, 0.6, 0.78);
+    g.add(eye);
+  }
+  const legs = [
+    legPivot(g, -0.24, 0.3, 0.38, skin),
+    legPivot(g, 0.24, 0.3, 0.38, skin),
+    legPivot(g, -0.24, -0.3, 0.38, skin),
+    legPivot(g, 0.24, -0.3, 0.38, skin),
+  ];
+  g.traverse((o) => {
+    if (o instanceof Mesh) o.castShadow = true;
+  });
+  return legs;
+}
+
+/** a sand beetle on four legs (Phase 6): a dark domed back with a pale stripe, a small head */
+function buildSkarabaeus(g: Group): Group[] {
+  const shell = toon({ color: 0x4a3626 });
+  const stripe = toon({ color: 0xc9a06a });
+  const back = new Mesh(new SphereGeometry(0.38, 12, 8), shell);
+  back.scale.set(1, 0.6, 1.2);
+  back.position.y = 0.35;
+  g.add(back);
+  const line = new Mesh(new BoxGeometry(0.07, 0.03, 0.6), stripe);
+  line.position.set(0, 0.6, 0);
+  g.add(line);
+  const head = new Mesh(new SphereGeometry(0.16, 8, 6), shell);
+  head.position.set(0, 0.3, 0.5);
+  g.add(head);
+  const legs = [
+    legPivot(g, -0.3, 0.2, 0.3, shell),
+    legPivot(g, 0.3, 0.2, 0.3, shell),
+    legPivot(g, -0.3, -0.2, 0.3, shell),
+    legPivot(g, 0.3, -0.2, 0.3, shell),
+  ];
+  g.traverse((o) => {
+    if (o instanceof Mesh) o.castShadow = true;
+  });
+  return legs;
 }

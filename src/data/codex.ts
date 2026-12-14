@@ -122,6 +122,20 @@ export const CODEX_ENTRIES: CodexEntryData[] = [
     photoText: 'Auf dem Foto liegt das Bruchstück im Sand, dort wo das Zeichen war.',
   },
   {
+    id: 'resonanzfeld',
+    name: 'Das Resonanzfeld',
+    category: 'struktur',
+    text: 'Vier Kristalle stehen im Kreis auf dem Eis. Regt der Scan-Puls sie einzeln an, klingt jeder mit seinem eigenen Ton, und wer sie in der richtigen Reihe anregt, bringt alle vier zusammen zum Klingen. Das Feld antwortet mit einer Frequenz, die zu den Bruchstücken passt.',
+    photoText: 'Auf dem Foto stehen die vier Kristalle im Kreis, und ihr Licht sammelt sich in der Mitte.',
+  },
+  {
+    id: 'signalfragment-glas',
+    name: 'Signalfragment von Glas',
+    category: 'signal',
+    text: 'Ein Bruchstück aus dem Eis am Fuß des Kristallrings. Es gehört zum Gerät, dessen Teile die anderen Fragmente sind. Die Platine summt auf Frequenz 81.',
+    photoText: 'Auf dem Foto liegt das Bruchstück im Eis, und die Platine schimmert hellblau.',
+  },
+  {
     id: 'signalfragment',
     name: 'Signalfragment',
     category: 'signal',

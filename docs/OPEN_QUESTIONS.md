@@ -26,7 +26,7 @@ Die Dokumente treffen an diesen Stellen eine Annahme. Jede Annahme lässt sich �
 | Dauer eines Tages auf Mira? (früher Frage 10) | **20 Minuten** | 2026-12-13 |
 | Kreativ- oder Fotomodus ohne Gefahren in v1? (früher Frage 11) | **Nein** | 2026-12-13 |
 | Schiff kann später tauchen? (früher Frage 21) | **Ja**, als Upgrade, nach dem Tauch-Test (Phase 5b) | 2026-12-13 |
-| Tasten? (früher Frage 20) | **Unsere Belegung bleibt** (F Puls, E Analyse und Einsteigen) | 2026-12-13 |
+| Tasten? (früher Frage 20) | **Unsere Belegung bleibt** als Standard (F Puls, E Analyse und Einsteigen). Seit 0.1.47 lässt sich jede Taste im Startbildschirm ändern, mit Konfliktprüfung | 2026-12-13 |
 | Woher kommen 3D-Modelle? (früher Frage 6) | **Aus Grundformen im Code**, keine Modelldateien. Empfehlung von Claude, zugestimmt | 2026-12-13 |
 | Sechs Welten mit Ozean? | **Nein**: kein eigener Ozeanplanet. Zusätzlich kommt **Mycelia** (Pilzplanet) dazu, siehe unten | 2026-12-13 |
 | Pilzplanet Mycelia? (früher Frage 19) | **Ja**, als fünfter Körper nach Esse (Phase 8b). Das erweitert den Umfang, siehe Roadmap | 2026-12-13 |

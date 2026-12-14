@@ -39,3 +39,34 @@ export const RUIN = {
   /** the research milestone it leaves behind */
   milestone: 'schatten',
 };
+
+/**
+ * Das Resonanzfeld (Glas, Phase 6, Abschluss): vier Kristalle auf einem Ring, in Metern vom Tiefland-Startort. Ein
+ * Scan-Puls nahe genug bei einem Kristall lässt ihn klingen; in der richtigen Reihe klingen alle vier, und das Feld
+ * antwortet. Die Reihe ist nicht im Kreis: Ost, Nord, West, Süd sind die Zahlen 0 bis 3 der Kristalle.
+ */
+export const RESONANZ = {
+  id: 'resonanzfeld',
+  body: 'glas',
+  /** the ring's centre, metres east and north of the start site (the codex names it as the place of the device) */
+  centre: { east: 0, north: 9 },
+  /** the four crystals, metres east and north of the start site; their numbers are the list's order (0 to 3) */
+  kristalle: [
+    { east: 6, north: 9 },
+    { east: 0, north: 15 },
+    { east: -6, north: 9 },
+    { east: 0, north: 3 },
+  ],
+  /** the order in which they must ring (the crystals' numbers) */
+  reihe: [2, 0, 3, 1],
+  /** how close the pulse must start to a crystal to ring it, m */
+  reach: 4,
+  /** seconds the next crystal of the order may take before the order starts again */
+  window: 25,
+  /** the research milestone it leaves behind: the Glas fragment is heard after it */
+  milestone: 'resonanz',
+  /** the Brummel hint after the first wrong ring, once */
+  hinweis: 'Brummel: Die Kristalle klingen nach, wenn man sie anregt, und der Ton läuft weiter. Die Reihe folgt keinem Kreis. Versuchen Sie es mit einem Sprung.',
+  /** the message when the field answers */
+  geloest: 'Das Feld antwortet: Alle vier Kristalle klingen zusammen, und im Eis am Fuß des Rings liegt ein Bruchstück.',
+};

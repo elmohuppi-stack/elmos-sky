@@ -51,4 +51,12 @@ export const INSIGHTS: InsightData[] = [
       place: 'Auf Glas, im Tiefland, dorthin, wo die Frequenzen zusammenlaufen',
     },
   },
+  // the answer to the open question (Phase 6, the resonance field on Glas): the device is the field, at the Tiefland
+  {
+    id: 'geraet-auf-glas',
+    title: 'Das Gerät ist gefunden',
+    needs: ['resonanzfeld', 'signalfragment-glas'],
+    answers: ['lage-von-glas'],
+    text: 'Der Kristallring im Tiefland ist das Gerät. Die Kristalle klingen nur in einer festen Reihe zusammen, und das Feld sendet auf Frequenz 81, dem Ton des Bruchstücks vom Eis. Das Gerät ist vollständig, wenn man die Reihe kennt.',
+  },
 ];

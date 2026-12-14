@@ -14,9 +14,12 @@ export interface Spot {
   pos: Vector3;
 }
 
-/** the start site's direction and its east and north axes on the sphere */
+/**
+ * the start site's direction and its east and north axes on the sphere. Mira has a start site; the other bodies have
+ * spawn places only, and their content is placed from the first one (Tiefland, data/sites/planets.ts).
+ */
 export function frameOf(p: PlanetData, sites: SiteData[]) {
-  const start = sites.find((s) => s.body === p.id && s.kind === 'start');
+  const start = sites.find((s) => s.body === p.id && s.kind === 'start') ?? sites.find((s) => s.body === p.id && s.kind === 'spawn');
   if (!start) return null;
   const up = new Vector3(start.dir.x, start.dir.y, start.dir.z).normalize();
   const ref = Math.abs(up.y) > 0.9 ? new Vector3(1, 0, 0) : Y;

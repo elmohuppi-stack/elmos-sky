@@ -1,5 +1,7 @@
-// Keyboard and mouse. Keys by physical position (KeyboardEvent.code), so WASD works on every layout.
-// Mouse movement counts only while the pointer is locked to the canvas.
+// Keyboard and mouse. The game asks for actions (core/keys.ts), and the key map says which key answers each one, so
+// the player's own keys work everywhere. Keys are read by physical position (KeyboardEvent.code), so WASD works on
+// every layout. Mouse movement counts only while the pointer is locked to the canvas.
+import type { Keymap } from './keys';
 
 export class Input {
   private down = new Set<string>();
@@ -8,7 +10,7 @@ export class Input {
   private dy = 0;
   private wheelY = 0;
 
-  constructor(private canvas: HTMLCanvasElement) {
+  constructor(private canvas: HTMLCanvasElement, readonly keys: Keymap) {
     addEventListener('keydown', (e) => {
       // keys with a default action in the browser are kept from it while playing; Cmd combinations never
       if (e.metaKey) return;
@@ -34,22 +36,23 @@ export class Input {
     });
   }
 
-  held(code: string): boolean {
-    return this.down.has(code);
+  /** the action's key (or one of its fixed keys) is held */
+  held(action: string): boolean {
+    return this.keys.codes(action).some((c) => this.down.has(c));
   }
 
-  /** any of these keys held */
-  any(...codes: string[]): boolean {
-    return codes.some((c) => this.down.has(c));
-  }
-
-  /** -1, 0 or 1 from two groups of keys, e.g. axis(['KeyS', 'ArrowDown'], ['KeyW', 'ArrowUp']) */
-  axis(minus: string[], plus: string[]): number {
-    return (this.any(...plus) ? 1 : 0) - (this.any(...minus) ? 1 : 0);
+  /** -1, 0 or 1 from two actions, e.g. axis('zurueck', 'vor') */
+  axis(minus: string, plus: string): number {
+    return (this.held(plus) ? 1 : 0) - (this.held(minus) ? 1 : 0);
   }
 
   /** pressed since the last call to endFrame */
-  hit(code: string): boolean {
+  hit(action: string): boolean {
+    return this.keys.codes(action).some((c) => this.hits.has(c));
+  }
+
+  /** a key that is not an action (Escape, F2): pressed since the last call to endFrame */
+  hitKey(code: string): boolean {
     return this.hits.has(code);
   }
 

@@ -305,7 +305,7 @@ export interface DepositData {
 export interface ReactivePlantData {
   id: string;
   body: string;
-  kind: 'sporenpilz' | 'sprungpflanze' | 'signalpflanze';
+  kind: 'sporenpilz' | 'sprungpflanze' | 'signalpflanze' | 'wuestenblume';
   /** metres east and north of the start site */
   east: number;
   north: number;
@@ -328,7 +328,7 @@ export interface CaveData {
 export interface CreatureData {
   id: string;
   body: string;
-  kind: 'besucher' | 'dieb' | 'krebs' | 'schnecke';
+  kind: 'besucher' | 'dieb' | 'krebs' | 'schnecke' | 'echse' | 'skarabaeus';
   /** metres east and north of the start site */
   east: number;
   north: number;

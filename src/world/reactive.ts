@@ -1,6 +1,7 @@
 // Reactive plants (Phase 5, GDD 9): plants that answer to the player and the ship. Three kinds, each a small
 // state machine (the rules are pure and tested, step()):
 // - Sporenpilz: closed; the scan pulse passing within reach opens it for a while: its cap lifts and it glows.
+//   The desert flower (wuestenblume, Phase 6, Dorn) does the same with its own shape.
 // - Sprungpflanze: upright; the walker coming near bends it, and it springs up with a jump, then rests.
 // - Signalpflanze: its leaves turn to the cave when the ship's pulse reaches it (the slice's puzzle), for a while.
 // A plant that starts to turn sends a signal (onSignal). No DOM; the scan pulse arrives as ping() from main.ts.
@@ -39,7 +40,7 @@ export interface Context {
  */
 export function step(kind: ReactivePlantData['kind'], state: PlantState, timer: number, dt: number, c: Context): { state: PlantState; timer: number } {
   const t = timer - dt;
-  if (kind === 'sporenpilz') {
+  if (kind === 'sporenpilz' || kind === 'wuestenblume') {
     if (state === 'zu' && c.pinged) return { state: 'offen', timer: REACT.sporeTime };
     if (state === 'offen' && t <= 0) return { state: 'zu', timer: 0 };
   } else if (kind === 'sprungpflanze') {
@@ -105,7 +106,7 @@ export class ReactivePlants {
     for (const pl of this.list) {
       const kind = pl.data.kind;
       if (kind === 'signalpflanze' && !fromShip) continue;
-      const reach = kind === 'signalpflanze' ? REACT.signalReach : kind === 'sporenpilz' ? REACT.sporeReach : 0;
+      const reach = kind === 'signalpflanze' ? REACT.signalReach : kind === 'sporenpilz' || kind === 'wuestenblume' ? REACT.sporeReach : 0;
       if (reach && pl.spot.pos.distanceTo(origin) <= reach) pl.pinged = true;
     }
   }
@@ -126,7 +127,7 @@ export class ReactivePlants {
   /** the parts for the state: cap lifted, plant bent and jumping, leaves turned to the cave and glowing */
   private pose(pl: Plant) {
     const s = pl.state;
-    if (pl.data.kind === 'sporenpilz') {
+    if (pl.data.kind === 'sporenpilz' || pl.data.kind === 'wuestenblume') {
       const open = s === 'offen' ? 1 : 0;
       pl.cap!.rotation.x = -0.7 * open;
       pl.glow.color.setRGB(0.5 * open, 0.85 * open, 0.9 * open);
@@ -165,6 +166,12 @@ interface Part {
 }
 
 const SHAPES: Record<ReactivePlantData['kind'], Part[]> = {
+  // a desert flower: a grey-green stalk, a cup of red-orange petals that opens, a yellow core that glows
+  wuestenblume: [
+    { geo: () => new CylinderGeometry(0.05, 0.07, 0.6, 6), at: [0, 0.3, 0], color: 0x8a9a5a, part: 'base' },
+    { geo: () => new CylinderGeometry(0.36, 0.14, 0.2, 8), at: [0, 0, 0], color: 0xe0745a, part: 'cap' },
+    { geo: () => new SphereGeometry(0.12, 8, 6), at: [0, 0.1, 0], color: 'glow', part: 'cap' },
+  ],
   sporenpilz: [
     { geo: () => new CylinderGeometry(0.07, 0.09, 0.6, 8), at: [0, 0.3, 0], color: 0xe8dcc0, part: 'base' },
     { geo: () => new CylinderGeometry(0.42, 0.22, 0.14, 12), at: [0, 0, 0], color: 0xb0688a, part: 'cap' },

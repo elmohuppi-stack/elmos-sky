@@ -15,7 +15,9 @@ import { Terrain } from '../terrain/terrain';
 import { MIRA_DEPOSITS } from '../data/deposits/mira';
 import { MIRA_CAVE } from '../data/cave/mira';
 import { MIRA_REACTIVE } from '../data/reactive/mira';
+import { DORN_REACTIVE } from '../data/reactive/dorn';
 import { MIRA_CREATURES } from '../data/creatures/mira';
+import { DORN_CREATURES } from '../data/creatures/dorn';
 import { Cave } from './cave';
 import { Creatures } from './creatures';
 import { Deposits } from './deposits';
@@ -84,7 +86,7 @@ export class Body {
     }
     this.finds = new Finds(p, this.ground, finds, sites);
     this.group.add(this.finds.group);
-    this.puzzles = new PuzzleView(p, this.ground);
+    this.puzzles = new PuzzleView(p, this.ground, sites);
     this.group.add(this.puzzles.group);
     this.deposits = new Deposits(p, this.ground, MIRA_DEPOSITS, sites);
     this.group.add(this.deposits.group);
@@ -92,9 +94,9 @@ export class Body {
     this.cave = caveData ? new Cave(p, this.ground, caveData, sites) : null;
     if (this.cave) this.group.add(this.cave.group);
     const entrance = this.cave?.entrance;
-    this.reactive = new ReactivePlants(p, this.ground, MIRA_REACTIVE, sites, entrance ? { pos: entrance, dir: entrance.clone().normalize() } : null);
+    this.reactive = new ReactivePlants(p, this.ground, [...MIRA_REACTIVE, ...DORN_REACTIVE], sites, entrance ? { pos: entrance, dir: entrance.clone().normalize() } : null);
     this.group.add(this.reactive.group);
-    this.creatures = new Creatures(p, this.ground, MIRA_CREATURES, sites);
+    this.creatures = new Creatures(p, this.ground, [...MIRA_CREATURES, ...DORN_CREATURES], sites);
     this.group.add(this.creatures.group);
     const blocked = (d: Dir) => this.finds.blocks(d);
     this.props = buildProps(p, this.ground, sites, blocked);
