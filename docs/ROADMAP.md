@@ -443,7 +443,7 @@ Beschlossen am 13.12.2026 (VISION, Entscheidungen; GDD, Abschnitt 15). Kommt nac
 
 ## Phase 8b – Mycelia (Schätzung, ca. 8–10 Wochen)
 
-Beschlossen am 13.12.2026: Der Pilzplanet kommt als fünfter Körper hinzu. Er ist ein eigener Inhalt, dessen Aufwand so hoch angesetzt wird wie Glas. Die Schätzung ist grob und wird nach Phase 7 neu festgelegt.
+Beschlossen am 13.12.2026: Der Pilzplanet kommt als fünfter Körper hinzu. Im Spiel liegt Mycelia vor Esse (GDD, Abschnitt 2, seit 14.12.2026), weil Esse das Relais und das Ende trägt; gebaut wird er trotzdem nach Esse. Er ist ein eigener Inhalt, dessen Aufwand so hoch angesetzt wird wie Glas. Die Schätzung ist grob und wird nach Phase 7 neu festgelegt.
 
 - [ ] Gelände, Palette violett und türkis, Biolumineszenz, Pilzwälder, Höhle mit Pilzen
 - [ ] Gefahr als Tor (Vorschlag: Sporen, Atemschutz) und Schutzbalken
