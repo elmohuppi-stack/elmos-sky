@@ -5,7 +5,7 @@
 import { AdditiveBlending, BoxGeometry, DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, Quaternion, SphereGeometry, Vector3 } from 'three';
 import type { CaveData, PlanetData, SiteData } from '../data/types';
 import type { Ground } from '../gen/height';
-import type { Collider } from '../player/walker';
+import type { Collider, Shell } from '../player/walker';
 import { toon } from '../render/toon';
 import { frameOf, spotAt } from './place';
 
@@ -20,6 +20,8 @@ export class Cave {
   readonly machine: Vector3;
   /** the walls and the machine, for walking */
   readonly colliders: Collider[] = [];
+  /** the dome, for the camera: it must not look through the stone */
+  readonly shells: Shell[];
   private glow: MeshBasicMaterial;
   /** the lamp in the room's roof and its halo (Phase 5): the room is lit by it, and it brightens with the machine */
   private lamp: MeshBasicMaterial;
@@ -103,6 +105,8 @@ export class Cave {
     }
     this.colliders.push({ center: this.local(0, 0.5, -data.machine), radius: 1.0 });
     this.machine = this.local(0, 0.5, -data.machine);
+    // the dome for the camera: its centre is the dome's (0, 0.2, 0), its opening faces +Z (fwd)
+    this.shells = [{ center: this.local(0, 0.2, 0), radius: R, up: up.clone().normalize(), open: fwd.clone().normalize(), openCos: Math.cos(OPENING) }];
   }
 
   /** a point in the cave's own frame (metres), in the planet frame */

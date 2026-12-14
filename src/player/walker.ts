@@ -11,6 +11,18 @@ export interface Collider {
   radius: number;
 }
 
+/** a dome of stone (a cave): the camera stays outside its wall, but may look through the opening */
+export interface Shell {
+  /** centre in the planet frame */
+  center: Vector3;
+  radius: number;
+  /** the dome's up (planet frame, unit): only the half above it is stone */
+  up: Vector3;
+  /** horizontal direction of the opening (planet frame, unit) and the cosine of its half angle */
+  open: Vector3;
+  openCos: number;
+}
+
 export interface WalkWorld {
   radius: number;
   /** surface gravity, m/s² */
@@ -18,6 +30,8 @@ export interface WalkWorld {
   seaLevel: number | null;
   height(d: Dir): number;
   colliders: Collider[];
+  /** domes the camera must not look through (Phase 5, the cave) */
+  shells?: Shell[];
 }
 
 /** tuning; the debug panel changes these at runtime */

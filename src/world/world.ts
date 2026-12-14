@@ -105,7 +105,7 @@ export class Body {
     if (this.scatter) this.group.add(this.scatter.group);
     this.rim = !p.airless && !p.sky.air ? new PlainRim(p.radius, new Color(p.sky.zenith).lerp(new Color(p.sky.horizon), 0.4).getHex()) : null;
     if (this.rim) this.group.add(this.rim.mesh);
-    this.walk = { radius: p.radius, g: p.g, seaLevel: p.seaLevel, height: this.ground.height, colliders: [...this.props.colliders, ...this.finds.colliders, ...(this.cave?.colliders ?? [])] };
+    this.walk = { radius: p.radius, g: p.g, seaLevel: p.seaLevel, height: this.ground.height, colliders: [...this.props.colliders, ...this.finds.colliders, ...(this.cave?.colliders ?? [])], shells: this.cave?.shells ?? [] };
   }
 
   /** builds everything around the eye, for the start: plants and rocks at once, the ground when the workers are done */
