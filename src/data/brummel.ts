@@ -1,6 +1,8 @@
 // Brummel, the ship's computer (Phase 5): a dry, friendly voice with a little humour, in German only. It speaks
 // in short notes (toast, prefixed "Brummel:") at the moments the player needs a hint; never more than one line.
 export const BRUMMEL = {
+  observatorium: 'Brummel: Eine Säule mit Schlitz und vier Pfeiler im Kreis. Sie wartet auf etwas am Himmel. Sehen Sie nach, wo Dorn steht.',
+  schatten: 'Brummel: Im Sand liegt ein Zeichen, das nur im Schatten der Säule erscheint. Der Schatten wandert. Warten Sie, bis er den Sand trifft, und lesen Sie das Zeichen dann.',
   signal: 'Brummel: Ein Signal aus dem Sand. Stimmen Sie den Empfänger mit [ und ] ab und drehen Sie die Nase darauf, bis es klar kommt.',
   begruessung: 'Brummel: Guten Tag. Ich bin der Bordcomputer. Der Absturz war nicht Ihre Schuld, das Triebwerk schon.',
   steuerung: 'Brummel: Mit W, A, S, D gehen Sie, mit der Maus sehen Sie sich um. Alle Tasten stehen unter Steuerung, auf dem Startbildschirm.',

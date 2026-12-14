@@ -8,6 +8,17 @@ import type { FindData } from '../types';
 export const DORN_FINDS: FindData[] = [
   { id: 'dorn-ring', body: 'dorn', entry: 'steinring', shape: 'marker', dir: { x: 0.52, y: 0.41, z: 0.75 } },
   { id: 'dorn-glas', body: 'dorn', entry: 'sandglas', shape: 'marker', dir: { x: 0.49, y: 0.44, z: 0.76 } },
+  // the observatory's fragment (Phase 6, GDD section 10): Dorn's signal on frequency 62, buried 60 m from the start
+  // place; the receiver hears it once the observatory on Pip has named the frequency
+  {
+    id: 'dorn-signal', body: 'dorn', entry: 'signalfragment-dorn', shape: 'wreck', freq: 62, hidden: true, needs: 'observatorium',
+    dir: { x: 0.57084794, y: 0.75818115, z: -0.31510946 },
+  },
+  // the shadow ruin's fragment: where the sign lies, shown once the shadow has been read there
+  {
+    id: 'dorn-schatten', body: 'dorn', entry: 'signalfragment-schatten', shape: 'wreck', hidden: true, needs: 'schatten',
+    dir: { x: 0.57957003, y: 0.76394596, z: -0.28369905 },
+  },
 ];
 
 export const ESSE_FINDS: FindData[] = [

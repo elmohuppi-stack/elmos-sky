@@ -204,6 +204,8 @@ export interface FindData {
   freq?: number;
   /** hidden until the signal receiver has locked it: it is no target and stands out of sight until then */
   hidden?: boolean;
+  /** a research milestone that must stand first (a puzzle solved): the find shows, or the receiver hears it, from then on */
+  needs?: string;
 }
 
 /** how a ship flies: arcade values, tuned while playing (debug panel); speeds m/s, accelerations m/s² */

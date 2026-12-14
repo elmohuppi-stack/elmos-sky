@@ -21,6 +21,7 @@ import { Creatures } from './creatures';
 import { Deposits } from './deposits';
 import { Finds } from './finds';
 import { ModuleView } from './modules';
+import { PuzzleView } from './puzzles';
 import type { PlacedModule } from '../systems/modules';
 import { ReactivePlants } from './reactive';
 import { buildProps, disposeProps, type Props } from './props';
@@ -40,6 +41,8 @@ export class Body {
   readonly creatures: Creatures;
   /** plants that react to the scan pulse, the walker and the ship (Phase 5) */
   readonly reactive: ReactivePlants;
+  /** the puzzles' places on this body (Phase 6): the observatory on Pip, the shadow ruin on Dorn */
+  readonly puzzles: PuzzleView;
   /** the functional modules placed on this body (Phase 6); none until one stands here */
   private modules: ModuleView | null = null;
   /** plants and rocks; none on an airless body */
@@ -81,6 +84,8 @@ export class Body {
     }
     this.finds = new Finds(p, this.ground, finds, sites);
     this.group.add(this.finds.group);
+    this.puzzles = new PuzzleView(p, this.ground);
+    this.group.add(this.puzzles.group);
     this.deposits = new Deposits(p, this.ground, MIRA_DEPOSITS, sites);
     this.group.add(this.deposits.group);
     const caveData = MIRA_CAVE.find((c) => c.body === p.id);
@@ -139,7 +144,7 @@ export class Body {
 
   /** only the fixed obstacles: trees and rocks, for the ship */
   get fixedColliders(): Collider[] {
-    return [...this.props.colliders, ...this.finds.colliders, ...(this.scatter?.colliders ?? []), ...(this.cave?.colliders ?? []), ...(this.modules?.colliders ?? [])];
+    return [...this.props.colliders, ...this.finds.colliders, ...(this.scatter?.colliders ?? []), ...(this.cave?.colliders ?? []), ...(this.modules?.colliders ?? []), ...this.puzzles.colliders];
   }
 
   private refreshColliders() {
@@ -157,6 +162,7 @@ export class Body {
     this.creatures.dispose();
     this.scatter?.dispose();
     this.modules?.dispose();
+    this.puzzles.dispose();
     this.rim?.dispose();
     this.group.removeFromParent();
   }

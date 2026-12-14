@@ -70,7 +70,9 @@ export class Finds {
   readonly colliders: Collider[] = [];
   readonly targets: ScanTarget[] = [];
   /** the signal sources (Phase 6, systems/signal.ts): what the receiver can tune to, by find */
-  readonly signals: { id: string; entry: string; freq: number; pos: Vector3 }[] = [];
+  readonly signals: { id: string; entry: string; freq: number; pos: Vector3; needs?: string }[] = [];
+  /** hidden finds that a milestone shows (a puzzle solved), by the milestone */
+  private gates: { id: string; needs: string }[] = [];
   /** finds the receiver has not locked yet: no target, and out of sight */
   private hidden = new Set<string>();
   private parts = new Map<string, Group>();
@@ -90,6 +92,7 @@ export class Finds {
     const start = sites.find((s) => s.body === p.id && s.kind === 'start');
     const veins: { f: FindData; goal: FindData }[] = [];
     for (const f of mine) if (f.hidden) this.hidden.add(f.id);
+    for (const f of mine) if (f.hidden && f.needs && f.freq === undefined) this.gates.push({ id: f.id, needs: f.needs });
     for (const f of mine) {
       if (f.shape === 'stele') this.stele(f, start ? v3(start.dir) : null);
       else if (f.shape === 'wreck') this.wreck(f);
@@ -113,6 +116,11 @@ export class Finds {
   /** the targets the scanner and the codex see: hidden finds are none of them until the receiver locks */
   visibleTargets(): ScanTarget[] {
     return this.targets.filter((t) => !this.hidden.has(t.find));
+  }
+
+  /** the hidden finds (not signals) that the milestone shows */
+  gatedBy(milestone: string): string[] {
+    return this.gates.filter((g) => g.needs === milestone).map((g) => g.id);
   }
 
   /** not yet locked by the receiver */
@@ -154,7 +162,7 @@ export class Finds {
     this.colliders.push({ center: pos.clone().addScaledVector(up, 0.5), radius: 1.6 });
     this.targets.push({ find: f.id, entry: f.entry, body: this.p.id, shape: f.shape, pos: pos.clone().addScaledVector(up, 0.8), radius: 2.0, voice: 1, index: 0 });
     this.keepOut.push({ centre: pos, r: 6, points: [], pr: 0 });
-    if (f.freq !== undefined) this.signals.push({ id: f.id, entry: f.entry, freq: f.freq, pos: pos.clone().addScaledVector(up, 0.8) });
+    if (f.freq !== undefined) this.signals.push({ id: f.id, entry: f.entry, freq: f.freq, pos: pos.clone().addScaledVector(up, 0.8), needs: f.needs });
   }
 
   /** ground point at a direction */
