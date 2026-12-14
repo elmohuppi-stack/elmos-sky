@@ -12,6 +12,7 @@ import {
 import { Sound, type Tone } from './audio/sound';
 import { newBus } from './core/events';
 import { Input } from './core/input';
+import { Keymap } from './core/keys';
 import { CATEGORY_LABEL } from './data/codex';
 import { MIRA_FINDS } from './data/finds/mira';
 import { MIRA_DEPOSITS } from './data/deposits/mira';
@@ -47,7 +48,8 @@ import { Caustics } from './render/caustics';
 import { DISC_FROM, Sky, type LocalSky } from './render/sky';
 import { FishSchool, findSchoolSpot } from './world/fish';
 import { Codex } from './systems/codex';
-import { closeGuide, initGuide } from './ui/guide';
+import { closeGuide, initGuide, labelKeys } from './ui/guide';
+import { KeySettings } from './ui/keysettings';
 import { clearSave, loadCodex, loadDeposits, loadInventory, saveCodex, saveDeposits, saveInventory, SAVE_VERSION, type CodexSave } from './save/store';
 import { Inventory } from './systems/inventory';
 import { InventoryView } from './ui/inventory';
@@ -57,8 +59,9 @@ import { loadModules, loadResearch, saveModules, saveResearch } from './save/sto
 import { MODULES, module as moduleData } from './data/modules';
 import { MILESTONES } from './data/research';
 import { Receiver, type Source } from './systems/signal';
-import { OBSERVATORY, RUIN } from './data/puzzles';
+import { OBSERVATORY, RESONANZ, RUIN } from './data/puzzles';
 import { aimedAt, shadowed } from './systems/puzzles';
+import { Resonance } from './systems/resonance';
 import { addressOf } from './universe/address';
 import { Modules, clearOf, extraSlots, flatEnough, labHere, labPowered, respawnDir, sheltered, type PlacedModule } from './systems/modules';
 import { chord, type Dir } from './gen/vec';
@@ -99,7 +102,6 @@ let morphOn = query.get('morph') !== 'off';
 /** ?ship starts in the ship (for automated checks and screenshots) */
 const START_IN_SHIP = query.has('ship');
 /** W A S D and the arrow keys */
-const FWD = ['KeyW', 'ArrowUp'], BACK = ['KeyS', 'ArrowDown'], LEFT = ['KeyA', 'ArrowLeft'], RIGHT = ['KeyD', 'ArrowRight'];
 /** walking up to the ship this close (m from its centre) lets one get in */
 const BOARD_REACH = 9;
 const STEP = 1 / 120;
@@ -651,6 +653,30 @@ function revealGated(milestone: string) {
 const audible = (b: Body) => b.finds.signals.filter((sig) => b.finds.isHidden(sig.id) && (!sig.needs || research.has(sig.needs)));
 /** the puzzles' hints, once each (Phase 6) */
 let obsHinted = false, ruinHinted = false;
+/** the resonance field on Glas (Phase 6, systems/resonance.ts): the order of the rings, and its hint once */
+const resonance = new Resonance(RESONANZ.reihe, RESONANZ.window);
+let fieldHinted = false;
+/** a crystal of the field rings: the order goes on, starts again, or is done (the field answers once) */
+function ringField(k: number) {
+  body.puzzles.ring(k);
+  const r = resonance.ring(k);
+  if (r === 'fertig') {
+    research.unlock(RESONANZ.milestone);
+    body.puzzles.solve();
+    const centre = new Vector3();
+    for (const c of body.puzzles.crystals) centre.add(c.spot.dir);
+    codex.learn(RESONANZ.id, { place: addressOf(body.planet.id, centre.normalize()), date: new Date().toISOString().slice(0, 10) });
+    revealGated(RESONANZ.milestone);
+    toast(RESONANZ.geloest, 'found', 6000);
+    sound.tone('insight');
+  } else if (r === 'falsch') {
+    sound.tone('warn');
+    if (!fieldHinted) {
+      fieldHinted = true;
+      toast(RESONANZ.hinweis, 'info', 7000);
+    }
+  } else sound.tone('info');
+}
 /** the modules (Phase 6): the list is saved, the storage's slots follow it, and each body gets the ones on it */
 function applyModules() {
   inventory.setExtraSlots(extraSlots(modules.all));
@@ -893,6 +919,11 @@ bus.on('scan:pulse', ({ origin }) => {
   sound.pulse();
   // the reactive plants near the pulse answer (src/world/reactive.ts)
   body.reactive.ping(origin, inShip);
+  // the resonance field on Glas (systems/resonance.ts): a pulse close to a crystal rings it, until the field has answered
+  if (body.planet.id === RESONANZ.body && !research.has(RESONANZ.milestone)) {
+    const k = body.puzzles.nearCrystal(origin);
+    if (k !== null) ringField(k);
+  }
   // with the machine on, the pulse shows the deposits round it, through the ground (the scanner's new function)
   if (research.has('maschine')) {
     for (const d of body.deposits.list) {
@@ -931,7 +962,8 @@ const startView = query.get('view');
 if (startView === 'first' || startView === 'second') views.view = startView;
 
 // ---------- input, pause and start screen ----------
-const input = new Input(renderer.domElement);
+const keymap = new Keymap(settings.keys);
+const input = new Input(renderer.domElement, keymap);
 const startEl = document.getElementById('start')!;
 const hud = document.getElementById('hud')!;
 document.getElementById('version')!.textContent = version;
@@ -1006,6 +1038,13 @@ radiusSel.addEventListener('change', () => {
 });
 showSettings();
 initGuide();
+// the key list (core/keys.ts): a change is saved with the settings, and the controls show the new keys
+new KeySettings(el('keys'), keymap, () => {
+  settings.keys = keymap.changed();
+  saveSettings(settings);
+  labelKeys(keymap);
+});
+labelKeys(keymap);
 
 // the links on the start screen (back to the game collection, legal notice) must not start the game
 for (const a of startEl.querySelectorAll('a')) a.addEventListener('click', (e) => e.stopPropagation());
@@ -1446,15 +1485,15 @@ function frame(now: number) {
   const dt = Math.min(0.1, ms / 1000); // a tab in the background must not cause a huge jump
   const t0 = performance.now();
 
-  if (input.hit('F2')) debug.toggle();
+  if (input.hitKey('F2')) debug.toggle();
   // H: the artificial horizon in the ship on or off (remembered)
-  if (running && inShip && input.hit('KeyH')) {
+  if (running && inShip && input.hit('horizont')) {
     settings.horizon = !settings.horizon;
     changed();
     toast(settings.horizon ? 'Künstlicher Horizont an' : 'Künstlicher Horizont aus');
   }
   // N twice: the emergency call; the first press only asks
-  if (running && ready && !boarding && input.hit('KeyN')) {
+  if (running && ready && !boarding && input.hit('notruf')) {
     if (now < rescueAsk) {
       rescueAsk = 0;
       void rescue();
@@ -1464,23 +1503,23 @@ function frame(now: number) {
     }
   }
   // TAB: the codex; while it is open the game takes no other keys and no mouse (the physics runs on)
-  if (running && started && input.hit('Tab') && !inventoryView.open) {
+  if (running && started && input.hit('kodex') && !inventoryView.open) {
     codexView.toggle();
     sysMap.toggle(false);
     planetMap.toggle(false);
   }
   // I: the research station, in the ship when it is landed; I or Esc closes it
-  if (running && started && (stationView.open ? input.hit('KeyI') || input.hit('Escape') : ready && !boarding && !codexView.open && !mapOpen() && !inventoryView.open && input.hit('KeyI') && inShip)) {
+  if (running && started && (stationView.open ? input.hit('station') || input.hitKey('Escape') : ready && !boarding && !codexView.open && !mapOpen() && !inventoryView.open && input.hit('station') && inShip)) {
     if (stationView.open) stationView.toggle(false);
     else if (ship.mode === 'landed' && !boarding) stationView.toggle(true);
     else toast(BRUMMEL.nichtGelandet);
   }
   // K: the inventory, on foot or in the ship; K or Esc closes it
-  if (running && started && (inventoryView.open ? input.hit('KeyK') || input.hit('Escape') : ready && !boarding && !codexView.open && !mapOpen() && !stationView.open && input.hit('KeyK'))) {
+  if (running && started && (inventoryView.open ? input.hit('inventar') || input.hitKey('Escape') : ready && !boarding && !codexView.open && !mapOpen() && !stationView.open && input.hit('inventar'))) {
     inventoryView.toggle(!inventoryView.open);
   }
   // M: the system map; like the codex, the game takes no other keys meanwhile, the mouse moves its pointer
-  if (running && started && ready && !inventoryView.open && input.hit('KeyM')) {
+  if (running && started && ready && !inventoryView.open && input.hit('karte')) {
     if (planetMap.open) planetMap.toggle(false);
     else if (sysMap.open) sysMap.toggle(false);
     else if (planetFrame()) {
@@ -1492,7 +1531,7 @@ function frame(now: number) {
     }
   }
   // O: the system map, from anywhere
-  if (running && started && ready && !inventoryView.open && input.hit('KeyO')) {
+  if (running && started && ready && !inventoryView.open && input.hit('system')) {
     if (sysMap.open) sysMap.toggle(false);
     else {
       planetMap.toggle(false);
@@ -1504,13 +1543,13 @@ function frame(now: number) {
   const m = input.mouse();
   if (sysMap.open) {
     sysMap.move(m.dx, m.dy);
-    if (input.hit('ArrowDown') || input.hit('KeyS')) sysMap.step(1);
-    if (input.hit('ArrowUp') || input.hit('KeyW')) sysMap.step(-1);
-    if ((input.hit('Mouse0') || input.hit('KeyT') || input.hit('Enter')) && sysMap.hover) pickTarget(sysMap.hover);
+    if (input.hit('zurueck')) sysMap.step(1);
+    if (input.hit('vor')) sysMap.step(-1);
+    if (input.hit('ziel') && sysMap.hover) pickTarget(sysMap.hover);
   }
   if (codexView.open || mapOpen() || stationView.open || inventoryView.open) m.dx = m.dy = 0;
   // T: aim at the body in front of the view; again, or with none in front, the next one (nearest first), then none
-  if (control && input.hit('KeyT')) {
+  if (control && input.hit('ziel')) {
     const all = navTargets(), view = fwdTmp.set(0, 0, -1).applyQuaternion(q);
     // the body one is at is no target: its mark would sit under one's feet
     const here = (t: NavTarget) => surfaceDistance(t, cam) < t.radius * 0.5;
@@ -1519,7 +1558,7 @@ function frame(now: number) {
   }
   // F: a scan pulse, on foot from the feet, in the ship from under it
   // while a sandstorm blows on Dorn the scanner gives no answer (data/hazards.ts)
-  if (control && input.hit('KeyF') && ship.mode !== 'wrecked') {
+  if (control && input.hit('scan') && ship.mode !== 'wrecked') {
     if (dustStorm()) toast('Der Sandsturm stört den Scanner. Gleich ist die Sicht wieder frei', 'info', 3000);
     else scanner.fire(inShip ? ship.pos : walker.pos);
   }
@@ -1528,6 +1567,8 @@ function frame(now: number) {
     body.deposits.update(dt);
     body.reactive.onSignal = onPlantSignal;
     body.reactive.update(dt, walker.pos);
+    body.puzzles.update(dt);
+    resonance.update(dt);
     body.creatures.update(dt, walker.pos, ship.pos, ship.mode === 'landed');
     breath.max = breathCapacity((id) => research.has(id));
     const under = !inShip && headUnder(walker.pos);
@@ -1540,7 +1581,7 @@ function frame(now: number) {
     if (body.cave && body.cave.on !== research.has('maschine')) body.cave.setOn(research.has('maschine'));
   }
   // R: a photo of the known find in view; it is taken with the frame (below), where the view is final
-  if (control && running && started && ready && !viewing && !codexView.open && !mapOpen() && input.hit('KeyR')) snapRequest = true;
+  if (control && running && started && ready && !viewing && !codexView.open && !mapOpen() && input.hit('foto')) snapRequest = true;
   // a shared place from the address: shown once the ground stands
   if (pendingView && running && started && ready && !rescuing) {
     const a = pendingView;
@@ -1550,7 +1591,7 @@ function frame(now: number) {
   // aiming at a find on foot (with last frame's camera); one not yet in the codex can be analysed with E held
   aimed = control && !inShip ? scanner.aim(walker.pos, cam, fwdTmp.set(0, 0, -1).applyQuaternion(q)) : null;
   const analysable = aimed && !viewing && !codex.knows(aimed.entry) ? aimed : null;
-  const progress = scanner.hold(analysable, input.held('KeyE'), running ? dt : 0);
+  const progress = scanner.hold(analysable, input.held('analysieren'), running ? dt : 0);
   const step = Math.floor(progress * 8);
   if (step !== tickStep && progress > 0) sound.tick(progress);
   tickStep = step;
@@ -1559,7 +1600,7 @@ function frame(now: number) {
   const fwdNow = fwdTmp.set(0, 0, -1).applyQuaternion(q);
   const aimedDeposit = control && !inShip && !viewing ? body.deposits.aim(cam, fwdNow) : null;
   const mining = aimedDeposit && inventory.hasTool() && inventory.room(aimedDeposit.data.resource) > 0 ? aimedDeposit : null;
-  const holdingB = input.held('KeyB');
+  const holdingB = input.held('abbauen');
   const mined = body.deposits.work(mining, holdingB, running ? dt : 0);
   body.deposits.beam(mining && holdingB ? toolPoint(cam, fwdNow) : null, mining?.pos ?? null);
   if (mined) gain(mined);
@@ -1568,13 +1609,13 @@ function frame(now: number) {
   else if (inShip) shipCam.zoom(input.wheel());
   else views.zoom(input.wheel());
   // P: places the next built module on the flat ground ahead (on foot)
-  if (control && input.hit('KeyP')) placeModule();
-  if (control && input.hit('KeyV')) {
+  if (control && input.hit('modul')) placeModule();
+  if (control && input.hit('ansicht')) {
     if (inShip) shipCam.toggle();
     else views.next();
   }
   // E: get in when close, get out once landed (in flight E rolls); aimed at a find, E analyses instead
-  if (control && !analysable && input.hit('KeyE')) {
+  if (control && !analysable && input.hit('einsteigen')) {
     const cave = body.cave;
     if (!inShip && !near && cave && cave.machine.distanceTo(walker.pos) < 3) {
       // the machine in the cave: an energy crystal switches it on, for good (the scanner's new function)
@@ -1612,7 +1653,7 @@ function frame(now: number) {
         shipModel.bump(1.4);
       } else if (cue === 'touch') sound.thump(0.45);
     }
-    if (boarding.canSkip && (input.axis(BACK, FWD) || input.axis(LEFT, RIGHT) || input.held('Space'))) boarding.finish();
+    if (boarding.canSkip && (input.axis('zurueck', 'vor') || input.axis('links', 'rechts') || input.held('hoch'))) boarding.finish();
     if (boarding.done) endBoarding(boarding);
   }
   if (running && ready && !boarding) {
@@ -1621,8 +1662,8 @@ function frame(now: number) {
     if (inShip && control) {
       // a landed ship does not start before its engine is repaired (the station, I)
       const grounded = ship.mode === 'landed' && !research.has('triebwerk');
-      if (input.hit('KeyG')) grounded ? toast(BROKEN) : (pend.land = true);
-      if (input.hit('KeyL')) grounded ? toast(BROKEN) : (pend.autoLand = true);
+      if (input.hit('landen')) grounded ? toast(BROKEN) : (pend.land = true);
+      if (input.hit('automatik')) grounded ? toast(BROKEN) : (pend.autoLand = true);
     }
     const shipIn = noShipInput();
     const wi = noWalkInput();
@@ -1630,25 +1671,25 @@ function frame(now: number) {
       // the codex is open: no keys
     } else if (inShip) {
       // the arrow keys work like W A S D
-      shipIn.throttle = input.axis(BACK, FWD);
-      shipIn.strafe = input.axis(LEFT, RIGHT);
-      shipIn.lift = (input.held('Space') ? 1 : 0) - (input.held('KeyC') ? 1 : 0);
-      shipIn.roll = ship.mode === 'flight' || ship.mode === 'space' ? (input.held('KeyE') ? 1 : 0) - (input.held('KeyQ') ? 1 : 0) : 0;
-      shipIn.boost = input.held('ShiftLeft') || input.held('ShiftRight');
-      shipIn.brake = input.held('KeyX');
+      shipIn.throttle = input.axis('zurueck', 'vor');
+      shipIn.strafe = input.axis('links', 'rechts');
+      shipIn.lift = (input.held('hoch') ? 1 : 0) - (input.held('runter') ? 1 : 0);
+      shipIn.roll = ship.mode === 'flight' || ship.mode === 'space' ? (input.held('rollen-rechts') ? 1 : 0) - (input.held('rollen-links') ? 1 : 0) : 0;
+      shipIn.boost = input.held('boost');
+      shipIn.brake = input.held('bremsen');
       shipIn.land = pend.land;
       shipIn.autoLand = pend.autoLand;
       shipIn.yaw = pend.yaw;
       shipIn.pitch = pend.pitch;
     } else {
       // on foot A and D (and the arrow keys) turn the figure; it walks forward and back only
-      wi.z = input.axis(BACK, FWD) || (AUTOWALK ? 1 : 0);
+      wi.z = input.axis('zurueck', 'vor') || (AUTOWALK ? 1 : 0);
       wi.x = 0;
-      turnAxis = input.axis(LEFT, RIGHT);
-      wi.run = input.held('ShiftLeft') || input.held('ShiftRight');
-      wi.jump = input.held('Space');
+      turnAxis = input.axis('links', 'rechts');
+      wi.run = input.held('rennen');
+      wi.jump = input.held('hoch');
       // C: sink in the water (Phase 5b)
-      wi.dive = input.held('KeyC');
+      wi.dive = input.held('runter');
       wi.yaw = pend.yaw;
       wi.pitch = pend.pitch;
     }
@@ -1887,7 +1928,7 @@ function frame(now: number) {
   const listening = running && ready && inShip && !boarding && !codexView.open && !mapOpen() && !stationView.open && !inventoryView.open;
   const hidden = audible(body);
   if (listening && hidden.length) {
-    receiver.tune(adt, (input.held('BracketRight') ? 1 : 0) - (input.held('BracketLeft') ? 1 : 0));
+    receiver.tune(adt, (input.held('abstimmen-rauf') ? 1 : 0) - (input.held('abstimmen-runter') ? 1 : 0));
     const nose = tmp.set(0, 0, 1).applyQuaternion(ship.q);
     const sources: Source[] = hidden.map((sig) => {
       const d = new Vector3().copy(sig.pos).sub(ship.pos);

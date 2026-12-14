@@ -30,6 +30,12 @@ export const ESSE_FINDS: FindData[] = [
 export const GLAS_FINDS: FindData[] = [
   { id: 'glas-saeule', body: 'glas', entry: 'frostsaeule', shape: 'marker', dir: { x: 0.8, y: -0.1, z: -0.59 } },
   { id: 'glas-kristall', body: 'glas', entry: 'eiskristall', shape: 'marker', dir: { x: 0.78, y: -0.13, z: -0.61 } },
+  // the Glas fragment (Phase 6, the resonance field, data/puzzles.ts RESONANZ): the device's own part, buried 10 m
+  // west and 4 m south of the Tiefland start, so beside the ring. Heard once the field has answered (its milestone)
+  {
+    id: 'glas-signal', body: 'glas', entry: 'signalfragment-glas', shape: 'wreck', freq: 81, hidden: true, needs: 'resonanz',
+    dir: { x: 0.91300443, y: 0.06189693, z: -0.40322658 },
+  },
 ];
 
 /** the finds of each planet by its id */

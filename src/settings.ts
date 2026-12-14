@@ -2,6 +2,7 @@
 // music with their volumes, the frame rate shown, the artificial horizon, the size of Mira. Small and synchronous,
 // so localStorage is fine here; the save game goes to IndexedDB (TECHNICAL_ARCHITECTURE, section 7).
 import { MIRA } from './data/planets/mira';
+import { ACTIONS } from './core/keys';
 
 export interface Settings {
   sound: boolean;
@@ -17,6 +18,8 @@ export interface Settings {
   radius: number;
   /** the picture's cost (Phase 6): sharpness of the image and size of the shadow map */
   graphics: Graphics;
+  /** the player's own keys, only where they differ from the defaults (core/keys.ts): action id to key code */
+  keys: Partial<Record<string, string>>;
 }
 
 /** the graphics levels: how many pixels the picture has and how sharp the sun's shadow is */
@@ -31,10 +34,10 @@ export const GRAPHICS: Record<Graphics, { label: string; pixels: number; shadow:
 export const RADII = [2500, 5000, 10000, 20000];
 
 const KEY = 'frontier.settings.v1';
-const DEFAULTS: Settings = { sound: true, music: true, soundVolume: 1, musicVolume: 1, horizon: true, fps: false, radius: MIRA.radius, graphics: 'hoch' };
+const DEFAULTS: Settings = { sound: true, music: true, soundVolume: 1, musicVolume: 1, horizon: true, fps: false, radius: MIRA.radius, graphics: 'hoch', keys: {} };
 
 export function loadSettings(): Settings {
-  const s = { ...DEFAULTS };
+  const s: Settings = { ...DEFAULTS, keys: {} };
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>;
     for (const k of ['sound', 'music', 'horizon', 'fps'] as const) if (typeof raw[k] === 'boolean') s[k] = raw[k];
@@ -44,6 +47,13 @@ export function loadSettings(): Settings {
     }
     if (typeof raw.radius === 'number' && RADII.includes(raw.radius)) s.radius = raw.radius;
     if (typeof raw.graphics === 'string' && raw.graphics in GRAPHICS) s.graphics = raw.graphics as Graphics;
+    // the keys are checked when the key map takes them (core/keys.ts); only the shape is checked here
+    if (raw.keys && typeof raw.keys === 'object') {
+      for (const a of ACTIONS) {
+        const code = (raw.keys as Record<string, unknown>)[a.id];
+        if (typeof code === 'string') s.keys[a.id] = code;
+      }
+    }
   } catch {
     // unreadable: the defaults
   }
