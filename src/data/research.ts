@@ -33,6 +33,12 @@ export const BLUEPRINTS: readonly Blueprint[] = [
     cost: { mineral: 3, bio: 2 },
   },
   {
+    id: 'hitzeschutz-1',
+    name: 'Hitzeschutz I',
+    text: 'Ein Kühlanzug mit Weste. Auf Dorn am Tag bleibt der Schutz voll, man läuft ohne Zeitlimit.',
+    cost: { mineral: 4, bio: 3 },
+  },
+  {
     id: 'tauchgeraet-2',
     name: 'Tauchgerät II',
     text: 'Eine größere Flasche und ein dichterer Schlauch. Unter Wasser reicht die Luft 150 s.',
