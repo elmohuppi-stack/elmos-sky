@@ -11,6 +11,8 @@ export interface Blueprint {
   cost: Partial<Record<ResourceId, number>>;
   /** a blueprint that must be built first */
   requires?: string;
+  /** a codex entry that must be known first (a find, scanned on another body) */
+  needsEntry?: string;
 }
 
 export const BLUEPRINTS: readonly Blueprint[] = [
@@ -37,6 +39,25 @@ export const BLUEPRINTS: readonly Blueprint[] = [
     name: 'Hitzeschutz I',
     text: 'Ein Kühlanzug mit Weste. Auf Dorn am Tag bleibt der Schutz voll, man läuft ohne Zeitlimit.',
     cost: { mineral: 4, bio: 3 },
+  },
+  {
+    id: 'heizsystem',
+    name: 'Heizsystem',
+    text: 'Eine Heizweste mit Akku. Auf Glas hält der Schutz gegen die Kälte voll, man läuft ohne Zeitlimit. Braucht den Wärmekristall von Dorn (Codex).',
+    cost: { mineral: 4, kristall: 2 },
+    needsEntry: 'waermekristall',
+  },
+  {
+    id: 'scanner',
+    name: 'Scannerstation',
+    text: 'Eine Antenne, die Vorkommen im Umkreis von 500 m zeigt. Braucht eine Energieanlage in der Nähe. Gebaut an der Station, aufgestellt mit P.',
+    cost: { mineral: 6, kristall: 3 },
+  },
+  {
+    id: 'landeplattform',
+    name: 'Landeplattform',
+    text: 'Ein flacher Platz mit Lichtern, auf Glas. Die Systemkarte (M) bringt das Schiff und einen selbst dorthin, in einem Augenblick.',
+    cost: { mineral: 5, kristall: 2 },
   },
   {
     id: 'tauchgeraet-2',

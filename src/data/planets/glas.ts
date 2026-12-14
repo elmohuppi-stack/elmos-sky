@@ -2,8 +2,8 @@ import type { PlanetData } from '../types';
 
 /**
  * Glas, the ice world (GDD, section 2): 4 km, white and pale blue, a frozen sea, jagged ridges, crystals that
- * answer to the scan pulse (phase 7). The sky is cold and pale. First version (0.1.23): ground and look; the
- * cold and the resonance puzzle come later.
+ * answer to the scan pulse (phase 7). The sky is cold and pale. First version (0.1.23): ground and look. Since
+ * 0.1.48 the cold (data/hazards.ts), the penguins, ice beetles and ice blooms; the resonance puzzle since 0.1.47.
  */
 export const GLAS: PlanetData = {
   id: 'glas',

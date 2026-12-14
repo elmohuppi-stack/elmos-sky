@@ -443,7 +443,7 @@ Beschlossen am 13.12.2026 (VISION, Entscheidungen; GDD, Abschnitt 15). Kommt nac
 
 ## Phase 8b – Mycelia (Schätzung, ca. 8–10 Wochen)
 
-Beschlossen am 13.12.2026: Der Pilzplanet kommt als fünfter Körper hinzu. Er ist ein eigener Inhalt, dessen Aufwand so hoch angesetzt wird wie Glas. Die Schätzung ist grob und wird nach Phase 7 neu festgelegt.
+Beschlossen am 13.12.2026: Der Pilzplanet kommt als fünfter Körper hinzu. Im Spiel liegt Mycelia vor Esse (GDD, Abschnitt 2, seit 14.12.2026), weil Esse das Relais und das Ende trägt; gebaut wird er trotzdem nach Esse. Er ist ein eigener Inhalt, dessen Aufwand so hoch angesetzt wird wie Glas. Die Schätzung ist grob und wird nach Phase 7 neu festgelegt.
 
 - [ ] Gelände, Palette violett und türkis, Biolumineszenz, Pilzwälder, Höhle mit Pilzen
 - [ ] Gefahr als Tor (Vorschlag: Sporen, Atemschutz) und Schutzbalken
@@ -457,7 +457,16 @@ Beschlossen am 13.12.2026: Der Pilzplanet kommt als fünfter Körper hinzu. Er i
 
 Je Planet: Gelände und Look, Gefahren-Tor, 3–4 Tierarten, reagierende Pflanzen, ein Haupträtsel, 2–3 Nebenorte, zugehörige Baupläne und Module. Phase 8 bringt zusätzlich das Relais und das Ende mit der Wahl (GDD, Abschnitt 1).
 
-**Stand 0.1.47, Glas:** Das Haupträtsel steht (Resonanzfeld, siehe Phase 6) und das Fragment mit Frequenz 81. Noch nicht gebaut: Tiere, Pflanzen, Gefahren-Tor und Module auf Glas.
+**Stand 0.1.47, Glas:** Das Haupträtsel steht (Resonanzfeld, siehe Phase 6) und das Fragment mit Frequenz 81.
+
+**Stand 0.1.49, Phase 7 (Glas):**
+- [x] **Kälte als Gefahr** (`src/data/hazards.ts`, `cold`): Auf Glas läuft der Schutzbalken außerhalb eines Unterschlupfs ab, bei Tag und Nacht, in 90 s. Das Heizsystem (Bauplan an der Forschungsstation, 4 Mineral, 2 Kristall) hält ihn voll; der Bauplan braucht den Wärmekristall von Dorn im Codex (Fund am Startort, `dorn-waerme`, seit 0.1.49). Gleiche Anzeige wie die Hitze, beschriftet „Kälte“; leer, wacht man beim Schiff auf. Logik in `src/main.ts`, Anzeige `src/ui/heat.ts`.
+- [x] **Vier Tierarten auf Glas** (`src/data/creatures/glas.ts`): der Pinguin flieht wie die Echse, Eiskäfer, Robbe und Eisrabe wandern. Sechs Tiere insgesamt.
+- [x] **Frostblume** (`src/data/reactive/glas.ts`): öffnet sich beim Scan-Puls wie die Wüstenblume auf Dorn. Drei Stück.
+- [x] **Nebenorte auf Glas** (`src/data/finds/planets.ts`, `src/data/codex.ts`): ein Eiswrack und eine Eisstele, beide ohne Rätsel, zu Fuß zu finden. Die Roadmap nennt zwei bis drei Nebenorte; das sind zwei.
+- [x] **Scannerstation** (0.1.49, `src/data/modules.ts`, `scanner`): Bauplan an der Forschungsstation (6 Mineral, 3 Kristall), aufgestellt mit P. Sie braucht eine Energieanlage in 50 m und markiert dann dauerhaft die Vorkommen im Umkreis von 500 m, durch den Boden, wie die Maschine beim Scan-Puls. Vorkommen auf Glas (`src/data/deposits/glas.ts`), vier Stück in 15 m um den Startort, zum Abbauen mit dem Werkzeug. Die Regel steht in `scannerCovers` (`src/systems/modules.ts`, getestet).
+- [x] **Landeplattform** (0.1.49, `src/data/modules.ts`, `landeplattform`): Bauplan an der Forschungsstation (5 Mineral, 2 Kristall), aufgestellt mit P, nur auf Glas. In der Systemkarte (M) steht sie als Zeile „Schnellreise“: mit ↑ ↓ wählen, dann T oder Klick. Das Schiff und man selbst sind dann in einem Augenblick dort, mit Abblendung wie beim Notruf; der Startort bleibt, wo er war. Die Zeile ist per Tastatur gewählt, nicht per Maus, weil der Mauszeiger beim Spielen gefangen ist.
+- Offen: der Spieltest der ganzen Kette. Im Browser noch nicht gesehen: Tiere, Frostblumen, Nebenorte, Scannerstation und ihre Markierungen auf dem Gelände.
 
 ## Wenn es zu lange dauert: Kürzungen in dieser Reihenfolge
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DORN_CREATURES } from '../data/creatures/dorn';
 import { DORN_REACTIVE } from '../data/reactive/dorn';
 import { SITES } from '../data/sites';
+import { DORN_FINDS } from '../data/finds/planets';
 import { step as creatureStep, CREATURE } from './creatures';
 import { step as plantStep } from './reactive';
 
@@ -47,5 +48,16 @@ describe('the desert flower', () => {
     expect(open.state).toBe('offen');
     const closed = plantStep('wuestenblume', 'offen', 0.05, 0.1, { walkerNear: false, pinged: false });
     expect(closed.state).toBe('zu');
+  });
+});
+
+describe('the heat crystal of Dorn (Phase 7)', () => {
+  it('lies within 30 m of the Tiefland start, so the walker finds it there', () => {
+    const tiefland = SITES.dorn.find((s) => s.id === 'dorn-tiefland')!;
+    const f = DORN_FINDS.find((x) => x.entry === 'waermekristall')!;
+    expect(f).toBeDefined();
+    const dot = tiefland.dir.x * f.dir.x + tiefland.dir.y * f.dir.y + tiefland.dir.z * f.dir.z;
+    const metres = Math.acos(Math.min(1, dot)) * 4000;
+    expect(metres).toBeLessThan(30);
   });
 });

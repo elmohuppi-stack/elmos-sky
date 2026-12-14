@@ -1,6 +1,6 @@
 # Game Design Document
 
-Stand: 2026-12-13 · gehört zu [VISION.md](VISION.md) · neu ausgerichtet am 13.12.2026 (Ressourcen, Tiere, Pflanzen, Ende, Jetpack)
+Stand: 2026-12-14 · gehört zu [VISION.md](VISION.md) · neu ausgerichtet am 13.12.2026 (Ressourcen, Tiere, Pflanzen, Ende, Jetpack) · am 14.12.2026 kritisch geprüft: Widersprüche bereinigt (Zahl der Körper und Fragmente, Reihenfolge, Kapitel 1, Steuerung), Vorschläge stehen in [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) (Fragen 23 bis 33)
 
 Alle Namen sind Arbeitsnamen. Zahlen sind Startwerte für den Prototyp und werden beim Spielen justiert.
 
@@ -8,7 +8,7 @@ Alle Namen sind Arbeitsnamen. Zahlen sind Startwerte für den Prototyp und werde
 
 Du bist ein unabhängiger Explorer. Ein unbekanntes Signal stört deinen Anflug, du landest hart auf dem Planeten **Mira**. Antrieb, Pulsantrieb und Schutzsysteme sind ausgefallen.
 
-Das Signal stammt von den **Kartografen**, einer verschwundenen Zivilisation. Auf jedem Himmelskörper liegt ein Fragment ihrer Nachricht. Zusammengesetzt führen die Fragmente zum **Relais**, einer Anlage auf dem Vulkanplaneten. Wer es aktiviert, öffnet das Sprungtor – und damit das Universum jenseits des Heimatsystems.
+Das Signal stammt von den **Kartografen**, einer verschwundenen Zivilisation. Fragmente ihrer Nachricht liegen verteilt im System, eines je Haupträtsel (Abschnitt 10). Zusammengesetzt führen die Fragmente zum **Relais**, einer Anlage auf dem Vulkanplaneten Esse, dem letzten Körper der Reihe. Wer es aktiviert, öffnet das Sprungtor – und damit das Universum jenseits des Heimatsystems.
 
 Das Ende von v1 ist also zugleich die Begründung für das spätere prozedurale Universum.
 
@@ -16,7 +16,9 @@ Das Ende von v1 ist also zugleich die Begründung für das spätere prozedurale 
 - **Das Netz wieder einschalten:** Das Sprungtor öffnet sich, das Heimatsystem verändert sich sichtbar.
 - **Es ruhen lassen:** Die Planeten bleiben, wie sie sind; das Tor bleibt zu, die Natur heilt weiter.
 
-Das Finale braucht keine lange Zwischensequenz: eine sichtbare Veränderung des Systems, ein Lichteffekt und eine eigene Musik genügen. Wie das prozedurale Universum nach der zweiten Wahl erreichbar wird, ist offen.
+Das Finale braucht keine lange Zwischensequenz: eine sichtbare Veränderung des Systems, ein Lichteffekt und eine eigene Musik genügen. Wie das prozedurale Universum nach der zweiten Wahl erreichbar wird, ist offen. Vorschlag: Nach der Wahl spielt man weiter, und die Welt zeigt die Folgen (Frage 29).
+
+**Kapitel 1 (v1.0) endet vor dem Relais.** Die Veröffentlichung ist gestaffelt: v1.0 umfasst Mira, Pip und Dorn (dazu das Resonanzfeld auf Glas als Ausblick, Roadmap Phase 6). Die Wendung und die Wahl kommen erst mit Esse. Kapitel 1 braucht deshalb ein eigenes Zwischenfinale. Gebaut ist bisher die Erkenntnis „Das Gerät auf Glas“ (Roadmap, Phase 6), die aus den drei ersten Fragmenten entsteht. Für den Abschluss fehlt noch ein Moment, den man sieht und hört (Vorschlag: die erste Linie des Netzes am Himmel, Frage 28).
 
 Erzählt wird ohne Dialoge und NPCs, über drei Quellen:
 - **Fundorte:** Ruinen, Wracks, Maschinen der Kartografen
@@ -25,7 +27,7 @@ Erzählt wird ohne Dialoge und NPCs, über drei Quellen:
 
 ## 2. Das Heimatsystem
 
-Eine Sonne, vier Planeten, ein Mond. Die Maße sind bewusst klein: Krümmung ist sichtbar, Flüge dauern Minuten statt Stunden.
+Eine Sonne, fünf Planeten (Mira, Dorn, Glas, Mycelia, Esse) und ein Mini-Mond (Pip). Die Planeten ziehen ihre Bahnen um die Sonne, Pip um Mira (`src/universe/orbits.ts`); das Observatorium auf Pip nutzt das. Die Maße sind bewusst klein: Krümmung ist sichtbar, Flüge dauern Minuten statt Stunden.
 
 | Körper | Typ | Radius | Gefahr (Tor) | Eigene Regel | Hauptressourcen |
 | --- | --- | --- | --- | --- | --- |
@@ -36,7 +38,7 @@ Eine Sonne, vier Planeten, ein Mond. Die Maße sind bewusst klein: Krümmung ist
 | **Esse** | Vulkan | 3 km | Starke Hitze, Ascheregen | Ausbruchszyklus: alle ~15 Minuten, legt Mineralien frei und sperrt Wege | Mineralien, Energiekristalle |
 | **Mycelia** | Pilzplanet | 3 km (Vorschlag) | Sporen (Vorschlag: Atemschutz als Tor) | Pflanzen reagieren auf Geräusch, Licht und Erschütterung; die Pilzhöhle öffnet sich durch Resonanz | Bioproben, Energiekristalle |
 
-Reihenfolge der Erschließung: Mira → Pip → Dorn → Glas → Esse → Mycelia. Mycelia ist seit 13.12.2026 entschieden (fünfter Körper, Phase 8b in der Roadmap); Radius, Gefahr und Rätsel sind Vorschläge.
+Reihenfolge der Erschließung: Mira → Pip → Dorn → Glas → Mycelia → Esse. Mycelia ist seit 13.12.2026 entschieden (fünfter Körper, Phase 8b in der Roadmap); Radius, Gefahr und Rätsel sind Vorschläge. **Seit 14.12.2026 steht Mycelia vor Esse:** Esse trägt das Relais und damit das Ende, ein Körper danach läge hinter dem Finale. Die Bauphase 8b kann trotzdem nach Esse kommen; dann wird Esse zunächst ohne die Wahl am Relais gebaut (Frage 24).
 
 ### Entfernungen und Geschwindigkeiten (Startwerte)
 
@@ -80,6 +82,7 @@ Ein Durchlauf soll 20–40 Minuten dauern. Jeder Durchlauf endet mit etwas, das 
 ### Codex (TAB)
 - Einträge: Name (umbenennbar), Fundort als Adresse, Eigenschaften, Foto, Datum.
 - **Erkenntnisse:** Der Codex verknüpft Einträge zu Schlüssen. Beispiel: Wärmekristall auf Dorn + Eiskristall auf Glas gescannt → Erkenntnis „Kristalle speichern Temperaturunterschiede“ → Bauplan Energiespeicher.
+  **Schwachstelle (Prüfung vom 14.12.2026):** Gebaut ist, dass der Codex den Schluss selbst zieht, sobald die nötigen Einträge da sind (`src/data/insights.ts`, Feld `needs`). Damit versteht der Codex, nicht der Spieler, und Erkenntnisse werden zu einer Sammelaufgabe. Vorschlag: Der Spieler verknüpft zwei Einträge selbst zu einer Vermutung und bestätigt sie in der Welt (Frage 23). Das betrifft den Pfeiler UNDERSTAND und sollte vor weiteren Erkenntnisketten entschieden werden.
 - **Offene Fragen:** Statt Quests zeigt der Codex, was noch unverstanden ist („Wozu dient die Maschine in der Ruine?“). Keine Marker in der Welt.
 - **Jede offene Frage nennt einen Ort** (eine Region, einen sichtbaren Orientierungspunkt, eine Adresse), an dem man weiterkommt. Man weiß immer, wohin, nur nicht wie.
 
@@ -92,12 +95,14 @@ Ein Durchlauf soll 20–40 Minuten dauern. Jeder Durchlauf endet mit etwas, das 
 | Tiefes Meer auf Mira | Tauchgerät I und II | Leuchtpflanzen und Tiere im Flachwasser verstehen (Abschnitt 15) |
 | Dorn am Tag | Hitzeschutz I | Hitzeresistente Pflanze auf Dorn verstehen |
 | Glas betreten | Heizsystem | Wärmekristalle von Dorn |
-| Esse betreten | Hitzeschutz II, Aschefilter | Kristalle und Bioproben von Glas |
-| Relais aktivieren | Alle vier Signal-Fragmente | Rätsel auf jedem Planeten; danach die Wahl (Abschnitt 1) |
+| Mycelia betreten | Atemschutz (Vorschlag) | Sporenpilze und Pflanzen von Mira und Glas |
+| Esse betreten | Hitzeschutz II, Aschefilter | Kristalle und Bioproben von Glas und Mycelia |
+| Relais aktivieren | Alle fünf Signal-Fragmente (Abschnitt 10) | Ein Haupträtsel je Körper vor Esse; danach die Wahl (Abschnitt 1) |
 
 Regeln:
 - Jeder Bauplan braucht ein bis drei der drei Ressourcen und höchstens einige Minuten gezieltes Sammeln.
 - Ungeschützt in einer Gefahrenzone läuft ein Schutzbalken ab (ca. 60 Sekunden). Ist er leer, wacht man beim Schiff oder Habitat wieder auf. Nichts geht verloren.
+- **Schwachstelle:** Hitze, Kälte, Atemluft, Sporen und Asche nutzen alle denselben Balken, gegen den ein Gerät hilft. Ab dem dritten Tor ist das vorhersehbar. Jede Gefahr sollte auch anders gespielt werden: Auf Dorn über Schatten wandern (gebaut seit 0.1.41), auf Glas Wärme mitnehmen oder einer Kette von Wärmequellen folgen, auf Esse den Ausbruch an fliehenden Tieren ablesen (Frage 25).
 
 ## 6. Ressourcen und Abbau
 
@@ -112,10 +117,11 @@ Seit 13.12.2026 gibt es nur **drei Ressourcen** (vorher sechs Rohstoffe). Jeder 
 Beispiele für Kosten (Startwerte): Triebwerk reparieren 3 Mineralien, Scanner-Reichweite 2 Bioproben, eine alte Maschine anschalten 1 Energiekristall.
 
 - Ressourcen sind **einzelne Objekte** in der Welt (Erzbrocken, Kristallgruppen, Pflanzen). Das Terrain selbst wird nicht verformt.
-- Abbau mit dem Werkzeug (linke Maustaste halten), das Objekt verschwindet und wird im Spielstand als abgebaut vermerkt.
+- Abbau mit dem Werkzeug (auf das Vorkommen zielen, B halten, etwa 4 s), ein Stück je Vorkommen. Das leere Vorkommen wird im Spielstand vermerkt und wächst nach der Uhrzeit wieder nach (seit 0.1.37).
+- **Schwachstelle:** Wissen und Material sperren denselben Bauplan zweimal, und Abbauen durch Halten einer Taste fühlt sich nach Survival an. Vorschlag: Seltene Stücke findet man durch Verstehen statt durch Abbau, etwa im Lager des Kristalldiebs, an den Wasseradern der Dorn-Kriecher oder nach einem Ausbruch auf Esse (Frage 26).
 - Bioproben werden genommen, nicht abgebaut: Die Pflanze bleibt stehen, ein Tier wird nicht verletzt.
-- Inventar: einfache Stapel, 16 Plätze am Anzug, der Laderaum des Schiffs wächst mit seinem Upgrade. Keine Gewichte, kein Verderben.
-- **Kein Herstellungsmenü:** Die Forschungsstation im Schiff zeigt die freigeschalteten Baupläne mit ihren Kosten. Was man dabeihat, wird dort direkt eingesetzt.
+- Inventar (K): einfache Stapel, 16 Plätze am Anzug, der Laderaum des Schiffs wächst mit seinem Upgrade. Keine Gewichte, kein Verderben.
+- **Kein Herstellungsmenü:** Die Forschungsstation im Schiff (I, im gelandeten Schiff) zeigt die freigeschalteten Baupläne mit ihren Kosten. Was man dabeihat, wird dort direkt eingesetzt.
 
 ## 7. Das Raumschiff
 
@@ -154,7 +160,9 @@ Dazu die Schutzsysteme als Schlüssel zu den Toren (Abschnitt 5). Die Forschungs
 
 ## 8. Funktionsmodule (Basenbau)
 
-Module werden als fertige Gebäude platziert und richten sich an der Oberfläche aus. Voraussetzung: genug flacher Boden.
+Module werden als fertige Gebäude platziert (P, sechs Meter vor der Figur) und richten sich an der Oberfläche aus. Voraussetzung: genug flacher Boden.
+
+**Stand:** Alle sechs Module sind gebaut (0.1.42 und 0.1.49), obwohl offen war, ob es in v1 Gebäude geben soll (OPEN_QUESTIONS, Frage 17). Sie bleiben, bis der Spieltest von Kapitel 1 zeigt, ob sie gebraucht werden. Laut Roadmap gehören Labor und Scannerstation zu den ersten Kürzungen.
 
 | Modul | Funktion | Verfügbar ab |
 | --- | --- | --- |
@@ -162,8 +170,8 @@ Module werden als fertige Gebäude platziert und richten sich an der Oberfläche
 | Lager | 60 zusätzliche Inventarplätze | Mira |
 | Energieanlage | Versorgt Labor und Scannerstation | Dorn |
 | Forschungslabor | Verknüpft Codex-Einträge schneller zu Erkenntnissen, zeigt Hinweise | Dorn |
-| Scannerstation | Zeigt Ressourcen im Umkreis von 500 m auf der Karte | Glas |
-| Landeplattform | Schnellreise-Ziel für das Schiff | Glas |
+| Scannerstation | Markiert Vorkommen im Umkreis von 500 m im Gelände (braucht Energieanlage in der Nähe) | Glas |
+| Landeplattform | Schnellreise-Ziel für das Schiff (Systemkarte, M) | Glas |
 
 Kein Stromnetz mit Leitungen: Eine Energieanlage versorgt alles im Umkreis von 50 m.
 
@@ -180,21 +188,25 @@ Kein Stromnetz mit Leitungen: Eine Energieanlage versorgt alles im Umkreis von 5
 
 ## 10. Rätsel und besondere Orte
 
-Ein Haupträtsel pro Körper, jedes nutzt die Regel des Planeten. Jedes gibt ein Signal-Fragment.
+Ein Haupträtsel pro Körper, jedes nutzt die Regel des Planeten. Jedes Haupträtsel vor Esse gibt ein Signal-Fragment, zusammen **fünf**: das erste Echo (Mira), Dorns Signal (gefunden über das Observatorium auf Pip), die wandernden Schatten (Dorn), das Resonanzfeld (Glas) und die Pilzhöhle (Mycelia). Das Rätsel in Miras Tiefe gibt einen Hinweis, kein Fragment. Gebaut sind die ersten vier (Roadmap, Phase 6).
 
 | Ort | Rätsel | Idee |
 | --- | --- | --- |
 | Mira | **Das erste Echo** | Einführung des Signal-Empfängers: ein Fragment per Peilung in einem Wrack finden |
-| Pip | **Das Observatorium** | Eine Anlage zeigt die Stellung der Planeten; richtig ausgerichtet verrät sie die Frequenz für Dorn |
-| Dorn | **Die wandernden Schatten** | Eine Ruine zeigt nur zu einer bestimmten Tageszeit ein Symbol durch Schattenwurf |
-| Glas | **Das Resonanzfeld** | Kristalle in der richtigen Reihenfolge mit dem Scan-Puls anregen, um eine Maschine zu starten. Gebaut (0.1.47): vier Kristalle im Ring, die Reihe ist fest, das Feld selbst ist das Gerät |
-| Esse | **Das Relais** | Der Weg ist nur zwischen zwei Ausbrüchen offen; alle Fragmente werden eingesetzt |
+| Pip | **Das Observatorium** | Eine Anlage zeigt die Stellung der Planeten; richtig ausgerichtet verrät sie die Frequenz für Dorn. Gebaut (0.1.45): durch die Sichtsäule auf Dorn blicken, wenn Dorn über dem Horizont steht; Dorns Signal liegt auf Frequenz 62 |
+| Miras Meer | **Die Tiefenmarke** | Drei Striche zeigen auf Vermessungspunkt, Felsbogen und Riff (gebaut 0.1.32); ein Hinweis auf das Netz, kein Fragment |
+| Dorn | **Die wandernden Schatten** | Eine Ruine zeigt nur zu einer bestimmten Tageszeit ein Symbol durch Schattenwurf. Gebaut (0.1.45): rund 70 s von etwa 22 Minuten Tag |
+| Glas | **Das Resonanzfeld** | Kristalle in der richtigen Reihenfolge mit dem Scan-Puls anregen, um eine Maschine zu starten. Gebaut (0.1.47): vier Kristalle im Ring, die Reihe ist fest, das Feld selbst ist das Gerät. Kälte als Gefahr seit 0.1.48: Schutz durch das Heizsystem (Bauplan), in 90 s leer ohne Unterschlupf |
+| Mycelia | **Die Pilzhöhle** | Drei Resonanzsteine in der richtigen Reihenfolge mit Geräusch, Licht oder Erschütterung wecken (Vorschlag, Roadmap Phase 8b). Damit es sich nicht wie das Resonanzfeld auf Glas anfühlt, sollte die Reihenfolge aus dem Verhalten der Pflanzen gelesen werden, nicht aus Probieren |
+| Esse | **Das Relais** | Der Weg ist nur zwischen zwei Ausbrüchen offen; alle fünf Fragmente werden eingesetzt, danach die Wahl |
 
 Weitere Orte (je 2–3 pro Planet, ohne Rätselpflicht): Wracks, Kartografen-Stelen mit Symbolen, auffällige Felsformationen, Kristallhöhlen, Aussichtspunkte.
 
 **Rätseltypen:** Beobachtung (ein Schatten zeigt den Weg), Ton (eine Frequenz startet eine Maschine), Umwelt (eine Pflanze braucht Licht), Kombination (Signale in die richtige Reihenfolge bringen), Erkundung (ein verborgener Eingang). Ein Rätsel dauert zwei bis zehn Minuten. Die Lösung kommt aus dem Verständnis der Welt, nicht aus einem Schlüssel.
 
 **Fairness:** Keine Zahlenkombinationen, kein Pixelsuchen, kein Durchprobieren vieler Möglichkeiten. Jeder Schritt gibt Rückmeldung in Bild und Ton. Wer lange feststeckt, bekommt vom Schiffscomputer einen knappen Hinweis, aber nie die Lösung.
+
+**Warten:** Ein Tag auf Mira dauert 20 Minuten, das Schattenzeichen auf Dorn zeigt sich rund 70 s am Tag, Esse bricht alle 15 Minuten aus. Wer ein Zeitfenster verpasst, darf nicht minutenlang herumstehen. Vorschlag: Im gelandeten Schiff oder im Habitat kann man die Zeit bis zu einer gewählten Stunde vorspulen (Frage 27).
 
 **Das Rätsel des Vertical Slice** (Mira, Roadmap Phase 5): Eine Pflanze reagiert auf das Signal des Schiffs und zeigt den Weg zu einem verborgenen Höhleneingang. Darin steht eine alte Maschine der Kartografen. Mit einem Energiekristall angeschaltet, gibt sie dem Scanner eine neue Funktion.
 
@@ -229,10 +241,13 @@ Die Tasten lassen sich seit 0.1.47 im Startbildschirm ändern, mit Konfliktprüf
 | E | Interagieren, Analyse (halten), ins Schiff einsteigen |
 | F | Scan-Puls |
 | R | Kamera |
-| Linke Maustaste | Werkzeug (Abbau) |
-| B | Modul platzieren |
-| TAB | Codex und Inventar |
-| M | Karte (seit 0.1.22 die Systemkarte; Klick oder T wählt das Ziel) |
+| B (halten) | Werkzeug (Abbau) |
+| P | Modul aufstellen |
+| TAB | Codex |
+| K | Inventar |
+| I | Forschungsstation (im gelandeten Schiff) |
+| M | Planetenkarte auf einem Planeten (seit 0.1.36), sonst Systemkarte |
+| O | Systemkarte von überall |
 | T | Ziel wählen (seit 0.1.22) |
 | N, zweimal | Notruf: Schiff und Spieler zurück zum Startplatz |
 | ESC | Pause |
@@ -244,7 +259,7 @@ Die Tasten lassen sich seit 0.1.47 im Startbildschirm ändern, mit Konfliktprüf
 | W / S oder ↑ / ↓ | Schub erhöhen / verringern (wenig Schub: schweben, mehr: fliegen) |
 | Maus | Flugrichtung |
 | A / D oder ← / → | Seitwärts |
-| Q / E | Rollen (nur im Flug) |
+| Q / E | Rollen (nur im Flug; E ist am Boden Aussteigen) |
 | Leertaste / C | Steigen / Sinken; Leertaste gelandet: starten |
 | Shift | Boost; im All halten: Pulsantrieb zum Ziel |
 | X | Stabilisieren, Stillstand (halten) |
@@ -257,12 +272,15 @@ Die Tasten lassen sich seit 0.1.47 im Startbildschirm ändern, mit Konfliktprüf
 | Mausrad | Abstand der Kamera |
 | F | Scan-Puls |
 | T | Ziel wählen (seit 0.1.22) |
-| M | Systemkarte |
-| Signal-Empfänger | Taste noch offen: T ist seit 0.1.22 das Ziel |
+| M / O | Planeten- oder Systemkarte / Systemkarte |
+| [ / ] | Signal-Empfänger tiefer / höher abstimmen (seit 0.1.43) |
+| I | Forschungsstation (gelandet) |
 
 Ton und Musik sind im Startbildschirm (auch in der Pause) einzeln an- und ausschaltbar; die Wahl wird im Browser gespeichert.
 
-Sinken liegt auf C statt Ctrl, weil Ctrl-Kombinationen im Browser Tastenkürzel auslösen können. Tasten sind später frei belegbar.
+Sinken liegt auf C statt Ctrl, weil Ctrl-Kombinationen im Browser Tastenkürzel auslösen können. Seit 0.1.47 ist jede Taste frei belegbar (`src/core/keys.ts`).
+
+**Schwachstelle:** Es sind über zwanzig Tasten, und E hat zu Fuß zwei Aufgaben (antippen: einsteigen, halten: analysieren), im Schiff eine dritte (rollen). Vor dem Spieltest von Kapitel 1 prüfen, welche Tasten man zusammenlegen kann, etwa Analyse und Foto, oder Karte und Systemkarte (Frage 30).
 
 ## 13. Speichern
 
@@ -303,3 +321,21 @@ Beschlossen am 13.12.2026. Mira hat Meer und Meeresgrund schon (Höhenfunktion, 
 **Inhalt:** 3 bis 4 Pflanzenarten und 3 Tierarten unter Wasser (Abschnitt 9: dieselben Verhaltenszustände wie an Land; Schwärme als einfache Gruppe), 2 bis 3 besondere Orte (ein Felsbogen, ein Riff, ein Graben), ein Rätsel in der Tiefe, das ein Signal-Fragment oder einen Hinweis darauf gibt.
 
 **Grenze des Geländes:** Der Meeresgrund ist ein Höhenfeld ohne Überhänge. Bögen, Säulen und Grotten sind eigene Modelle wie die Höhleneingänge (Architektur, Abschnitt 4). Ein abwechslungsreicher Meeresgrund (Riffe, Schelfkante, Gräben) ändert Höhen und braucht einen neuen `GENERATOR_VERSION` und damit neue Ortsadressen.
+
+## 16. Vorschläge aus der Prüfung vom 14.12.2026
+
+Noch nicht entschieden, Einzelheiten und Annahmen in [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md):
+
+| Vorschlag | Pfeiler | Frage |
+| --- | --- | --- |
+| Erkenntnisse als Vermutungen, die der Spieler selbst aufstellt und in der Welt bestätigt | UNDERSTAND | 23 |
+| Jede Gefahr wird anders gespielt, nicht nur mit einem Balken | EXPLORE | 25 |
+| Seltene Ressourcen durch Verstehen statt durch Abbau | UNDERSTAND | 26 |
+| Zeit vorspulen im Schiff oder Habitat | EXPLORE | 27 |
+| Das Netz am Himmel: Lichtlinien zwischen den eingeschalteten Anlagen, zugleich Zwischenfinale von Kapitel 1 | UNDERSTAND | 28 |
+| Nach dem Ende weiterspielen, die Wahl verändert die Welt (Sättigung, Pflanzen, Himmel) | CREATE | 29 |
+| Weniger Tasten | – | 30 |
+| Die Schrift der Kartografen als Lissajous-Figuren: Der Empfänger zeigt ein Signal als Figur, dieselbe Figur steht auf den Stelen | UNDERSTAND | 31 |
+| Natur als Spur: Je näher eine Anlage, desto stärker verändert sind Pflanzen und Farben | UNDERSTAND | 32 |
+| Fernrohr, Postkarten mit Ortsadresse, ein Begleiter, der Gesang in der Tiefe | EXPLORE | 33 |
+

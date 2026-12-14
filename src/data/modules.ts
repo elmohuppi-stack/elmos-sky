@@ -41,6 +41,21 @@ export const MODULES: readonly ModuleData[] = [
     color: 0x7fd4e0,
   },
   {
+    id: 'scanner',
+    name: 'Scannerstation',
+    text: 'Eine Antenne, die Ressourcen im Umkreis von 500 m anzeigt: sie stehen dann als Markierung im Gelände. Braucht eine Energieanlage in der Nähe.',
+    range: 500,
+    needs: 'energie',
+    color: 0x9fb0c8,
+  },
+  {
+    id: 'landeplattform',
+    name: 'Landeplattform',
+    text: 'Ein flacher Platz mit Lichtern. Von der Systemkarte (M) aus wählt man ihn als Ziel: das Schiff und man selbst sind dann in einem Augenblick dort. Nur auf Glas.',
+    range: 6,
+    color: 0xdfe8f0,
+  },
+  {
     id: 'labor',
     name: 'Forschungslabor',
     text: 'Verknüpft Codex-Einträge schneller und zeigt Hinweise zur offenen Frage. Braucht eine Energieanlage in der Nähe.',

@@ -8,6 +8,8 @@ import type { FindData } from '../types';
 export const DORN_FINDS: FindData[] = [
   { id: 'dorn-ring', body: 'dorn', entry: 'steinring', shape: 'marker', dir: { x: 0.52, y: 0.41, z: 0.75 } },
   { id: 'dorn-glas', body: 'dorn', entry: 'sandglas', shape: 'marker', dir: { x: 0.49, y: 0.44, z: 0.76 } },
+  // the heat crystal (Phase 7): lies about 8 m from the Tiefland start, so it is found there; Heizsystem on Glas needs it
+  { id: 'dorn-waerme', body: 'dorn', entry: 'waermekristall', shape: 'marker', dir: { x: 0.583022447, y: 0.753028992, z: -0.305011743 } },
   // the observatory's fragment (Phase 6, GDD section 10): Dorn's signal on frequency 62, buried 60 m from the start
   // place; the receiver hears it once the observatory on Pip has named the frequency
   {
@@ -30,6 +32,9 @@ export const ESSE_FINDS: FindData[] = [
 export const GLAS_FINDS: FindData[] = [
   { id: 'glas-saeule', body: 'glas', entry: 'frostsaeule', shape: 'marker', dir: { x: 0.8, y: -0.1, z: -0.59 } },
   { id: 'glas-kristall', body: 'glas', entry: 'eiskristall', shape: 'marker', dir: { x: 0.78, y: -0.13, z: -0.61 } },
+  // the side places (Phase 7): a wreck to the north-east and a stele to the south-east, a walk of a few hundred metres
+  { id: 'glas-wrack', body: 'glas', entry: 'eiswrack', shape: 'wreck', dir: { x: 0.8638, y: 0.2009, z: -0.4618 } },
+  { id: 'glas-stele', body: 'glas', entry: 'eisstele', shape: 'marker', dir: { x: 0.55, y: -0.35, z: -0.76 } },
   // the Glas fragment (Phase 6, the resonance field, data/puzzles.ts RESONANZ): the device's own part, buried 10 m
   // west and 4 m south of the Tiefland start, so beside the ring. Heard once the field has answered (its milestone)
   {

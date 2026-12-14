@@ -3,6 +3,16 @@ import { Inventory } from './inventory';
 import { Research } from './research';
 
 describe('research station', () => {
+  it('the heating needs the codex entry of the heat crystal, as well as the cost', () => {
+    const r = new Research();
+    const inv = new Inventory();
+    inv.add('mineral', 10);
+    inv.add('kristall', 10);
+    expect(r.build('heizsystem', inv)).toBe(false);
+    r.known = (e) => e === 'waermekristall';
+    expect(r.build('heizsystem', inv)).toBe(true);
+  });
+
   it('builds a blueprint only when its cost is carried, and pays it', () => {
     const inv = new Inventory();
     const r = new Research();

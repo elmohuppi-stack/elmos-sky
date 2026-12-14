@@ -96,6 +96,11 @@ export function sheltered(list: readonly PlacedModule[], body: string, dir: Dir,
   return withinRange(list, 'habitat', body, dir, radius);
 }
 
+/** whether a powered scanner station on the body reaches the place (its range, the station needs a power plant near) */
+export function scannerCovers(list: readonly PlacedModule[], body: string, dir: Dir, radius: number): boolean {
+  return list.some((m) => m.id === 'scanner' && m.body === body && labPowered(list, m, radius) && chord(m.dir, dir, radius) <= (moduleData('scanner')?.range ?? 0));
+}
+
 /** the extra inventory slots the storage adds while it stands */
 export function extraSlots(list: readonly PlacedModule[]): number {
   return list.reduce((sum, m) => sum + (moduleData(m.id)?.extraSlots ?? 0), 0);
