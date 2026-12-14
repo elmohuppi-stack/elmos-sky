@@ -187,7 +187,7 @@ Ein Haupträtsel pro Körper, jedes nutzt die Regel des Planeten. Jedes gibt ein
 | Mira | **Das erste Echo** | Einführung des Signal-Empfängers: ein Fragment per Peilung in einem Wrack finden |
 | Pip | **Das Observatorium** | Eine Anlage zeigt die Stellung der Planeten; richtig ausgerichtet verrät sie die Frequenz für Dorn |
 | Dorn | **Die wandernden Schatten** | Eine Ruine zeigt nur zu einer bestimmten Tageszeit ein Symbol durch Schattenwurf |
-| Glas | **Das Resonanzfeld** | Kristalle in der richtigen Reihenfolge mit dem Scan-Puls anregen, um eine Maschine zu starten. Gebaut (0.1.47): vier Kristalle im Ring, die Reihe ist fest, das Feld selbst ist das Gerät |
+| Glas | **Das Resonanzfeld** | Kristalle in der richtigen Reihenfolge mit dem Scan-Puls anregen, um eine Maschine zu starten. Gebaut (0.1.47): vier Kristalle im Ring, die Reihe ist fest, das Feld selbst ist das Gerät. Kälte als Gefahr seit 0.1.48: Schutz durch das Heizsystem (Bauplan), in 90 s leer ohne Unterschlupf |
 | Esse | **Das Relais** | Der Weg ist nur zwischen zwei Ausbrüchen offen; alle Fragmente werden eingesetzt |
 
 Weitere Orte (je 2–3 pro Planet, ohne Rätselpflicht): Wracks, Kartografen-Stelen mit Symbolen, auffällige Felsformationen, Kristallhöhlen, Aussichtspunkte.

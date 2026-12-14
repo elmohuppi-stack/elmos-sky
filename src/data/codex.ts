@@ -58,6 +58,21 @@ export const CODEX_ENTRIES: CodexEntryData[] = [
     text: 'Eine klare Säule aus Eis, die gerade nach oben wächst. Sie ist kälter als die Luft um sie herum, und beim Scan-Puls hallt sie tief.',
     photoText: 'Auf dem Foto sieht man, dass die Säule klar ist und das Licht durch sie hindurchbricht.',
   },
+  // the side places of Glas (Phase 7): a wreck in the ice and a mapmakers' stele, found by walking
+  {
+    id: 'eiswrack',
+    name: 'Eiswrack',
+    category: 'struktur',
+    text: 'Die Reste eines Fahrzeugs, halb im Eis eingefroren. Die Hülle ist dünn und trägt die gleiche Bauart wie das Schiff. Beim Scan-Puls knackt das Eis um die Trümmer.',
+    photoText: 'Auf dem Foto ist das Eis um das Wrack milchig und voller Risse.',
+  },
+  {
+    id: 'eisstele',
+    name: 'Eisstele',
+    category: 'struktur',
+    text: 'Eine Stele der Kartografen, zur Hälfte im Eis. Ihre leuchtenden Linien laufen auch hier auf einen Punkt zu. Beim Scan-Puls summt sie tiefer als die auf Dorn.',
+    photoText: 'Auf dem Foto sind die Linien unter dem Eis als blasse Bahnen zu sehen.',
+  },
   {
     id: 'eiskristall',
     name: 'Eiskristall',

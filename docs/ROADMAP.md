@@ -457,7 +457,14 @@ Beschlossen am 13.12.2026: Der Pilzplanet kommt als fünfter Körper hinzu. Er i
 
 Je Planet: Gelände und Look, Gefahren-Tor, 3–4 Tierarten, reagierende Pflanzen, ein Haupträtsel, 2–3 Nebenorte, zugehörige Baupläne und Module. Phase 8 bringt zusätzlich das Relais und das Ende mit der Wahl (GDD, Abschnitt 1).
 
-**Stand 0.1.47, Glas:** Das Haupträtsel steht (Resonanzfeld, siehe Phase 6) und das Fragment mit Frequenz 81. Noch nicht gebaut: Tiere, Pflanzen, Gefahren-Tor und Module auf Glas.
+**Stand 0.1.47, Glas:** Das Haupträtsel steht (Resonanzfeld, siehe Phase 6) und das Fragment mit Frequenz 81.
+
+**Stand 0.1.48, Phase 7 (Glas):**
+- [x] **Kälte als Gefahr** (`src/data/hazards.ts`, `cold`): Auf Glas läuft der Schutzbalken außerhalb eines Unterschlupfs ab, bei Tag und Nacht, in 90 s. Das Heizsystem (Bauplan an der Forschungsstation, 4 Mineral, 2 Kristall) hält ihn voll. Gleiche Anzeige wie die Hitze, beschriftet „Kälte“; leer, wacht man beim Schiff auf. Logik in `src/main.ts`, Anzeige `src/ui/heat.ts`.
+- [x] **Drei Tierarten auf Glas** (`src/data/creatures/glas.ts`): der Pinguin flieht wie die Echse, der Eiskäfer und die Robbe wandern. Fünf Tiere insgesamt.
+- [x] **Frostblume** (`src/data/reactive/glas.ts`): öffnet sich beim Scan-Puls wie die Wüstenblume auf Dorn. Drei Stück.
+- [x] **Nebenorte auf Glas** (`src/data/finds/planets.ts`, `src/data/codex.ts`): ein Eiswrack und eine Eisstele, beide ohne Rätsel, zu Fuß zu finden. Die Roadmap nennt zwei bis drei Nebenorte; das sind zwei.
+- Offen: eine vierte Tierart (Roadmap: 3–4), das Heizsystem nach GDD mit Wärmekristall von Dorn (jetzt aus Mineral und Kristall gebaut), Module auf Glas (Scannerstation, Landeplattform), und der Spieltest der ganzen Kette. Im Browser noch nicht gesehen: Pinguine, Eiskäfer, Robben, Frostblumen und die Nebenorte auf dem Gelände.
 
 ## Wenn es zu lange dauert: Kürzungen in dieser Reihenfolge
 

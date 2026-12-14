@@ -56,8 +56,8 @@ export function step(kind: CreatureData['kind'], state: CreatureState, timer: nu
     if (state === 'wandert' && t <= 0) return { state: 'ruht', timer: CREATURE.restTime };
     return { state, timer: t };
   }
-  // the snail and the sand beetle only wander; they do not keep away
-  if (kind === 'schnecke' || kind === 'skarabaeus') {
+  // the snail, the sand beetle, the ice beetle and the seal only wander; they do not keep away
+  if (kind === 'schnecke' || kind === 'skarabaeus' || kind === 'eiskaefer' || kind === 'robbe') {
     if (state === 'ruht' && t <= 0) return { state: 'wandert', timer: CREATURE.restTime * 2 };
     if (state === 'wandert' && t <= 0) return { state: 'ruht', timer: CREATURE.restTime };
     return { state, timer: t };
@@ -216,6 +216,9 @@ function build(g: Group, kind: CreatureData['kind']): Group[] {
   if (kind === 'schnecke') return buildSchnecke(g);
   if (kind === 'echse') return buildEchse(g);
   if (kind === 'skarabaeus') return buildSkarabaeus(g);
+  if (kind === 'eiskaefer') return buildSkarabaeus(g, 0xa9d8ea, 0xffffff);
+  if (kind === 'pinguin') return buildPinguin(g);
+  if (kind === 'robbe') return buildRobbe(g);
   const body = toon({ color: kind === 'besucher' ? 0xe8d9b8 : 0x3d3f57 });
   const accent = toon({ color: kind === 'besucher' ? 0x7fcf53 : 0x8ff0ff });
   const b = new Mesh(new CapsuleGeometry(0.28, 0.5, 4, 8), body);
@@ -256,6 +259,47 @@ function legPivot(g: Group, x: number, z: number, h: number, mat: ReturnType<typ
   pivot.add(leg);
   g.add(pivot);
   return pivot;
+}
+
+/** a seal on the ice: a grey-white body lying low, a dark head and two flippers that swing as it moves */
+function buildRobbe(g: Group): Group[] {
+  const fur = toon({ color: 0xa7b7c6 });
+  const dark = toon({ color: 0x3b4a58 });
+  const body = new Mesh(new CapsuleGeometry(0.26, 0.9, 4, 8), fur);
+  body.rotation.x = Math.PI / 2;
+  body.position.y = 0.3;
+  g.add(body);
+  const head = new Mesh(new SphereGeometry(0.2, 10, 8), dark);
+  head.position.set(0, 0.36, 0.7);
+  g.add(head);
+  const legs = [legPivot(g, -0.22, 0.25, 0.3, fur), legPivot(g, 0.22, 0.25, 0.3, fur)];
+  g.traverse((o) => {
+    if (o instanceof Mesh) o.castShadow = true;
+  });
+  return legs;
+}
+
+/** a penguin on the ice: a dark upright body, a white front, an orange beak and short orange feet that waddle */
+function buildPinguin(g: Group): Group[] {
+  const back = toon({ color: 0x2b3038 });
+  const belly = toon({ color: 0xf4f7fa });
+  const orange = toon({ color: 0xf0a040 });
+  const body = new Mesh(new CapsuleGeometry(0.22, 0.5, 4, 8), back);
+  body.position.y = 0.55;
+  g.add(body);
+  const front = new Mesh(new SphereGeometry(0.2, 10, 8), belly);
+  front.scale.set(0.8, 1.3, 0.45);
+  front.position.set(0, 0.55, 0.14);
+  g.add(front);
+  const beak = new Mesh(new ConeGeometry(0.06, 0.16, 6), orange);
+  beak.rotation.x = Math.PI / 2;
+  beak.position.set(0, 0.92, 0.24);
+  g.add(beak);
+  const legs = [legPivot(g, -0.1, 0, 0.45, orange), legPivot(g, 0.1, 0, 0.45, orange)];
+  g.traverse((o) => {
+    if (o instanceof Mesh) o.castShadow = true;
+  });
+  return legs;
 }
 
 /** a crab on the sea floor: a flat brown shell and two claws that lift and lower as it walks */
@@ -346,9 +390,9 @@ function buildEchse(g: Group): Group[] {
 }
 
 /** a sand beetle on four legs (Phase 6): a dark domed back with a pale stripe, a small head */
-function buildSkarabaeus(g: Group): Group[] {
-  const shell = toon({ color: 0x4a3626 });
-  const stripe = toon({ color: 0xc9a06a });
+function buildSkarabaeus(g: Group, shellHex = 0x4a3626, stripeHex = 0xc9a06a): Group[] {
+  const shell = toon({ color: shellHex });
+  const stripe = toon({ color: stripeHex });
   const back = new Mesh(new SphereGeometry(0.38, 12, 8), shell);
   back.scale.set(1, 0.6, 1.2);
   back.position.y = 0.35;

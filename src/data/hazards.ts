@@ -14,6 +14,16 @@ export const HAZARDS = {
     /** the research that protects the walker (research.ts) */
     protection: 'hitzeschutz-1',
   },
+  /** Glas's cold (GDD, section 1: Gefahr Kälte): on foot, outside a shelter, the cold runs the shield down, day and night */
+  cold: {
+    planet: 'glas',
+    /** seconds of shield with no protection */
+    seconds: 90,
+    /** seconds of shield regained per second outside the zone */
+    refill: 10,
+    /** the research that protects the walker (research.ts) */
+    protection: 'heizsystem',
+  },
   /** Dorn's sandstorm (GDD, section 5): the dust hides the distance and the scanner gives no answer while it blows */
   storm: {
     planet: 'dorn',

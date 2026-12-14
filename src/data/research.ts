@@ -39,6 +39,12 @@ export const BLUEPRINTS: readonly Blueprint[] = [
     cost: { mineral: 4, bio: 3 },
   },
   {
+    id: 'heizsystem',
+    name: 'Heizsystem',
+    text: 'Eine Heizweste mit Akku. Auf Glas hält der Schutz gegen die Kälte voll, man läuft ohne Zeitlimit.',
+    cost: { mineral: 4, kristall: 2 },
+  },
+  {
     id: 'tauchgeraet-2',
     name: 'Tauchgerät II',
     text: 'Eine größere Flasche und ein dichterer Schlauch. Unter Wasser reicht die Luft 150 s.',

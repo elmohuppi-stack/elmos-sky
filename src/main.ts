@@ -734,6 +734,9 @@ const breath = new Breath();
 const heat = new Shield(HAZARDS.heat.seconds, HAZARDS.heat.refill);
 const heatGauge = new HeatGauge(document.body);
 let heatWarned = false;
+/** the cold on Glas (data/hazards.ts): its own shield, drawn on the same gauge, the same wake-up at the ship */
+const cold = new Shield(HAZARDS.cold.seconds, HAZARDS.cold.refill);
+let coldWarned = false;
 /** the countdown of the air in the middle of the screen (ui/air.ts) */
 const airGauge = new AirGauge(document.body);
 /** the whole second the air last sounded a tick at (below 5 s) */
@@ -806,21 +809,28 @@ let stormAmt = 0;
 let stormWarned = false;
 /** the heat has run the walker's shield down on Dorn: the picture goes dark, the walker wakes at the ship (rescue, as
  * after the emergency call). The shield is full again there. Nothing is lost. */
-async function heatStroke() {
+async function heatStroke(by: 'heat' | 'cold' = 'heat') {
   if (rescuing) return;
   rescuing = true;
   ready = false;
-  drownEl.textContent = 'Die Hitze ist zu viel';
+  drownEl.textContent = by === 'cold' ? 'Die Kälte ist zu viel' : 'Die Hitze ist zu viel';
   drownEl.classList.add('on');
   fadeEl.classList.add('on');
   sound.tone('warn');
   await new Promise((r) => setTimeout(r, 1800));
   drownEl.classList.remove('on');
-  heat.reset();
-  heatWarned = false;
+  if (by === 'cold') {
+    cold.reset();
+    coldWarned = false;
+  } else {
+    heat.reset();
+    heatWarned = false;
+  }
   rescuing = false;
   await rescue();
-  toast(`Die Hitze hat Sie zurück zu ${startPlace.name} gebracht. Hitzeschutz I hält sie fern`, 'info', 4500);
+  toast(by === 'cold'
+    ? `Die Kälte hat Sie zurück zu ${startPlace.name} gebracht. Das Heizsystem hält sie fern`
+    : `Die Hitze hat Sie zurück zu ${startPlace.name} gebracht. Hitzeschutz I hält sie fern`, 'info', 4500);
 }
 const onPlantSignal = (id: string) => {
   void id;
@@ -1959,8 +1969,24 @@ function frame(now: number) {
     if (exposed && !heatWarned) toast('Die Sonne brennt. Im Schatten oder mit Hitzeschutz I hält man es aus', 'info', 4500);
     heatWarned = exposed;
     const { empty } = heat.update(adt, exposed);
-    heatGauge.update(exposed || heat.left < heat.max, heat.left / heat.max, exposed);
+    // the gauge belongs to the cold on Glas, where it is drawn below
+    if (body.planet.id !== HAZARDS.cold.planet) {
+      heatGauge.setLabel('Hitze');
+      heatGauge.update(exposed || heat.left < heat.max, heat.left / heat.max, exposed);
+    }
     if (empty && !rescuing) void heatStroke();
+  }
+  // Glas: the cold runs the walker's shield down outside a shelter, unless Heizsystem is built (data/hazards.ts).
+  // Empty, the walker wakes at the ship, as on Dorn
+  if (running && ready && body.planet.id === HAZARDS.cold.planet) {
+    const exposed = !inShip && !research.has(HAZARDS.cold.protection)
+      && sheltered(modules.all, body.planet.id, unitDir(walker.pos), body.planet.radius) === undefined;
+    if (exposed && !coldWarned) toast('Es ist eisig kalt. Ein Unterschlupf oder das Heizsystem hält einen warm', 'info', 4500);
+    coldWarned = exposed;
+    const { empty } = cold.update(adt, exposed);
+    heatGauge.setLabel('Kälte');
+    heatGauge.update(exposed || cold.left < cold.max, cold.left / cold.max, exposed);
+    if (empty && !rescuing) void heatStroke('cold');
   }
   // a powered lab: entering its reach shows the open question once (Phase 6)
   const lab = !inShip && labHere(modules.all, body.planet.id, unitDir(walker.pos), body.planet.radius);

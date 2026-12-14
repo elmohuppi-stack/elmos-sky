@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { GLAS_CREATURES } from '../data/creatures/glas';
+import { GLAS_REACTIVE } from '../data/reactive/glas';
+import { HAZARDS } from '../data/hazards';
+import { BLUEPRINTS } from '../data/research';
+import { SITES } from '../data/sites';
+import { step as creatureStep, CREATURE } from './creatures';
+import { step as plantStep } from './reactive';
+
+const quiet = { shipDist: 1000, shipLanded: false, walkerDist: 1000, arrived: false };
+
+describe('the animals of Glas', () => {
+  it('the penguin keeps away from the walker and waddles off', () => {
+    const r = creatureStep('pinguin', 'ruht', 2, 0.1, { ...quiet, walkerDist: CREATURE.fleeReach - 1 });
+    expect(r.state).toBe('flieht');
+    expect(r.timer).toBe(CREATURE.fleeTime);
+  });
+
+  it('the ice beetle does not run from the walker: it keeps to its wandering, like the sand beetle', () => {
+    const r = creatureStep('eiskaefer', 'ruht', 2, 0.1, { ...quiet, walkerDist: 1 });
+    expect(r.state).toBe('ruht');
+    expect(r.timer).toBeCloseTo(1.9, 6);
+    const wander = creatureStep('eiskaefer', 'ruht', 0, 0.1, quiet);
+    expect(wander.state).toBe('wandert');
+  });
+
+  it('the seal wanders and does not run from the walker', () => {
+    const r = creatureStep('robbe', 'ruht', 0, 0.1, { ...quiet, walkerDist: 1 });
+    expect(r.state).toBe('wandert');
+  });
+
+  it('every animal of Glas lies on Glas, within 30 m of the Tiefland spawn place', () => {
+    expect(SITES.glas.find((s) => s.id === 'glas-tiefland')).toBeDefined();
+    for (const c of GLAS_CREATURES) {
+      expect(c.body).toBe('glas');
+      expect(Math.hypot(c.east, c.north)).toBeLessThan(30);
+    }
+  });
+});
+
+describe('the ice bloom', () => {
+  it('opens with the scan pulse, like the desert flower, and closes again', () => {
+    const open = plantStep('frostblume', 'zu', 0, 0.1, { walkerNear: false, pinged: true });
+    expect(open.state).toBe('offen');
+    const closed = plantStep('frostblume', 'offen', 0.05, 0.1, { walkerNear: false, pinged: false });
+    expect(closed.state).toBe('zu');
+  });
+
+  it('every ice bloom lies on Glas, within 30 m of the Tiefland spawn place', () => {
+    for (const r of GLAS_REACTIVE) {
+      expect(r.body).toBe('glas');
+      expect(Math.hypot(r.east, r.north)).toBeLessThan(30);
+    }
+  });
+});
+
+describe('the cold of Glas', () => {
+  it('is protected by a blueprint that the station can build', () => {
+    const b = BLUEPRINTS.find((x) => x.id === HAZARDS.cold.protection);
+    expect(b).toBeDefined();
+    expect(HAZARDS.cold.planet).toBe('glas');
+    expect(HAZARDS.cold.seconds).toBeGreaterThan(0);
+  });
+});
