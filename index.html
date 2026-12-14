@@ -83,6 +83,12 @@
       #air .bar i { display: block; height: 100%; width: 100%; background: #7fd8ff; border-radius: 6px; }
       #air .warn { display: none; margin-top: 0.3rem; padding: 0.25rem 0.5rem; background: rgba(140,24,12,0.85); border-radius: 6px; font-size: 0.8rem; font-weight: 700; }
       #air.low .sec, #air.low .bar i { color: #ffc56b; background: #ffb347; }
+      #heat { position: fixed; left: 1rem; top: 1rem; width: 210px; padding: 0.35rem 0.7rem; background: var(--panel); border-radius: 10px; color: #fff4e0; pointer-events: none; }
+      #heat.hidden { display: none; }
+      #heat .label { font-size: 0.8rem; font-weight: 600; opacity: 0.9; }
+      #heat .bar { width: 100%; height: 8px; margin: 0.25rem 0 0; background: rgba(255,255,255,0.22); border-radius: 4px; overflow: hidden; }
+      #heat .bar i { display: block; height: 100%; width: 100%; background: #ffb347; border-radius: 6px; }
+      #heat.crit .bar i { background: #ff6b4a; }
       #air.crit .sec { color: #ff8f80; animation: airblink 0.5s ease-in-out infinite; }
       #air.crit .bar i { background: #ff5a4d; }
       @keyframes airblink { 50% { opacity: 0.35; } }
@@ -113,13 +119,16 @@
       #codex input[data-name] { font: inherit; color: var(--text); background: var(--bg, #0a111c); border: 1px solid var(--accent); border-radius: 4px; padding: 0.1rem 0.4rem; }
       #hud .target { color: var(--accent); }
       /* compass: north on the ring (the game's north, the day's), a marker for the crash site, the distance to it */
-      #compass { position: fixed; right: 1rem; top: 1rem; width: 84px; text-align: center; pointer-events: none; font-size: 0.78rem; }
-      #compass .ring { position: relative; width: 84px; height: 84px; border-radius: 50%; background: var(--panel); }
+      /* on foot only, at the place of the artificial horizon (which shows the compass itself in the ship) */
+      #compass { position: fixed; right: 1rem; bottom: 1rem; width: 172px; padding: 0.3rem 0.5rem 0.5rem; background: var(--panel); border-radius: 12px; text-align: center; pointer-events: none; font-size: 0.75rem; color: var(--dim); font-variant-numeric: tabular-nums; }
+      #compass.hidden { display: none; }
+      #compass .ring { position: relative; width: 156px; height: 156px; margin: 0 auto; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #2c76b8, #1d4f7d); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.25); }
+      #compass .ring::before { content: ''; position: absolute; left: 50%; top: -6px; margin-left: -6px; border: 6px solid transparent; border-top: 0; border-bottom: 9px solid #ffd34d; }
       #compass .needle { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
-      #compass .needle span { position: absolute; left: -6px; top: -40px; line-height: 12px; }
+      #compass .needle span { position: absolute; left: -8px; top: -70px; width: 16px; text-align: center; line-height: 14px; color: #fff; }
       #compass .north span { font-weight: 700; }
-      #compass .site span { left: -4px; top: -36px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-      #compass .dist { margin-top: 0.25rem; color: var(--dim); }
+      #compass .site span { left: -4px; top: -66px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+      #compass .dist { margin-top: 0.3rem; color: #fff4e0; }
       .nav-mark { position: fixed; transform: translate(-50%, -50%); pointer-events: none; font-size: 0.75rem; white-space: nowrap; }
       .nav-mark .label { position: absolute; left: 50%; top: 0.9rem; transform: translateX(-50%); color: rgba(234, 242, 250, 0.7); text-shadow: 0 0 3px #000; }
       .nav-mark .box { display: block; width: 26px; height: 26px; box-sizing: border-box; border: 2px solid var(--accent); border-radius: 4px; }

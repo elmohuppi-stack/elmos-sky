@@ -1,0 +1,17 @@
+// Hazard zones (GDD, section 5): where and when a place is dangerous to walk without protection. The values are
+// game data; the rule that uses them is in systems/hazard.ts. Unprotected in a zone, the shield runs down; when it
+// is empty, the walker wakes at the ship (main.ts). Nothing is lost.
+
+export const HAZARDS = {
+  /** Dorn by day: the sun's height over the ground (sine of the angle; 0.1 is about 6°) from which the heat counts */
+  heat: {
+    planet: 'dorn',
+    sunFrom: 0.1,
+    /** seconds of shield with no protection */
+    seconds: 60,
+    /** seconds of shield regained per second outside the zone */
+    refill: 10,
+    /** the research that protects the walker (research.ts) */
+    protection: 'hitzeschutz-1',
+  },
+} as const;

@@ -58,6 +58,9 @@ import { blueprint } from './data/research';
 import { BRUMMEL } from './data/brummel';
 import { BREATH, Breath, breathCapacity } from './systems/breath';
 import { AirGauge } from './ui/air';
+import { HeatGauge } from './ui/heat';
+import { HAZARDS } from './data/hazards';
+import { Shield, heatExposed } from './systems/hazard';
 import { directionOf, parseAddress, type Address } from './universe/address';
 import { inView, rate } from './systems/photo';
 import { SCAN, Scanner } from './systems/scanner';
@@ -618,6 +621,10 @@ const stationView = new StationView(document.body, research, inventory, (id) => 
 /** the reactive plant that turns to the cave (src/world/reactive.ts) */
 /** the air under water (systems/breath.ts); empty, the swimmer comes up at the nearest shore */
 const breath = new Breath();
+/** the heat shield on Dorn by day (systems/hazard.ts, data/hazards.ts); empty, the walker wakes at the ship */
+const heat = new Shield(HAZARDS.heat.seconds, HAZARDS.heat.refill);
+const heatGauge = new HeatGauge(document.body);
+let heatWarned = false;
 /** the countdown of the air in the middle of the screen (ui/air.ts) */
 const airGauge = new AirGauge(document.body);
 /** the whole second the air last sounded a tick at (below 5 s) */
@@ -681,6 +688,24 @@ async function drown() {
   ready = true;
   rescuing = false;
   toast(landed ? `Ohne Tauchgerät reicht die Luft nur ${BREATH.base} s. Tauchgerät I und II verlängern sie` : 'Schwimmen Sie zurück zum Ufer', 'info', 4500);
+}
+/** the heat has run the walker's shield down on Dorn: the picture goes dark, the walker wakes at the ship (rescue, as
+ * after the emergency call). The shield is full again there. Nothing is lost. */
+async function heatStroke() {
+  if (rescuing) return;
+  rescuing = true;
+  ready = false;
+  drownEl.textContent = 'Die Hitze ist zu viel';
+  drownEl.classList.add('on');
+  fadeEl.classList.add('on');
+  sound.tone('warn');
+  await new Promise((r) => setTimeout(r, 1800));
+  drownEl.classList.remove('on');
+  heat.reset();
+  heatWarned = false;
+  rescuing = false;
+  await rescue();
+  toast(`Die Hitze hat Sie zurück zu ${startPlace.name} gebracht. Hitzeschutz I hält sie fern`, 'info', 4500);
 }
 const onPlantSignal = (id: string) => {
   void id;
@@ -1584,7 +1609,8 @@ function frame(now: number) {
   marker.show(ground, now / 1000);
   const up = (inShip ? ship.pos : walker.pos).clone().normalize();
   const speed = inShip ? ship.vel.length() : walker.vel.clone().addScaledVector(up, -walker.vel.dot(up)).length();
-  updateCompass(inShip ? ship.pos : walker.pos, inShip ? new Vector3(0, 0, 1).applyQuaternion(ship.q) : walker.fwd, body === mira && !boarding);
+  // on foot only: in the ship the artificial horizon carries the compass
+  updateCompass(inShip ? ship.pos : walker.pos, inShip ? new Vector3(0, 0, 1).applyQuaternion(ship.q) : walker.fwd, body === mira && !boarding && !inShip);
   const adt = running ? dt : 0;
   if (boarding) avatar.pose(boarding.pose(), adt);
   else if (inShip) {
@@ -1694,6 +1720,17 @@ function frame(now: number) {
     skyView.setLocal(ls);
   } else {
     skyView.setLocal(null);
+  }
+  // Dorn by day: the sun's heat runs the walker's shield down unless Hitzeschutz I is built; the shield refills
+  // elsewhere and outside the sun. Empty, the walker is sent back to the ship (heatStroke)
+  if (running && ready) {
+    const exposed = !inShip && body.planet.id === HAZARDS.heat.planet
+      && heatExposed(up.dot(sunDir), HAZARDS.heat.sunFrom, research.has(HAZARDS.heat.protection));
+    if (exposed && !heatWarned) toast('Die Sonne brennt. Ohne Hitzeschutz I hält man am Tag nur kurz aus', 'info', 4500);
+    heatWarned = exposed;
+    const { empty } = heat.update(adt, exposed);
+    heatGauge.update(exposed || heat.left < heat.max, heat.left / heat.max, exposed);
+    if (empty && !rescuing) void heatStroke();
   }
   if (!lp && away > 0) {
     sunDir.copy(orbits.sun).applyQuaternion(day.spin).addScaledVector(camHome, -away).normalize();
