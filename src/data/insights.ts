@@ -40,5 +40,15 @@ export const INSIGHTS: InsightData[] = [
     needs: ['stele', 'kristallader', 'vermessungspunkt'],
     answers: ['linien-der-stele'],
     text: 'Wo die Adern sich treffen, liegt ein Vermessungspunkt. Die Kartografen haben Mira nicht bewohnt, sie haben es vermessen: Die Adern sind ihre Messlinien, die Stele ist eine Karte davon. Wo eine Ader lauter summt, ist ihr Ziel nah.',
+  },  // the close of chapter 1 (Phase 6): the three fragments of the echoes name the place of Glas
+  {
+    id: 'lage-von-glas',
+    title: 'Das Gerät auf Glas',
+    needs: ['signalfragment', 'signalfragment-dorn', 'signalfragment-schatten'],
+    text: 'Die drei Bruchstücke gehören zu einem Gerät, und die Frequenzen laufen zusammen: Ihre Signale zeigen über Dorn hinaus auf einen Körper aus Kristall und Frost. Es ist Glas, der nächste Planet, den man erreichen kann.',
+    question: {
+      text: 'Wo auf Glas steht das Gerät, das die Fragmente gesendet hat?',
+      place: 'Auf Glas, im Tiefland, dorthin, wo die Frequenzen zusammenlaufen',
+    },
   },
 ];
