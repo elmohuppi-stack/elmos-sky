@@ -20,6 +20,8 @@ import { Cave } from './cave';
 import { Creatures } from './creatures';
 import { Deposits } from './deposits';
 import { Finds } from './finds';
+import { ModuleView } from './modules';
+import type { PlacedModule } from '../systems/modules';
 import { ReactivePlants } from './reactive';
 import { buildProps, disposeProps, type Props } from './props';
 import { Scatter } from './scatter';
@@ -38,6 +40,8 @@ export class Body {
   readonly creatures: Creatures;
   /** plants that react to the scan pulse, the walker and the ship (Phase 5) */
   readonly reactive: ReactivePlants;
+  /** the functional modules placed on this body (Phase 6); none until one stands here */
+  private modules: ModuleView | null = null;
   /** plants and rocks; none on an airless body */
   readonly scatter: Scatter | null;
   readonly walk: WalkWorld;
@@ -125,9 +129,17 @@ export class Body {
     this.refreshColliders();
   }
 
+  /** the modules on this body are rebuilt from the placed list; their colliders are fixed obstacles (Phase 6) */
+  setModules(list: PlacedModule[]) {
+    this.modules?.dispose();
+    this.modules = list.length ? new ModuleView(this.planet, this.ground, list) : null;
+    if (this.modules) this.group.add(this.modules.group);
+    this.refreshColliders();
+  }
+
   /** only the fixed obstacles: trees and rocks, for the ship */
   get fixedColliders(): Collider[] {
-    return [...this.props.colliders, ...this.finds.colliders, ...(this.scatter?.colliders ?? []), ...(this.cave?.colliders ?? [])];
+    return [...this.props.colliders, ...this.finds.colliders, ...(this.scatter?.colliders ?? []), ...(this.cave?.colliders ?? []), ...(this.modules?.colliders ?? [])];
   }
 
   private refreshColliders() {
@@ -144,6 +156,7 @@ export class Body {
     this.reactive.dispose();
     this.creatures.dispose();
     this.scatter?.dispose();
+    this.modules?.dispose();
     this.rim?.dispose();
     this.group.removeFromParent();
   }

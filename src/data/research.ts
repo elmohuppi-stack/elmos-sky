@@ -45,6 +45,35 @@ export const BLUEPRINTS: readonly Blueprint[] = [
     cost: { mineral: 5, kristall: 2, bio: 2 },
     requires: 'tauchgeraet-1',
   },
+  // the functional modules (data/modules.ts, GDD section 8): built here, placed on foot with P
+  {
+    id: 'habitat',
+    name: 'Habitat',
+    text: 'Ein Unterschlupf mit Luftschleuse. Ein Notruf bringt einen hierher; in seiner Nähe schützt es vor allen Gefahren. Ein Stück flacher Boden genügt.',
+    cost: { mineral: 8, bio: 4 },
+    requires: 'triebwerk',
+  },
+  {
+    id: 'lager',
+    name: 'Lager',
+    text: 'Regale und Kisten: 60 zusätzliche Inventarplätze, solange es steht.',
+    cost: { mineral: 6, kristall: 1 },
+    requires: 'triebwerk',
+  },
+  {
+    id: 'energie',
+    name: 'Energieanlage',
+    text: 'Ein Kristallgenerator. Er versorgt Labor und Scannerstation im Umkreis von 50 m.',
+    cost: { mineral: 6, kristall: 4 },
+    requires: 'hitzeschutz-1',
+  },
+  {
+    id: 'labor',
+    name: 'Forschungslabor',
+    text: 'Verknüpft Codex-Einträge schneller und zeigt Hinweise zur offenen Frage. Braucht eine Energieanlage in der Nähe.',
+    cost: { mineral: 5, bio: 4, kristall: 2 },
+    requires: 'energie',
+  },
 ];
 
 export const blueprint = (id: string): Blueprint | undefined => BLUEPRINTS.find((b) => b.id === id);

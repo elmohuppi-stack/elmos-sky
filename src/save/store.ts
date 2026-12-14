@@ -6,6 +6,7 @@ export const SAVE_VERSION = 2;
 import type { CodexState } from '../systems/codex';
 import type { InventoryState } from '../systems/inventory';
 import type { ResearchState } from '../systems/research';
+import type { ModulesState } from '../systems/modules';
 
 /** the versions of the inventory and the research documents */
 const RESEARCH_VERSION = 1;
@@ -14,6 +15,9 @@ const INVENTORY_VERSION = 2;
 
 /** the empty deposits as last saved (Phase 5): version 1 is the first */
 const DEPOSITS_VERSION = 1;
+
+/** the functional modules as placed (Phase 6) */
+const MODULES_VERSION = 1;
 
 const DB = 'frontier', STORE = 'spiel';
 
@@ -128,3 +132,7 @@ export const saveDeposits = (state: DepositsState) => saveDoc('vorkommen', state
 /** the research station's blueprints as last saved */
 export const loadResearch = () => loadDoc<ResearchState>('forschung', RESEARCH_VERSION);
 export const saveResearch = (state: ResearchState) => saveDoc('forschung', state);
+
+/** the functional modules as last placed (Phase 6, systems/modules.ts) */
+export const loadModules = () => loadDoc<ModulesState>('module', MODULES_VERSION);
+export const saveModules = (state: ModulesState) => saveDoc('module', state);
