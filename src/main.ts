@@ -55,10 +55,13 @@ import { Research } from './systems/research';
 import { StationView } from './ui/station';
 import { loadModules, loadResearch, saveModules, saveResearch } from './save/store';
 import { MODULES, module as moduleData } from './data/modules';
+import { MILESTONES } from './data/research';
 import { Receiver, type Source } from './systems/signal';
+import { OBSERVATORY, RUIN } from './data/puzzles';
+import { aimedAt, shadowed } from './systems/puzzles';
 import { addressOf } from './universe/address';
 import { Modules, clearOf, extraSlots, flatEnough, labHere, labPowered, respawnDir, sheltered, type PlacedModule } from './systems/modules';
-import type { Dir } from './gen/vec';
+import { chord, type Dir } from './gen/vec';
 import { blueprint } from './data/research';
 import { BRUMMEL } from './data/brummel';
 import { BREATH, Breath, breathCapacity } from './systems/breath';
@@ -629,7 +632,7 @@ const receiver = new Receiver();
 let rxBest: { id: string; level: number; loud: number } | null = null;
 /** the receiver's line in the ship's HUD, while there is a signal to hear on this body */
 function receiverLine(): string {
-  if (!inShip || !body.finds.signals.some((sig) => body.finds.isHidden(sig.id))) return '';
+  if (!inShip || !audible(body).length) return '';
   const bars = Math.round((rxBest?.loud ?? 0) * 5);
   return `<div class="dim">Empfänger · Frequenz ${receiver.dial.toFixed(0)} · Signal ${'▮'.repeat(bars)}${'▯'.repeat(5 - bars)}</div>`;
 }
@@ -638,7 +641,16 @@ function revealKnown() {
   for (const b of [mira, pip, ...farBodies.values()]) {
     for (const sig of b?.finds.signals ?? []) if (codex.knows(sig.entry)) b.finds.reveal(sig.id);
   }
+  for (const m of MILESTONES) if (research.has(m)) revealGated(m);
 }
+/** a puzzle's milestone shows the finds it gates (Phase 6), on every body */
+function revealGated(milestone: string) {
+  for (const b of [mira, pip, ...farBodies.values()]) for (const id of b?.finds.gatedBy(milestone) ?? []) b.finds.reveal(id);
+}
+/** the signals the receiver can hear on this body now: hidden, and their milestone (if any) stands */
+const audible = (b: Body) => b.finds.signals.filter((sig) => b.finds.isHidden(sig.id) && (!sig.needs || research.has(sig.needs)));
+/** the puzzles' hints, once each (Phase 6) */
+let obsHinted = false, ruinHinted = false;
 /** the modules (Phase 6): the list is saved, the storage's slots follow it, and each body gets the ones on it */
 function applyModules() {
   inventory.setExtraSlots(extraSlots(modules.all));
@@ -1186,6 +1198,10 @@ Object.assign(window, {
     modules,
     inventory,
     receiver,
+    day,
+    get time() { return gameTime; },
+    /** a start place by its id (automatic checks): the player goes there */
+    goTo: (id: string) => goTo(START_PLACES.find((p) => p.id === id)!),
     get finds() { return body.finds; },
     /** the bodies one can aim at (T, map), and the target picked: an id or null */
     nav: () => navTargets(),
@@ -1825,10 +1841,51 @@ function frame(now: number) {
   } else {
     skyView.setLocal(null);
   }
+  // the puzzles on foot (Phase 6, systems/puzzles.ts). The observatory on Pip: a sight at Dorn above the horizon names
+  // its frequency. The shadow ruin on Dorn: the sign shows while the stone's shadow lies on it, and reading it there
+  // solves the puzzle. Each leaves a milestone, a codex entry and its fragment.
+  if (running && ready && !inShip && !viewing) {
+    const r = body.planet.radius;
+    const feet = new Vector3().copy(walker.pos);
+    const up = feet.clone().normalize();
+    if (body.planet.id === OBSERVATORY.body && !research.has(OBSERVATORY.milestone)) {
+      const near = chord(up, OBSERVATORY.dir, r) <= OBSERVATORY.reach;
+      if (near) {
+        if (!obsHinted) { obsHinted = true; toast(BRUMMEL.observatorium, 'info', 6000); }
+        const dorn = navTargets().find((t) => t.id === OBSERVATORY.target);
+        if (dorn && aimedAt(feet, fwdNow, up, dorn.pos, OBSERVATORY.cone)) {
+          research.unlock(OBSERVATORY.milestone);
+          codex.learn('observatorium', { place: addressOf(body.planet.id, up), date: new Date().toISOString().slice(0, 10) });
+          revealGated(OBSERVATORY.milestone);
+          toast(`Die Anlage leuchtet: Dorns Signal liegt auf Frequenz ${OBSERVATORY.freq}`, 'found', 6000);
+        }
+      }
+    }
+    if (body.planet.id === RUIN.body) {
+      const near = chord(up, RUIN.dir, r) < 60;
+      let lit = false;
+      if (near) {
+        const ground = body.walk.height;
+        const ruinUp = new Vector3(RUIN.dir.x, RUIN.dir.y, RUIN.dir.z).normalize();
+        const base = ruinUp.clone().multiplyScalar(r + ground(ruinUp));
+        const signUp = new Vector3(RUIN.sign.x, RUIN.sign.y, RUIN.sign.z).normalize();
+        const sign = signUp.clone().multiplyScalar(r + ground(signUp));
+        lit = shadowed(sign, sunDir, base, ruinUp, RUIN.height, RUIN.radius);
+        if (!ruinHinted) { ruinHinted = true; toast(BRUMMEL.schatten, 'info', 6000); }
+        if (lit && !research.has(RUIN.milestone) && chord(up, signUp, r) <= RUIN.reach) {
+          research.unlock(RUIN.milestone);
+          codex.learn('schattenzeichen', { place: addressOf(body.planet.id, signUp), date: new Date().toISOString().slice(0, 10) });
+          revealGated(RUIN.milestone);
+          toast('Das Zeichen im Schatten ist gelesen. Ein Fragment liegt im Sand', 'found', 6000);
+        }
+      }
+      body.puzzles.setSignLit(lit);
+    }
+  }
   // the signal receiver in the ship (Phase 6): [ and ] tune the dial; a hidden source that holds its level locks:
   // it is found, and the codex learns it (GDD, section 7)
   const listening = running && ready && inShip && !boarding && !codexView.open && !mapOpen() && !stationView.open && !inventoryView.open;
-  const hidden = body.finds.signals.filter((sig) => body.finds.isHidden(sig.id));
+  const hidden = audible(body);
   if (listening && hidden.length) {
     receiver.tune(adt, (input.held('BracketRight') ? 1 : 0) - (input.held('BracketLeft') ? 1 : 0));
     const nose = tmp.set(0, 0, 1).applyQuaternion(ship.q);
