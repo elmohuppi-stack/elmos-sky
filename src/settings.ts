@@ -15,13 +15,23 @@ export interface Settings {
   fps: boolean;
   /** radius of Mira, m: one of RADII (trying out the scale, OPEN_QUESTIONS 13) */
   radius: number;
+  /** the picture's cost (Phase 6): sharpness of the image and size of the shadow map */
+  graphics: Graphics;
 }
+
+/** the graphics levels: how many pixels the picture has and how sharp the sun's shadow is */
+export type Graphics = 'hoch' | 'mittel' | 'niedrig';
+export const GRAPHICS: Record<Graphics, { label: string; pixels: number; shadow: number }> = {
+  hoch: { label: 'Hoch', pixels: 1.5, shadow: 4096 },
+  mittel: { label: 'Mittel', pixels: 1, shadow: 2048 },
+  niedrig: { label: 'Niedrig', pixels: 0.75, shadow: 1024 },
+};
 
 /** the sizes of Mira one can choose, m */
 export const RADII = [2500, 5000, 10000, 20000];
 
 const KEY = 'frontier.settings.v1';
-const DEFAULTS: Settings = { sound: true, music: true, soundVolume: 1, musicVolume: 1, horizon: true, fps: false, radius: MIRA.radius };
+const DEFAULTS: Settings = { sound: true, music: true, soundVolume: 1, musicVolume: 1, horizon: true, fps: false, radius: MIRA.radius, graphics: 'hoch' };
 
 export function loadSettings(): Settings {
   const s = { ...DEFAULTS };
@@ -33,6 +43,7 @@ export function loadSettings(): Settings {
       if (typeof v === 'number' && v >= 0 && v <= 1) s[k] = v;
     }
     if (typeof raw.radius === 'number' && RADII.includes(raw.radius)) s.radius = raw.radius;
+    if (typeof raw.graphics === 'string' && raw.graphics in GRAPHICS) s.graphics = raw.graphics as Graphics;
   } catch {
     // unreadable: the defaults
   }

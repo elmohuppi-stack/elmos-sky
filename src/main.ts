@@ -41,7 +41,7 @@ import { LandingMarker } from './ship/marker';
 import { ShipModel } from './ship/model';
 import { setDetailOrigin } from './render/detail';
 import { LOOK, lookUniforms } from './render/look';
-import { placeShadow, setupShadow } from './render/shadow';
+import { placeShadow, resizeShadow, setupShadow } from './render/shadow';
 import { underWater, waterTime } from './render/water';
 import { Caustics } from './render/caustics';
 import { DISC_FROM, Sky, type LocalSky } from './render/sky';
@@ -69,7 +69,7 @@ import { Shield, heatExposed, inShade, inStorm } from './systems/hazard';
 import { directionOf, parseAddress, type Address } from './universe/address';
 import { inView, rate } from './systems/photo';
 import { SCAN, Scanner } from './systems/scanner';
-import { loadSettings, RADII, saveSettings } from './settings';
+import { GRAPHICS, loadSettings, RADII, saveSettings, type Graphics } from './settings';
 import { type FrameState, pickFrame, rebase } from './universe/frames';
 import { Day } from './universe/day';
 import { aimedTarget, closingSpeed, driftAt, eta, fmtDistance, fmtDuration, type NavTarget, nextTarget, surfaceDistance } from './universe/nav';
@@ -104,7 +104,7 @@ const version = `${__APP_VERSION__} · ${__APP_COMMIT__ || 'ohne Commit'} · ${_
 
 // ---------- renderer, scene, camera ----------
 const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio, GRAPHICS[loadSettings().graphics].pixels));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = SRGBColorSpace;
 renderer.shadowMap.enabled = true;
@@ -134,7 +134,7 @@ let fish: FishSchool | null = null;
 let caustics: Caustics | null = null;
 scene.add(hemi);
 const sun = new DirectionalLight(0xfff1dc, LOOK.sun);
-setupShadow(sun);
+setupShadow(sun, GRAPHICS[loadSettings().graphics].shadow);
 scene.add(sun, sun.target);
 
 addEventListener('resize', () => {
@@ -939,8 +939,17 @@ const soundVol = el<HTMLInputElement>('vol-sound'), musicVol = el<HTMLInputEleme
 const soundOut = el<HTMLOutputElement>('vol-sound-out'), musicOut = el<HTMLOutputElement>('vol-music-out');
 const fpsBox = el<HTMLInputElement>('opt-fps'), horizonBox = el<HTMLInputElement>('opt-horizon');
 const radiusSel = el<HTMLSelectElement>('opt-radius');
+const graphicsSel = el<HTMLSelectElement>('opt-graphics');
 const fpsEl = document.getElementById('fps')!;
 for (const r of RADII) radiusSel.add(new Option(`${(r / 1000).toLocaleString('de-DE')} km${r === MIRA.radius ? ' (GDD)' : ''}`, String(r)));
+
+/** the graphics level (Phase 6): the pixels of the picture and the size of the sun's shadow map, at once */
+function applyGraphics() {
+  const g = GRAPHICS[settings.graphics];
+  renderer.setPixelRatio(Math.min(devicePixelRatio, g.pixels));
+  renderer.setSize(innerWidth, innerHeight);
+  resizeShadow(sun, g.shadow);
+}
 
 /** the controls show the settings, the sound follows them */
 function showSettings() {
@@ -955,6 +964,7 @@ function showSettings() {
   fpsBox.checked = settings.fps;
   horizonBox.checked = settings.horizon;
   radiusSel.value = String(mira?.planet.radius ?? settings.radius);
+  graphicsSel.value = settings.graphics;
   fpsEl.classList.toggle('hidden', !settings.fps);
   sound.configure(settings.sound, settings.music, settings.soundVolume, settings.musicVolume);
 }
@@ -962,6 +972,11 @@ function changed() {
   saveSettings(settings);
   showSettings();
 }
+graphicsSel.addEventListener('change', () => {
+  settings.graphics = graphicsSel.value as Graphics;
+  applyGraphics();
+  changed();
+});
 // a click in the settings must not start the game; it may start the sound (it is a user gesture)
 settingsEl.addEventListener('click', (e) => e.stopPropagation());
 settingsEl.addEventListener('pointerdown', () => sound.init());
