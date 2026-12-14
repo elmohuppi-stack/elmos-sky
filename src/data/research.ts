@@ -11,6 +11,8 @@ export interface Blueprint {
   cost: Partial<Record<ResourceId, number>>;
   /** a blueprint that must be built first */
   requires?: string;
+  /** a codex entry that must be known first (a find, scanned on another body) */
+  needsEntry?: string;
 }
 
 export const BLUEPRINTS: readonly Blueprint[] = [
@@ -41,8 +43,9 @@ export const BLUEPRINTS: readonly Blueprint[] = [
   {
     id: 'heizsystem',
     name: 'Heizsystem',
-    text: 'Eine Heizweste mit Akku. Auf Glas hält der Schutz gegen die Kälte voll, man läuft ohne Zeitlimit.',
+    text: 'Eine Heizweste mit Akku. Auf Glas hält der Schutz gegen die Kälte voll, man läuft ohne Zeitlimit. Braucht den Wärmekristall von Dorn (Codex).',
     cost: { mineral: 4, kristall: 2 },
+    needsEntry: 'waermekristall',
   },
   {
     id: 'scanner',

@@ -617,6 +617,7 @@ function keepDeposits(b: Body) {
 }
 // the research station's blueprints (Phase 5): built ones change the ship and the scanner
 const research = new Research();
+research.known = (entry) => codex.knows(entry);
 /** what the built blueprints change: the scanner's reach (the ship's repair is checked where it starts) */
 function applyResearch() {
   scanner.range = research.has('scanner-reichweite') ? SCAN.range * 1.5 : SCAN.range;

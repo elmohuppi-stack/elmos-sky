@@ -8,6 +8,8 @@ import type { FindData } from '../types';
 export const DORN_FINDS: FindData[] = [
   { id: 'dorn-ring', body: 'dorn', entry: 'steinring', shape: 'marker', dir: { x: 0.52, y: 0.41, z: 0.75 } },
   { id: 'dorn-glas', body: 'dorn', entry: 'sandglas', shape: 'marker', dir: { x: 0.49, y: 0.44, z: 0.76 } },
+  // the heat crystal (Phase 7): lies about 8 m from the Tiefland start, so it is found there; Heizsystem on Glas needs it
+  { id: 'dorn-waerme', body: 'dorn', entry: 'waermekristall', shape: 'marker', dir: { x: 0.583022447, y: 0.753028992, z: -0.305011743 } },
   // the observatory's fragment (Phase 6, GDD section 10): Dorn's signal on frequency 62, buried 60 m from the start
   // place; the receiver hears it once the observatory on Pip has named the frequency
   {

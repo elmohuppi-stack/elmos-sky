@@ -24,9 +24,12 @@ export class Research {
     return Object.entries(b.cost).every(([id, n]) => inv.count(id as ResourceId) >= (n ?? 0));
   }
 
-  /** the blueprint's earlier one is built (or it needs none) */
+  /** whether a codex entry is known; set by main.ts from the codex (a find scanned on another body) */
+  known: (entry: string) => boolean = () => false;
+
+  /** the blueprint's earlier one is built (or it needs none), and its codex entry is known (or it needs none) */
   ready(b: Blueprint): boolean {
-    return b.requires === undefined || this.has(b.requires);
+    return (b.requires === undefined || this.has(b.requires)) && (b.needsEntry === undefined || this.known(b.needsEntry));
   }
 
   /** builds a blueprint if it is not built yet, its earlier one stands and its cost is carried: pays it, returns true */
