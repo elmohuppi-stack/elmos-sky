@@ -93,6 +93,13 @@ export const CODEX_ENTRIES: CodexEntryData[] = [
     text: 'Ein Riff aus Stein und Korallen, dicht unter der Oberfläche. Zwischen den Brocken glüht ein Stück Kristall, schwach und ruhig. Es liegt auf einer der Linien der Tiefenmarke.',
     photoText: 'Auf dem Foto brechen die Brocken das Licht von oben, und das Kristallstück glüht unter Wasser.',
   },
+  {
+    id: 'signalfragment',
+    name: 'Signalfragment',
+    category: 'signal',
+    text: 'Ein Bruchstück aus dem Gehäuse eines fremden Geräts, halb im Sand vergraben. Eine Platine darin summt auf einer einzigen Frequenz, und der Ton wird klar, wenn man sie trifft. Wer den Empfänger im Schiff auf sie stimmt, kann sie aus der Luft finden.',
+    photoText: 'Auf dem Foto liegt das Bruchstück schräg im Sand, und die Platine glüht schwach.',
+  },
 ];
 
 export const CATEGORY_LABEL: Record<CodexEntryData['category'], string> = {

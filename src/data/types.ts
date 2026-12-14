@@ -186,7 +186,7 @@ export interface InsightData {
 }
 
 /** how a find looks and sounds: a Cartographers' stele, a crystal vein, a survey point */
-export type FindShape = 'stele' | 'vein' | 'marker' | 'arch' | 'reef';
+export type FindShape = 'stele' | 'vein' | 'marker' | 'arch' | 'reef' | 'wreck';
 
 /** a thing in the world the scanner reacts to; it stands for a codex entry */
 export interface FindData {
@@ -200,6 +200,10 @@ export interface FindData {
   toward?: string;
   /** a vein starts this many metres along its way from dir (one that grows out of another find) */
   skip?: number;
+  /** a signal source (Phase 6, systems/signal.ts): the frequency its receiver tunes to, 0..100 */
+  freq?: number;
+  /** hidden until the signal receiver has locked it: it is no target and stands out of sight until then */
+  hidden?: boolean;
 }
 
 /** how a ship flies: arcade values, tuned while playing (debug panel); speeds m/s, accelerations m/s² */

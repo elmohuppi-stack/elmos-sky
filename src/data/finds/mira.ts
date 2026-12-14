@@ -43,4 +43,10 @@ export const MIRA_FINDS: FindData[] = [
     id: 'riff-1', body: 'mira', entry: 'riff', shape: 'reef',
     dir: { x: -0.8432744673381506, y: 0.3251227772171854, z: -0.42799924353921803 },
   },
+  // the first echo (Phase 6, GDD section 10): a wreck 240 m west of the crash site, on flat ground, buried. Its
+  // signal is found with the receiver in the ship: tune the dial to 37 and turn towards it (flatness 0.4 m in 6 m)
+  {
+    id: 'fragment-1', body: 'mira', entry: 'signalfragment', shape: 'wreck', freq: 37, hidden: true,
+    dir: { x: -0.799358, y: 0.181391, z: -0.572820 },
+  },
 ];

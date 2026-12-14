@@ -55,6 +55,8 @@ import { Research } from './systems/research';
 import { StationView } from './ui/station';
 import { loadModules, loadResearch, saveModules, saveResearch } from './save/store';
 import { MODULES, module as moduleData } from './data/modules';
+import { Receiver, type Source } from './systems/signal';
+import { addressOf } from './universe/address';
 import { Modules, clearOf, extraSlots, flatEnough, labHere, labPowered, respawnDir, sheltered, type PlacedModule } from './systems/modules';
 import type { Dir } from './gen/vec';
 import { blueprint } from './data/research';
@@ -435,6 +437,7 @@ async function buildBody(radius: number) {
   const b = (mira = new Body({ ...MIRA, radius }, MIRA_SITES, MIRA_FINDS, TERRAIN_WORKERS));
   keepDeposits(mira);
   mira.setModules(modules.on('mira'));
+  revealKnown();
   mira.terrain.morphing = morphOn;
   root.add(mira.group);
   fish?.mesh.removeFromParent();
@@ -567,14 +570,17 @@ const sound = new Sound();
 
 // ---------- scanner and codex (phase 1b): systems that talk over the bus ----------
 const bus = newBus();
-const scanner = new Scanner(bus, () => body.finds.targets);
+const scanner = new Scanner(bus, () => body.finds.visibleTargets());
 const codex = new Codex(bus);
 /** a shared place (the address in the link) being looked at: nothing is analysed, photographed or saved */
 let viewing: Address | null = null;
 /** the address the page was opened with, to be shown once the ground stands (entered in the loop) */
 let pendingView: Address | null = parseAddress(location.hash);
 // the codex of the last visit comes back; every new entry is saved (src/save/store.ts)
-void loadCodex().then((d) => d && codex.restore(d));
+void loadCodex().then((d) => {
+  if (d) codex.restore(d);
+  revealKnown();
+});
 // a player who only looks at a shared place (viewing) changes nothing that is saved
 codex.onChange = () => {
   if (!viewing) void saveCodex(codex.snapshot());
@@ -618,6 +624,21 @@ research.onChange = () => {
   applyResearch();
   if (!viewing) void saveResearch(research.snapshot());
 };
+/** the signal receiver (Phase 6, systems/signal.ts): the dial, kept while the game runs; the best source it hears */
+const receiver = new Receiver();
+let rxBest: { id: string; level: number; loud: number } | null = null;
+/** the receiver's line in the ship's HUD, while there is a signal to hear on this body */
+function receiverLine(): string {
+  if (!inShip || !body.finds.signals.some((sig) => body.finds.isHidden(sig.id))) return '';
+  const bars = Math.round((rxBest?.loud ?? 0) * 5);
+  return `<div class="dim">Empfänger · Frequenz ${receiver.dial.toFixed(0)} · Signal ${'▮'.repeat(bars)}${'▯'.repeat(5 - bars)}</div>`;
+}
+/** a signal the codex knows is no secret any more: its find stands out on every visit */
+function revealKnown() {
+  for (const b of [mira, pip, ...farBodies.values()]) {
+    for (const sig of b?.finds.signals ?? []) if (codex.knows(sig.entry)) b.finds.reveal(sig.id);
+  }
+}
 /** the modules (Phase 6): the list is saved, the storage's slots follow it, and each body gets the ones on it */
 function applyModules() {
   inventory.setExtraSlots(extraSlots(modules.all));
@@ -799,6 +820,7 @@ const codexView = new CodexView(document.body, codex, {
     if (!ok) return 'Diese Datei ist kein Codex dieses Spiels.';
     codex.reset();
     codex.restore(d as CodexSave);
+    revealKnown();
     codex.onChange();
     return `Codex eingelesen: ${codex.known.length} Einträge.`;
   },
@@ -1148,6 +1170,7 @@ Object.assign(window, {
     research,
     modules,
     inventory,
+    receiver,
     get finds() { return body.finds; },
     /** the bodies one can aim at (T, map), and the target picked: an id or null */
     nav: () => navTargets(),
@@ -1283,7 +1306,7 @@ function shot(): string {
 
 /** the picture with the frame's view: a known find in view is photographed and its entry gets the photo */
 function takePhoto(eye: Vector3, fwd: Vector3) {
-  const hit = inView(body.finds.targets, (e) => codex.knows(e), eye, fwd);
+  const hit = inView(body.finds.visibleTargets(), (e) => codex.knows(e), eye, fwd);
   if (!hit) {
     toast('Nichts Bekanntes im Bild: Ziel im Codex anvisieren');
     return;
@@ -1787,6 +1810,31 @@ function frame(now: number) {
   } else {
     skyView.setLocal(null);
   }
+  // the signal receiver in the ship (Phase 6): [ and ] tune the dial; a hidden source that holds its level locks:
+  // it is found, and the codex learns it (GDD, section 7)
+  const listening = running && ready && inShip && !boarding && !codexView.open && !mapOpen() && !stationView.open && !inventoryView.open;
+  const hidden = body.finds.signals.filter((sig) => body.finds.isHidden(sig.id));
+  if (listening && hidden.length) {
+    receiver.tune(adt, (input.held('BracketRight') ? 1 : 0) - (input.held('BracketLeft') ? 1 : 0));
+    const nose = tmp.set(0, 0, 1).applyQuaternion(ship.q);
+    const sources: Source[] = hidden.map((sig) => {
+      const d = new Vector3().copy(sig.pos).sub(ship.pos);
+      const dist = d.length();
+      return { id: sig.id, freq: sig.freq, dist, cosAim: dist > 0 ? nose.dot(d) / dist : 0 };
+    });
+    const r = receiver.update(adt, sources);
+    rxBest = r.best;
+    if (r.locked) {
+      const sig = hidden.find((h) => h.id === r.locked)!;
+      body.finds.reveal(sig.id);
+      codex.learn(sig.entry, { place: addressOf(body.planet.id, unitDir(sig.pos)), date: new Date().toISOString().slice(0, 10) });
+      toast('Ein Signal: das Fragment liegt im Sand. Es steht im Codex', 'found', 5000);
+      note(BRUMMEL.signal, 'info', 5000);
+    }
+  } else {
+    receiver.reset();
+    rxBest = null;
+  }
   // Dorn by day: the sun's heat runs the walker's shield down unless Hitzeschutz I is built; the shield refills
   // elsewhere and outside the sun. Empty, the walker is sent back to the ship (heatStroke)
   if (running && ready) {
@@ -1995,6 +2043,7 @@ function frame(now: number) {
     hud.innerHTML = `<div class="place">${nearGround ? body.planet.name : `Bei ${nearest.name}`} · ${label}${news}${ship.landing ? ' · Landeanflug' : ''}${atm < 0.02 ? ' · Weltraum' : ''}${groundInfo}</div>`
       + `<div class="dim">${nearGround ? `${fmtDistance(overGround)} über Grund · ` : ''}${fmtSpeed(tmp.copy(ship.vel).sub(nearest.vel).length())} · Schub ${(ship.throttle * 100).toFixed(0)} % · ${SHIP_VIEW_LABEL[shipCam.view]} · ${where}</div>`
       + tgtLine
+      + receiverLine()
       + `<div class="keys-hint">${keys}</div>`;
   } else {
     const question = codex.openQuestions()[0];
