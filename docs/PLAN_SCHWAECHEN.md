@@ -38,6 +38,9 @@ Neue Inhalte für Phase 7 (weitere Glas-Teile) und Phase 8 und 8b (Esse, Mycelia
 | S17 | Die Grenze von Kapitel 1 ist unscharf (VISION: Mira, Pip, Dorn; GDD: dazu Glas) | Abnahme von Phase 6 ist nicht eindeutig | – | VISION, GDD 1 und 3, Roadmap | 1 |
 | S18 | Glas und Mycelia haben keine eigene Regel des Planeten (Resonanz ist ein Rätsel, Mycelia wiederholt Mira und Glas); Esse hängt von Mycelia ab, wird aber vorher gebaut; Kürzung 5 passt nicht mehr | Regel 3; Reihenfolge der Phasen nicht baubar | Regel 3 | GDD 2 und 5, Roadmap | 1 |
 | S19 | Das GDD mischt Absicht und Baulog („seit 0.1.x“) | Schwer zu lesen, was gewollt ist | – | ganzes GDD | 1 |
+| S20 | Drei Schritte, bis man ein Ding kennt (Scan, Analyse, Foto) | Erkunden wird zur Checkliste „Unbekannt abarbeiten“ | UNDERSTAND | GDD 4, Fragen 30, 40 | 3 |
+| S21 | Regel 1 („keine Marker“) unterscheidet nicht zwischen Navigation zu Bekanntem (Zielrahmen, Kompass zur Absturzstelle) und Markern auf Unbekanntes | Das Spiel widerspricht der Regel scheinbar ständig, ohne dass etwas falsch ist | EXPLORE, Regel 1 | VISION, GDD 4 | 1 |
+| S22 | Fast alle Tore sind Geräte; kaum ein Tor öffnet sich durch Wissen allein. Die Spalte „Woher kommt das Wissen“ nennt Material, das Relais prüft nur, ob alle Fragmente da sind | Das Alleinstellungsmerkmal öffnet fast nichts | UNDERSTAND | GDD 3, 5 und 10 | 3 und 4 |
 
 ## Welle 0 – Spieltest (vor allem anderen)
 
@@ -77,6 +80,7 @@ Billig, sofort, ohne Risiko.
 | 1.7 (S17) | Grenze von Kapitel 1 festlegen: entweder Mira, Pip, Dorn mit dem Ausblick „Das Gerät auf Glas“ als Ende, oder Glas mit Resonanzfeld gehört dazu. VISION, GDD (Durchläufe in Abschnitt 3) und Roadmap (Abnahme Phase 6, v1.0) danach angleichen | Ein Satz, in allen drei Dokumenten gleich |
 | 1.8 (S18) | Regeln schärfen: Glas bekommt als Regel die Kälte mit Wärme zum Mitnehmen (siehe Welle 4, S4), Resonanz bleibt Rätsel. Mycelia bekommt eine Regel, die nur dort gilt (Vorschlag: Lautstärke und Erschütterung des Spielers steuern die Sporen, leise gehen). Tor zu Esse ohne Mycelia-Proben, damit Esse vor Mycelia baubar ist. Kürzung 5 der Roadmap neu fassen (Mycelia streichen vor Esse) | GDD 2 und 5, Roadmap Kürzungen |
 | 1.9 (S19) | GDD bereinigen: Verlaufsangaben („seit 0.1.x“, „bis 0.1.21“) in die Roadmap verschieben; im GDD bleibt nur, was gelten soll, und „gebaut“ oder „Vorschlag“ als Marke | GDD liest sich ohne Versionsnummern |
+| 1.10 (S21, S1) | Regel 1 schärfen: „Navigation zu Bekanntem ist erlaubt (Ziele, Heimweg, eigene Wegpunkte). Kein Marker zeigt auf etwas, das der Spieler noch nicht gefunden oder verstanden hat.“ Dazu im GDD den Kreislauf (Abschnitt 3, Schritt 3) umformulieren: „Der Spieler zieht einen Schluss, der Codex hält ihn fest“, und das Beispiel in Abschnitt 4 durch eines ersetzen, das man selbst schließen und in der Welt prüfen kann | VISION Regel 1 und GDD 3 und 4 angepasst |
 
 ## Welle 2 – Marker-Drift stoppen (S2)
 
@@ -109,6 +113,10 @@ Billig, sofort, ohne Risiko.
 
 **Zur Eigenständigkeit (S12):** Die Lissajous-Schrift (Frage 31) ist das stärkste Mittel, das Spiel von Outer Wilds abzuheben. Sie wird in dieser Welle **nur geprüft**: ein Tag Versuch, ob sich ein Signal als Figur im Empfänger zeichnen lässt (Web Audio `AnalyserNode`, Linie in Three.js). Bauen erst nach der Entscheidung.
 
+**Zwei Schritte statt drei (S20):** Der Puls zeigt, was in der Nähe unbekannt ist. Die Nahaufnahme mit R trägt es ein (Analyse und Foto in einem, unter 5 m oder im Bild nah genug). E bleibt für Einsteigen und Interagieren. Die Kamerawertung (S9) wird damit entweder Teil der Nahaufnahme oder fällt weg.
+
+**Ein Wissens-Tor auf Mira (S22):** Im selben Versuch bekommt Mira ein Tor, das sich nur durch Verstehen öffnet, ohne Bauplan. Kandidaten: ein Weg, der nur zu einer bestimmten Tageszeit oder Lichtlage sichtbar ist; eine Pflanze, die man zum Leuchten bringt und die damit einen Eingang zeigt (das Rätsel des Vertical Slice in Abschnitt 10 ist nah daran). Der Schatten auf Dorn ist das gebaute Vorbild.
+
 **Die Wendung ohne Worte (S16):** Mindestens ein Mittel wird festgelegt, mit dem die Welt die Wendung zeigt, ohne dass Brummel sie erklärt. Billigstes zuerst: die Natur als Spur (Frage 32, ein Wert nach Abstand zur Anlage in Farbe und Leuchten, zuerst um die Höhle auf Mira). Danach die Erinnerungen als Gestalten aus Partikeln (Frage 41). Brummel kommentiert, er erzählt nicht.
 
 **Abnahme:** Entscheidung aus dem Spieltest steht in Frage 23 unter „Entschieden“. Das GDD, Abschnitt 4, ist angepasst.
@@ -128,6 +136,11 @@ Billig, sofort, ohne Risiko.
 - **Dorn:** von Schatten zu Schatten (gebaut, 0.1.41).
 - **Glas:** Wärme mitnehmen. Ein Wärmekristall als tragbare Quelle, die langsam abkühlt, oder einer Kette von Wärmequellen folgen. Das Heizsystem bleibt, ist aber nicht der einzige Weg.
 - **Esse und Mycelia:** erst in Phase 8 und 8b, aber im GDD je ein Satz, damit der Bauplan feststeht (Ausbruch an fliehenden Tieren ablesen; leise gehen, damit Sporenpilze nicht stäuben).
+
+### S22: Ein Wissens-Tor je Körper
+- Jeder Körper bekommt mindestens ein Tor, das sich durch Verstehen allein öffnet. Dorn hat es schon (Schatten). Glas: einer Kette von Wärmequellen folgen statt Heizsystem. Mira: nach dem Versuch in Welle 3, später auch Ebbe (4.2).
+- Die Spalte „Woher kommt das Wissen“ in GDD 5 nennt künftig eine Beobachtung, kein Material.
+- Das Relais (Phase 8): Jedes Fragment verrät einen Teil des Weges oder der Bedienung. Der Schlüssel ist, was man weiß, nicht dass man alle fünf besitzt.
 
 **Abnahme:** Ein Spieler beschreibt Dorn und Glas mit unterschiedlichen Verben („wandern“, „tragen“), nicht beide mit „Balken im Auge behalten“.
 
