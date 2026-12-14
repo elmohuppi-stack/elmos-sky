@@ -1,0 +1,97 @@
+# Plan-Update: Abhakliste
+
+Stand: 2026-12-14 · Arbeitsliste zu [PLAN_SCHWAECHEN.md](PLAN_SCHWAECHEN.md). Dort stehen die Analyse, die Begründungen und die Details zu jedem Punkt (Nummern S1 bis S31). Hier steht nur, was zu tun ist. Die Schrittnummern sind eigene; die Verbindung zur Analyse läuft über die S-Nummern.
+
+**Regeln:** Erst sehen, dann bauen (Welle 0 zuerst). Billig vor teuer. Weniger statt mehr. Neue Inhalte für Phase 7, 8 und 8b ruhen, bis Welle 0 bis 3 abgehakt sind. Pro Sitzung ein Punkt; erledigte Punkte mit Version oder Datum abhaken.
+
+Reihenfolge: 0 → 1 → 2 → 3 → 4 → 5. Wer nur zwei Wellen schafft, macht 2 und 3. Grob 12 bis 16 Wochen bei 5 Stunden pro Woche.
+
+## Welle 0 – Spieltest (vor allem anderen)
+
+- [ ] 0.1 Spieltest mit einer Person ohne Vorwissen: Mira → Pip → Dorn → Glas, ohne Anleitung, mit Bildschirmaufnahme, Zuschauer schweigt
+- [ ] 0.2 Zählpunkte notieren: eigene Vermutung vor dem Codex? (S1) · Karte oder Maschine statt Suchen? (S2) · Module gebraucht? (S3) · Abbau nervig? (S7) · Resonanzfeld durch Überlegen oder Probieren? (S6) · vergessene Tasten (S10) · Stillstand über 2 Minuten · „Aha“-Momente
+- [ ] 0.3 Vier Fragen danach: Was verstanden? Was war Arbeit? Was als Nächstes? Was fehlte?
+- [ ] 0.4 Ergebnis als „Spieltest 1“ in die Roadmap; Reihenfolge der Wellen 2 bis 5 hier bestätigen oder ändern
+
+## Welle 1 – Entscheidungen und Texte (nur Dokumente, plus 1.11)
+
+- [ ] 1.1 (S11) Regel 6 umformulieren: Ort deterministisch, Zeitabhängiges folgt aus Uhr und Bahn; als Architekturregel führen
+- [ ] 1.2 (S3, S24) Frage 17 entscheiden: Weg 2 (Anlagen der Kartografen wieder anschalten, empfohlen) oder Weg 1 (nur Habitat bleibt); endgültig nach Welle 0
+- [ ] 1.3 (S25) Automatik führt nur zu Bekanntem; künstlicher Horizont (H) als Kürzungskandidat, nach Welle 0 entscheiden
+- [ ] 1.4 (S9) Kamerawertung: im GDD „Entscheidung offen bis Welle 3“, keine neue Arbeit daran
+- [ ] 1.5 (S10) Tasten zählen, die man zu Fuß braucht; Liste und Zahl ins GDD (Zusammenlegen erst nach Welle 0)
+- [ ] 1.6 (S14) Beide Wahlen am Relais mit Preis und Gewinn; prozedurales Universum nach beiden erreichbar (GDD 1, Fragen 12 und 29)
+- [ ] 1.7 (S15) Grund für das Erwachen des Netzes festlegen, als Fragment erzählt
+- [ ] 1.8 (S17) Grenze von Kapitel 1 festlegen; VISION, GDD und Roadmap gleich formulieren
+- [ ] 1.9 (S18) Glas: Regel Kälte mit Wärme zum Mitnehmen; Mycelia: eigene Regel (leise gehen); Tor zu Esse ohne Mycelia-Proben; Kürzung 5 neu fassen
+- [ ] 1.10 (S19) GDD bereinigen: Versionsangaben in die Roadmap, im GDD nur Marken „gebaut“ oder „Vorschlag“
+- [ ] 1.11 (S21, S1) Regel 1 schärfen (Navigation zu Bekanntem erlaubt); GDD 3 Schritt 3 („Der Spieler zieht einen Schluss, der Codex hält ihn fest“) und Beispiel in GDD 4 ersetzen
+- [ ] 1.12 (S29) Alter Link zeigt Hinweis „Ort aus einer älteren Welt“ statt falschem Ort; Höhenänderungen bündeln (im Browser prüfen)
+- [ ] 1.13 (S31) Annahmen der Fragen 25 bis 41 auf „Nein, bis der Plan sie aufruft“; GDD 16 streichen
+
+## Welle 2 – Marker-Drift stoppen (S2)
+
+- [ ] 2.1 Planetenkarte mit Nebel: nur Gesehenes, Gescanntes und eigene Wege (Spielstand-Version erhöhen, alte Stände lesbar)
+- [ ] 2.2 Landeplattform setzt Landepunkt mit Leitstrahl statt Schnellreise
+- [ ] 2.3 Scannerstation und Maschine nennen Art und grobe Richtung, keinen Ort (`scannerCovers` in `src/systems/modules.ts`, Tests anpassen)
+- [ ] 2.4 Jede offene Frage im Codex zeigt auf Region oder Orientierungspunkt; Lücken in `src/data/codex.ts` füllen
+- [ ] **Abnahme:** Testperson findet ein Vorkommen ohne verratende Karte; `npm test` und `npm run typecheck` grün
+
+Kürzung: erst 2.3 vereinfachen (nur Richtung), dann 2.2 und die Plattform streichen.
+
+## Welle 3 – UNDERSTAND einlösen (S1, S12, S16, S20, S22)
+
+- [ ] 3.1 Vermutung statt Automatismus: Spieler legt zwei Codex-Einträge zusammen; falsches Paar kostet nichts, Brummel kommentiert trocken
+- [ ] 3.2 Vermutung gilt erst nach Bestätigung in der Welt, dann Erkenntnis und Bauplan
+- [ ] 3.3 Nur eine Kette umstellen: Stele und Adern auf Mira (`src/data/insights.ts`, `needs`)
+- [ ] 3.4 (S20) Zwei Schritte statt drei: Puls zeigt Unbekanntes, Nahaufnahme mit R trägt ein; Kamerawertung wird Teil davon oder entfällt (S9)
+- [ ] 3.5 (S22) Ein Wissens-Tor auf Mira ohne Bauplan (Licht, Tageszeit oder leuchtende Pflanze)
+- [ ] 3.6 (S16) Ein Mittel für die Wendung ohne Worte: Natur als Spur um die Höhle auf Mira (Frage 32)
+- [ ] 3.7 (S12) Ein Tag Versuch Lissajous-Schrift im Empfänger (`AnalyserNode`), nur prüfen
+- [ ] 3.8 Spieltest zum Versuch: eigener Schluss oder Raten? Wie oft falsche Paare?
+- [ ] **Abnahme:** Entscheidung (ausdehnen, Zwischenform mit drei Sätzen, oder Automatismus ehrlich benennen) in Frage 23 unter „Entschieden“; GDD 4 angepasst
+
+## Welle 4 – Jeder Körper anders zu spielen (S4, S5, S6, S22, S27, S28, S30)
+
+Eigene Regeln (S5):
+- [ ] 4.1 Finsternisse auf Mira (Pip vor der Sonne; Leuchtpflanzen an, Tiere schlafen); keine Höhen
+- [ ] 4.2 Gezeiten auf Mira, nur nach 4.1 und wenn Zeit bleibt (Ufer, Schwimmen, Landen, Messstrecke prüfen)
+- [ ] 4.3 Mini-Orbit auf Pip erst nachrechnen; passt es nicht, streichen
+
+Gefahren (S4):
+- [x] Dorn: von Schatten zu Schatten (0.1.41)
+- [ ] 4.4 Glas: Wärme mitnehmen (Wärmekristall oder Kette von Wärmequellen); Heizsystem bleibt als zweiter Weg
+- [ ] 4.5 Esse und Mycelia: je ein Satz im GDD (fliehende Tiere vor Ausbruch; leise gehen)
+
+Wissens-Tore (S22, S30):
+- [ ] 4.6 Je Körper ein Tor durch Verstehen allein (Glas: Wärmequellen; Mira: aus 3.5, später Ebbe)
+- [ ] 4.7 Spalte „Woher kommt das Wissen“ in GDD 5 nennt Beobachtungen statt Material; Relais-Fragmente verraten Teile von Weg oder Bedienung
+- [ ] 4.8 Meer erst nach Frage 22: Luftblasen-Pflanzen als Spur in die Tiefe; Tauchgerät II entfällt oder wird Bequemweg
+
+Faire Rätsel (S6, S27, S28):
+- [ ] 4.9 Resonanzfeld: Reihe aus der Welt lesbar (Tonhöhe oder Polarlicht), Hinweisquelle in `src/data/puzzles.ts`
+- [ ] 4.10 Hinweisstufen von Brummel (Richtung, Beobachtung, Verknüpfung) nach Minuten ohne Fortschritt (`src/data/brummel.ts`)
+- [ ] 4.11 Zeit vorspulen im gelandeten Schiff oder Habitat (Wartezeit auf Dorn unter 1 Minute)
+- [ ] 4.12 Jedes Haupträtsel verbindet zwei Beobachtungen an verschiedenen Stellen; Observatorium nutzt Regel von Pip
+- [ ] 4.13 Sichtbares Gegenstück zu jedem Ton; jedes Rätsel ohne Ton lösbar
+- [ ] **Abnahme:** Spieler beschreibt Dorn und Glas mit verschiedenen Verben; Resonanzfeld durch Überlegen gelöst
+
+## Welle 5 – Umfang und CREATE (S3, S7, S8, S13, S23, S24, S26)
+
+- [ ] 5.1 (S8) Gebaute Arten zählen (`src/data/creatures/`, `src/data/reactive/`)
+- [ ] 5.2 (S8) Je Körper eine neue Tierart, Rest Varianten (Krebs gläsern auf Glas, Kristalldieb glühend auf Esse); Codex-Frage „Dieselbe Art?“ (nach Welle 3)
+- [ ] 5.3 (S26) Regel im GDD 9: jede Art verrät etwas; gebaute Arten ergänzen oder zu Varianten machen
+- [ ] 5.4 (S26) Pflanzen reagieren je Körper anders (Berührung, Wärme, Erschütterung)
+- [ ] 5.5 (S3) Laderaum und Steuerung ersetzen durch Scheinwerfer und Seilwinde; Satz im GDD: „Ein Bauplan ist erst gut, wenn er einen Ort öffnet“
+- [ ] 5.6 (S23) Inventar zu drei Zählern plus Fundstückliste; Lager und Laderaum entfallen (Spielstand umrechnen)
+- [ ] 5.7 (S24) Module nach Entscheidung 1.2 umbauen (Weg 2: Anlagen an festen Orten, Taste P entfällt; Weg 1: nur Habitat)
+- [ ] 5.8 (S7) Abbau von etwa 4 s auf etwa 2 s; ein Fund größerer Kristallmengen je Körper durch Verstehen
+- [ ] 5.9 (S13) Brummel wird mit jedem Fragment eigenwilliger; Anlass im GDD 1: das Netz hat den Absturz ausgelöst
+- [ ] **Abnahme:** Artenzahl im GDD deutlich unter 60; Spieler nennt zwei hilfreiche Tiere und weiß nach dem Pulsantrieb in einem Satz, warum er weitermacht
+
+## Pflege
+
+- Nach jeder Welle: Abnahme abhaken, Fragen in OPEN_QUESTIONS nach „Entschieden“, GDD an das Gebaute anpassen.
+- Eine neue Idee nur gegen eine alte: Was neu dazukommt, nennt, was dafür entfällt.
+- Höhenänderung nur mit neuem `GENERATOR_VERSION` (Vorsicht bei 4.2 und Meeresgrund).
+- Nicht in diesem Plan: neue Planeten, Fotorätsel, Postkarten, Fernrohr, Musik, Backend, prozedurales Universum, Gamepad.

@@ -2,7 +2,7 @@
 
 Stand: 2026-12-14 · entstanden aus der Durchsicht von [VISION.md](VISION.md) (Pfeiler und Designregeln) gegen [GDD.md](GDD.md) und das Gebaute · gehört zu [ROADMAP.md](ROADMAP.md) und [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md)
 
-Dieser Plan ordnet, was in den Dokumenten schon als „Schwachstelle“ oder Frage steht, und gibt dafür eine Reihenfolge, Schritte in Sitzungsgröße und eine Abnahme je Punkt. Er erfindet wenig Neues. Neu ist die Reihenfolge und der Grundsatz dahinter.
+Dieser Plan ordnet, was in den Dokumenten schon als „Schwachstelle“ oder Frage steht, und gibt dafür eine Reihenfolge, Schritte in Sitzungsgröße und eine Abnahme je Punkt. Er erfindet wenig Neues. Neu ist die Reihenfolge und der Grundsatz dahinter. Abgearbeitet wird nach der kompakten Liste in [PLAN_UPDATE.md](PLAN_UPDATE.md); dieses Dokument bleibt die Begründung.
 
 ## Grundsatz
 

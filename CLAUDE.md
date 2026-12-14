@@ -1,7 +1,7 @@
 # FRONTIER – Hinweise für Claude Code
 
 Singleplayer-Erkundungsspiel im Browser (Arbeitstitel). Die Planung steht in `docs/`:
-[VISION](docs/VISION.md) · [GDD](docs/GDD.md) · [TECHNICAL_ARCHITECTURE](docs/TECHNICAL_ARCHITECTURE.md) · [ROADMAP](docs/ROADMAP.md) · [OPEN_QUESTIONS](docs/OPEN_QUESTIONS.md) · [PLAN_SCHWAECHEN](docs/PLAN_SCHWAECHEN.md) (vor neuen Inhalten zuerst diese Wellen).
+[VISION](docs/VISION.md) · [GDD](docs/GDD.md) · [TECHNICAL_ARCHITECTURE](docs/TECHNICAL_ARCHITECTURE.md) · [ROADMAP](docs/ROADMAP.md) · [OPEN_QUESTIONS](docs/OPEN_QUESTIONS.md) · [PLAN_UPDATE](docs/PLAN_UPDATE.md) (Abhakliste; vor neuen Inhalten zuerst diese Wellen, Analyse dazu in [PLAN_SCHWAECHEN](docs/PLAN_SCHWAECHEN.md)).
 Pro Sitzung eine Aufgabe aus der Roadmap; nach jeder Phase die Dokumente an das Gebaute anpassen.
 
 ## Befehle

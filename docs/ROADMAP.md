@@ -18,7 +18,7 @@ Stand: 2026-12-14 · gehört zu [VISION.md](VISION.md), [GDD.md](GDD.md), [TECHN
 
 **Neu ausgerichtet am 13. Dezember 2026** (siehe [VISION.md](VISION.md), Neuausrichtung): Phase 5 ist jetzt ein **Vertical Slice** auf Mira, ein vollständiger kleiner Spielabschnitt. Dorn, Esse und Glas bleiben Rohfassungen, bis seine Abnahme bestanden ist. Neu in Phase 5: drei Ressourcen statt sechs, Forschungsstation im Schiff statt Herstellungsmenü, Tiere mit Zustandsmaschine, reagierende Pflanzen, Jetpack-Schub, ein Höhleneingang mit Innenraum. Die Module rücken nach Phase 6. Danach belebt Phase 5b Miras Meer (Schwimmen, Tauchen, Leben unter Wasser).
 
-**Nachgeschärft am 14. Dezember 2026:** Die Durchsicht der Pfeiler und Designregeln hat Stellen gefunden, an denen das Gebaute dem Versprechen widerspricht (der Codex versteht statt des Spielers, Marker-Drift, Bauen als Einkaufsmenü, gleiche Gefahren, Umfang). Der Plan dafür steht in [PLAN_SCHWAECHEN.md](PLAN_SCHWAECHEN.md): zuerst ein Spieltest, dann fünf Wellen. Neue Inhalte für Phase 7, 8 und 8b ruhen, bis die Wellen 0 bis 3 abgeschlossen sind.
+**Nachgeschärft am 14. Dezember 2026:** Die Durchsicht der Pfeiler und Designregeln hat Stellen gefunden, an denen das Gebaute dem Versprechen widerspricht (der Codex versteht statt des Spielers, Marker-Drift, Bauen als Einkaufsmenü, gleiche Gefahren, Umfang). Die Analyse steht in [PLAN_SCHWAECHEN.md](PLAN_SCHWAECHEN.md), die Abhakliste in [PLAN_UPDATE.md](PLAN_UPDATE.md): zuerst ein Spieltest, dann fünf Wellen. Neue Inhalte für Phase 7, 8 und 8b ruhen, bis die Wellen 0 bis 3 abgeschlossen sind.
 
 ## Qualitätsfragen (Abnahme jeder Phase)
 
