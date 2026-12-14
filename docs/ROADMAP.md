@@ -357,7 +357,7 @@ Die Reihenfolge der Roadmap hat sich geändert: Vor Phase 4 sind die drei fernen
 - [x] **Sterne drehen sich** auf den drei Planeten mit der Sonne, also mit dem eigenen Tag (`setStarSpin` in `src/render/sky.ts`, `src/main.ts`).
 - [x] **Klang je Planet** (`src/audio/ambience.ts`, Teil „scenic“): Dorn Sandrauschen in den Böen, Esse ein Grollen mit Rissen in der Kruste, Glas Glockenklänge im kalten Wind. Vögel und Insekten gibt es nur auf Mira; gehört wird das Leben nahe am eigenen Boden, Mira-Küste, -Wald und -Savanne reichen dorthin nicht.
 - [x] Funde und Scanziele auf Dorn, Esse und Glas gibt es seit Phase 4 (`src/data/finds/planets.ts`, `PLANET_FINDS`).
-- [ ] Noch offen: Wetter und Gefahren (Phasen 6 bis 8), Leistungsmessung auf dem M2 für die Planeten. Ungeprüft im Spiel: Aussehen und Klang auf Dorn, Esse und Glas (Prüfung nur durch Tests und Build, nicht im Browser und nicht mit dem Ohr).
+- [ ] Noch offen: Wetter und Gefahren (Phasen 6 bis 8), Leistungsmessung auf dem M2 für die Planeten. Im Chrome geprüft: Dorn, Esse und Glas laden ohne Konsolenfehler, die Figur steht dort, Esse und Glas bei Nacht mit Sternen. Ungeprüft: Pflanzen und Steine aus der Nähe, Sterndrehung, Klang (nicht mit dem Ohr gehört).
 
 ## Phase 4 – Entdecken (ca. 6–8 Wochen)
 
