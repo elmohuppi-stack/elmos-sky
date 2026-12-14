@@ -4,6 +4,10 @@
 //   B "fremd":    warbling calls by day, a buzzing on the savanna, glass pings and low hoots at night
 // The beds (wind, leaves, surf, cicadas) are looping noise through filters; the calls are short oscillator
 // phrases, planned a little ahead on the audio clock so they keep time even when frames stutter.
+// On the planets of their own (Dorn, Esse, Glas) the same beds carry their own sounds (scenic): no birds or
+// insects, but sand hissing in the gusts, a rumble with cracks, and glass chimes in the cold wind.
+
+import type { Scenery } from '../data/types';
 
 export type AmbienceStyle = 'A' | 'B';
 
@@ -55,6 +59,8 @@ export class Ambience {
   private nextHoot = 0;
   private lastSwell = 0;
   private crickets: Voice[] = [];
+  /** the planet of its own under the listener, or undefined for Mira */
+  private world: Scenery | undefined;
 
   constructor(
     private ctx: BaseAudioContext,
@@ -121,11 +127,14 @@ export class Ambience {
     this.shell.frequency.setTargetAtTime(f.inShip ? 650 : 16000, t, 0.15);
     this.out.gain.setTargetAtTime(f.inShip ? 0.45 : 1, t, 0.15);
 
-    // wind: always a little, in gusts, stronger higher up
-    if (t >= this.gustAt) {
-      this.gust = rnd(0.15, 1);
-      this.gustAt = t + rnd(1.5, 5);
+    // on a planet of its own its soundscape instead of Mira's
+    if (this.world) {
+      this.scenic(f, t);
+      return;
     }
+
+    // wind: always a little, in gusts, stronger higher up
+    this.gusts(t);
     const g = this.gust;
     this.wind.gain.gain.setTargetAtTime(f.air * (0.03 + 0.06 * g) * (0.7 + 1.1 * (1 - f.near)), t, 1.2);
     this.wind.filter.frequency.setTargetAtTime(260 + 300 * g + 200 * (1 - f.near), t, 1.5);
@@ -178,6 +187,72 @@ export class Ambience {
         this.nextHoot = t + rnd(5, 13);
       }
     }
+  }
+
+  /** the planet under the listener (undefined: Mira); set about every frame */
+  setWorld(scenery: Scenery | undefined) {
+    this.world = scenery;
+  }
+
+  /** a new gust every second or so: the wind's strength for the next few seconds */
+  private gusts(t: number) {
+    if (t >= this.gustAt) {
+      this.gust = rnd(0.15, 1);
+      this.gustAt = t + rnd(1.5, 5);
+    }
+  }
+
+  /** another planet's soundscape: the wind over its own ground; on Dorn sand hisses in the gusts, on Esse a
+   *  low rumble with cracks in the crust, on Glas glass chimes in the cold wind. No life: the beds for birds and
+   *  insects stay silent there. The sound is only heard near the ground (f.near). */
+  private scenic(f: AmbienceFrame, t: number) {
+    const kind = this.world!;
+    this.gusts(t);
+    const g = this.gust, near = f.near, air = f.air;
+    const windK = kind === 'eis' ? 1.2 : kind === 'wueste' ? 1.5 : 0.8;
+    this.wind.gain.gain.setTargetAtTime(air * (0.04 + 0.07 * g) * windK * (0.6 + 0.6 * (1 - near)), t, 1.2);
+    this.wind.filter.frequency.setTargetAtTime(kind === 'eis' ? 1000 + 400 * g : kind === 'wueste' ? 320 + 200 * g : 160 + 120 * g, t, 1.5);
+
+    // desert: sand hissing in the gusts, brighter than leaves
+    const hiss = kind === 'wueste' ? air * near * (0.004 + 0.035 * g * g) : 0;
+    this.leaves.filter.frequency.setTargetAtTime(3600, t, 0.5);
+    this.leaves.gain.gain.setTargetAtTime(hiss * rnd(0.5, 1.4), t, 0.06);
+
+    // volcano: a low rumble that swells slowly (the surf bed, lowered)
+    const swell = 0.6 + 0.4 * Math.sin(t * 0.23);
+    this.surf.gain.gain.setTargetAtTime(kind === 'vulkan' ? air * (0.1 + 0.05 * swell) : 0, t, 0.5);
+    this.surf.filter.frequency.setTargetAtTime(90 + 40 * g, t, 0.5);
+
+    // no insects anywhere else
+    this.cicada.gain.gain.setTargetAtTime(0, t, 0.4);
+
+    // glass chimes in the cold, every few seconds; cracks in the crust, now and then
+    if (kind === 'eis' && t >= this.nextPing) {
+      if (air * near > 0.05) this.ping(t + 0.05, 1);
+      this.nextPing = t + rnd(3, 9);
+    }
+    if (kind === 'vulkan' && t >= this.nextHoot) {
+      if (air * near > 0.05) this.crack(t + 0.05, air * near);
+      this.nextHoot = t + rnd(2, 6);
+    }
+  }
+
+  /** a crack in the crust: a short click of high noise */
+  private crack(s: number, life: number) {
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.playbackRate.value = rnd(0.8, 1.6);
+    const f = ctx.createBiquadFilter();
+    f.type = 'highpass';
+    f.frequency.value = rnd(900, 1800);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, s);
+    g.gain.exponentialRampToValueAtTime(0.05 * life, s + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, s + rnd(0.08, 0.2));
+    src.connect(f).connect(g).connect(this.voice(rnd(-0.8, 0.8), Math.random() * 0.5));
+    src.start(s, Math.random() * 1.5);
+    src.stop(s + 0.25);
   }
 
   /** stop everything that is planned ahead and fade out */

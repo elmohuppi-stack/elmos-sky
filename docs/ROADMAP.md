@@ -352,7 +352,12 @@ Die Reihenfolge der Roadmap hat sich geändert: Vor Phase 4 sind die drei fernen
 - [x] Das Hauptprogramm kennt beliebig viele Körper: Die fernen Planeten werden gebaut, wenn man ihnen auf 600 km nahekommt, und wieder verworfen jenseits von 1500 km. Das Bezugssystem wechselt wie bei Pip (innerhalb von 8 Radien). Der Pulsantrieb fliegt in das Bezugssystem des Ziels und setzt dort ab; Landeautomatik und Schiffsphysik laufen unverändert.
 - [x] Himmel: Jeder Planet mit schlichter Luft hat seine eigenen Himmelsfarben, Nebel, Dunst und Lichtfarbe, einen schmalen Leuchtsaum von oben und einen eigenen Tag (1500 s, die Sonne läuft um die Achse von Miras Tag). Mira ist von den anderen Planeten aus als Scheibe zu sehen, die fernen Planeten bis 150 km als Scheibe, danach als Körper mit Gelände.
 - [x] `PlanetData.life` stellt ein, wie dicht Pflanzen und Steine wachsen (Anteile an Miras Dichte), `footstep` die Schritte, `type` die Art des Planeten.
-- [ ] Noch offen (Rohfassung): eigene Pflanzen- und Steinformen je Planet (bisher nur Steine und Mira-Formen), Sterne drehen sich nur auf Mira, keine Funde und Scanziele außerhalb von Mira (Phase 4), Wetter und Gefahren (Phasen 6 bis 8), Klang je Planet, Leistungsmessung auf dem M2.
+**Stand 0.1.38, Dorn, Esse und Glas bekommen ihr Eigenes:**
+- [x] **Pflanzen und Steine je Planet** (`src/world/forms.ts`, Feld `scenery` in `src/data/types.ts`): Dorn hat einen Kugelkaktus mit Arm und flache Steinplatten aus rotem Fels; Esse Basaltsäulen und dunkle Stümpfe mit glühender Spitze; Glas Eisblöcke und Frostspitzen mit kaltem Licht. Mira bleibt wie gehabt.
+- [x] **Sterne drehen sich** auf den drei Planeten mit der Sonne, also mit dem eigenen Tag (`setStarSpin` in `src/render/sky.ts`, `src/main.ts`).
+- [x] **Klang je Planet** (`src/audio/ambience.ts`, Teil „scenic“): Dorn Sandrauschen in den Böen, Esse ein Grollen mit Rissen in der Kruste, Glas Glockenklänge im kalten Wind. Vögel und Insekten gibt es nur auf Mira; gehört wird das Leben nahe am eigenen Boden, Mira-Küste, -Wald und -Savanne reichen dorthin nicht.
+- [x] Funde und Scanziele auf Dorn, Esse und Glas gibt es seit Phase 4 (`src/data/finds/planets.ts`, `PLANET_FINDS`).
+- [ ] Noch offen: Wetter und Gefahren (Phasen 6 bis 8), Leistungsmessung auf dem M2 für die Planeten. Ungeprüft im Spiel: Aussehen und Klang auf Dorn, Esse und Glas (Prüfung nur durch Tests und Build, nicht im Browser und nicht mit dem Ohr).
 
 ## Phase 4 – Entdecken (ca. 6–8 Wochen)
 

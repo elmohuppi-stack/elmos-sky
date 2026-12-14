@@ -381,6 +381,11 @@ export class Sky {
     for (const p of this.starPoints) p.quaternion.copy(q);
   }
 
+  /** the stars alone turn by q, on a planet with a day of its own (main.ts): the sun is set by setSun */
+  setStarSpin(q: Quaternion) {
+    for (const p of this.starPoints) p.quaternion.copy(q);
+  }
+
   /** the direction to the sun as seen from the camera: far from the home planet (at Dorn, say) it is no longer
    *  the home planet's direction (main.ts, after setSpin) */
   setSun(dir: Vector3) {

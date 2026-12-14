@@ -15,6 +15,7 @@ export const ESSE: PlanetData = {
   g: 6,
   type: 'Vulkan',
   footstep: 'rock',
+  scenery: 'vulkan',
   seaLevel: 0,
   terrain: {
     landBias: 0.14,

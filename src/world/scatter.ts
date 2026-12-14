@@ -6,7 +6,7 @@
 import {
   CylinderGeometry, Color, DodecahedronGeometry, Group, InstancedMesh, Matrix4, MeshBasicMaterial, MeshToonMaterial, Quaternion, SphereGeometry, Vector3, type BufferGeometry,
 } from 'three';
-import type { Life, PlanetData, SiteData } from '../data/types';
+import type { Life, PlanetData, Scenery, SiteData } from '../data/types';
 import type { Ground } from '../gen/height';
 import { fbm, rng, simplex3, smooth } from '../gen/noise';
 import { chord, type Dir } from '../gen/vec';
@@ -14,6 +14,7 @@ import type { Collider } from '../player/walker';
 import { beachWidth, dryness, lushness, moisture } from '../render/biome';
 import { toon } from '../render/toon';
 import { chosenShape, paint } from './plants';
+import { formsOf } from './forms';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const FACES: [number[], number[], number[]][] = [
@@ -87,19 +88,22 @@ function cellOf(d: Dir): { face: number; i: number; j: number } {
   return { face, i: clampI(a), j: clampI(b) };
 }
 
-/** Mira's plants, the drafts chosen in the plant mockup (plants.ts), and the rocks */
-function shapes(rockColor: number): { body: Record<Kind, BufferGeometry>; glow: BufferGeometry } {
-  const glow = chosenShape('leucht');
+/** Mira's plants, the drafts chosen in the plant mockup (plants.ts), and the rocks; a planet with a scenery
+ * (Dorn, Esse, Glas) has its own bush, rock and glowing plant (forms.ts) in their place */
+function shapes(rockColor: number, scenery?: Scenery): { body: Record<Kind, BufferGeometry>; glow: BufferGeometry } {
+  const mira = chosenShape('leucht');
+  const own = scenery ? formsOf(scenery, rockColor) : null;
+  const glow = own?.glow ?? { body: mira.body, glow: mira.glow! };
   return {
     body: {
-      [Kind.Tree]: chosenShape('schirm').body, [Kind.Forest]: chosenShape('wald').body, [Kind.Bush]: chosenShape('busch').body,
+      [Kind.Tree]: chosenShape('schirm').body, [Kind.Forest]: chosenShape('wald').body, [Kind.Bush]: own?.bush ?? chosenShape('busch').body,
       [Kind.Grass]: chosenShape('gras').body, [Kind.Palm]: chosenShape('kueste').body, [Kind.Glow]: glow.body,
-      [Kind.Rock]: paint(new DodecahedronGeometry(1, 0), rockColor),
+      [Kind.Rock]: own?.rock ?? paint(new DodecahedronGeometry(1, 0), rockColor),
       [Kind.Tang]: seagrass(),
       [Kind.Fan]: fanCoral(),
       [Kind.Kelp]: kelp(),
     },
-    glow: glow.glow!,
+    glow: glow.glow,
   };
 }
 
@@ -211,7 +215,7 @@ export class Scatter {
     this.beach = beachWidth(p);
     this.avoid = sites.filter((s) => s.body === p.id).map((s) => ({ dir: s.dir, r: s.flatRadius + s.blend * 0.6 }));
     this.life = { trees: 1, forest: 1, bushes: 1, grass: 1, rocks: 1, glow: 1, palms: 1, scree: 0.35, rockColor: 0x9a9184, ...p.life };
-    const geo = shapes(this.life.rockColor);
+    const geo = shapes(this.life.rockColor, p.scenery);
     for (const kind of ALL_KINDS) {
       const sea = SEA_KINDS.includes(kind);
       const material = sea ? swaying(toon({ vertexColors: true })) : toon({ vertexColors: true });

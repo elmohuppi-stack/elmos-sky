@@ -1290,6 +1290,9 @@ let tickStep = 0;
 /** a day on the planets with plain air, seconds of game time */
 const LOCAL_DAY = 1500;
 const localSpin = new Quaternion();
+/** the stars on a planet of its own: turned like its sun (the axis of Mira's day, the planet's own pace) */
+const starSpin = new Quaternion();
+const earDir = new Vector3();
 const localSky: LocalSky = { up: new Vector3(), horizon: new Color(), zenith: new Color(), atm: 1, stars: 0 };
 const fwdTmp = new Vector3(), qInv = new Quaternion(), shadowGround = new Vector3(), viewDir = new Vector3();
 /** single presses and mouse movement wait here for the next physics step: a frame shorter than one step
@@ -1678,6 +1681,8 @@ function frame(now: number) {
     sunDir.copy(orbits.sun).applyQuaternion(day.spin).sub(stateOf(body, fsB).pos).normalize()
       .applyQuaternion(localSpin.setFromAxisAngle(day.axis, ((gameTime + lp.planet.seed * 0.37) / LOCAL_DAY) * Math.PI * 2));
     skyView.setSun(sunDir);
+    // the stars turn the same way: first the day's turn, then the planet's own (the same as the sun above)
+    skyView.setStarSpin(starSpin.copy(localSpin).multiply(day.spin));
     const upL = hazeDir.copy(cam).normalize();
     dayf = smooth(-0.12, 0.12, upL.dot(sunDir));
     const ls = localSky, sk = lp.planet.sky, dark = 0.08 + 0.92 * dayf;
@@ -1762,13 +1767,15 @@ function frame(now: number) {
   const overGround = camHome.length() - mp.radius - Math.max(mira.ground.height(hearDir), mp.seaLevel ?? -Infinity);
   const sur = surroundings();
   sur.update(hearDir, now / 1000, dt);
+  // on a planet of its own the life is heard from its own ground; Mira's coast, forest and savanna do not reach there
+  const lpOver = lp ? cam.length() - lp.planet.radius - Math.max(lp.ground.height(earDir.copy(cam).normalize()), lp.planet.seaLevel ?? -Infinity) : 0;
   sound.update({
     day: lp ? dayf : skyView.air ? skyView.light.day : 1,
-    // Mira's life is heard on Mira only
-    near: lp ? 0 : 1 - smooth(30, 400, overGround),
-    coast: sur.coast,
-    lush: sur.lush,
-    dry: sur.dry,
+    near: 1 - smooth(30, 400, lp ? lpOver : overGround),
+    coast: lp ? 0 : sur.coast,
+    lush: lp ? 0 : sur.lush,
+    dry: lp ? 0 : sur.dry,
+    scenery: lp?.planet.scenery,
     engine: ship.mode === 'landed' || ship.mode === 'wrecked' ? 0 : ship.mode === 'hover' ? 0.35 + Math.min(0.3, ship.vel.length() / 40) : 0.35 + ship.throttle * 0.65,
     hover: ship.mode !== 'flight' && ship.mode !== 'space',
     airSpeed: inShip ? ship.vel.length() : walker.vel.length(),

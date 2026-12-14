@@ -14,6 +14,7 @@ export const GLAS: PlanetData = {
   g: 6.5,
   type: 'Eis',
   footstep: 'snow',
+  scenery: 'eis',
   seaLevel: 0,
   terrain: {
     landBias: -0.05,

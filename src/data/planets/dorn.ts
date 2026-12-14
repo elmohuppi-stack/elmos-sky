@@ -14,6 +14,7 @@ export const DORN: PlanetData = {
   g: 7.5,
   type: 'Wüste',
   footstep: 'sand',
+  scenery: 'wueste',
   seaLevel: null,
   terrain: {
     landBias: 1,
@@ -50,6 +51,6 @@ export const DORN: PlanetData = {
     fadeStart: 500,
     top: 3000,
   },
-  // stones and nothing green: the plants are still those of Mira (a desert flora comes later)
-  life: { trees: 0, forest: 0, bushes: 0, grass: 0, rocks: 2.6, glow: 0, palms: 0, scree: 0.55, rockColor: 0xa8603f },
+  // barrel cacti (the desert's own plant, world/forms.ts) and slabs of red rock; no grass, no trees
+  life: { trees: 0, forest: 0, bushes: 0.5, grass: 0, rocks: 2.6, glow: 0, palms: 0, scree: 0.55, rockColor: 0xa8603f },
 };

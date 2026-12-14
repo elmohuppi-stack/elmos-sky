@@ -114,7 +114,12 @@ export interface PlanetData {
   type?: string;
   /** the sound of steps on it (audio/steps.ts), where it does not depend on the biome (everything but Mira) */
   footstep?: 'grass' | 'sand' | 'rock' | 'snow' | 'suit';
+  /** its own plants, stones and soundscape (world/forms.ts, audio/ambience.ts): desert, volcano or ice; Mira's when left out */
+  scenery?: Scenery;
 }
+
+/** the look and sound of a planet of its own (Dorn, Esse, Glas) */
+export type Scenery = 'wueste' | 'vulkan' | 'eis';
 
 /** shares of Mira's density per kind of plant and stone, 0..; and the colour of the stones */
 export interface Life {

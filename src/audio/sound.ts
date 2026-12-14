@@ -3,6 +3,7 @@
 // messages, plus the music (music.ts). Sounds that need air fade out with the atmosphere; in space only the
 // engines are heard, softly, through the hull (GDD, section 11). After Oliversum's sound (src/audio/sound.ts),
 // simplified. Starts only after a click (browser rule).
+import type { Scenery } from '../data/types';
 import { Ambience, type AmbienceStyle } from './ambience';
 import { Engine, type EngineStyle } from './engine';
 import { Music } from './music';
@@ -29,6 +30,8 @@ export interface SoundFrame {
   coast: number;
   lush: number;
   dry: number;
+  /** on a planet of its own (Dorn, Esse, Glas): its soundscape instead of Mira's (ambience.ts) */
+  scenery?: Scenery;
 }
 
 export type Tone = 'info' | 'warn' | 'land' | 'found' | 'insight';
@@ -134,6 +137,7 @@ export class Sound {
     // in the ship the engines are near; outside they are heard through the air only
     const carry = f.inShip ? 0.35 + 0.65 * f.air : f.air * 0.6;
     this.engine.update({ engine: f.engine, hover: f.hover, carry });
+    this.ambience.setWorld(f.scenery);
     this.ambience.update({ air: f.air, day: f.day, near: f.near, coast: f.coast, lush: f.lush, dry: f.dry, inShip: f.inShip });
     // wind needs air
     const w = Math.min(1, f.airSpeed / 60);
