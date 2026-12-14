@@ -70,6 +70,22 @@ export class ModuleView {
       const glow = toon({ color: 0x8ff0ff });
       this.materials.push(glow);
       add(crystal, new Mesh(crystal, glow), [0, 2.9, 0]);
+    } else if (id === 'scanner') {
+      // a mast with a dish that points up
+      const foot = new CylinderGeometry(0.5, 0.7, 1, 12);
+      add(foot, new Mesh(foot, dark), [0, 0.5, 0]);
+      const mast = new CylinderGeometry(0.12, 0.12, 3.4, 8);
+      add(mast, new Mesh(mast, mat), [0, 2.7, 0]);
+      const dish = new SphereGeometry(1.1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+      add(dish, new Mesh(dish, mat), [0, 4.4, 0]);
+    } else if (id === 'landeplattform') {
+      // a flat round pad with four lights at its edge
+      const pad = new CylinderGeometry(3, 3.2, 0.3, 24);
+      add(pad, new Mesh(pad, mat), [0, 0.15, 0]);
+      const lightMat = toon({ color: 0xffd166 });
+      this.materials.push(lightMat);
+      const lamp = new SphereGeometry(0.2, 8, 6);
+      for (const [x, z] of [[2.6, 0], [-2.6, 0], [0, 2.6], [0, -2.6]] as const) add(lamp, new Mesh(lamp, lightMat), [x, 0.4, z]);
     } else if (id === 'labor') {
       // a low hall with an antenna
       const hall = new BoxGeometry(4, 2.6, 3);

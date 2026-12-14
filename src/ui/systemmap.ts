@@ -25,8 +25,13 @@ export interface MapBody {
   eta: number | null;
 }
 
+/** the id of the landing platform's row in the list: picked, it is a fast trip there (main.ts) */
+export const PLATFORM_ID = 'platform';
+
 export interface MapState {
   bodies: MapBody[];
+  /** the landing platform on a body, when one stands: a row of the list, a place to jump to */
+  platform: { name: string } | null;
   /** the ship (or the walker), same frame as the bodies, and where it heads */
   ship: Vector3;
   heading: Vector3;
@@ -234,14 +239,20 @@ export class SystemMap {
 
     // --- the list: every body, distance and time, the picked one marked
     this.order = [...st.bodies].sort((a, b) => a.dist - b.dist).map((b) => b.id);
+    if (st.platform) this.order.push(PLATFORM_ID);
     let html = '<h2>Systemkarte</h2><table>';
     for (const id of this.order) {
+      if (id === PLATFORM_ID) {
+        const cls = PLATFORM_ID === this.hover ? 'hov' : '';
+        html += `<tr class="${cls}"><td><i style="background:#ffd166"></i>${st.platform!.name}</td><td>Schnellreise</td><td></td><td class="dim">jederzeit</td></tr>`;
+        continue;
+      }
       const b = st.bodies.find((x) => x.id === id)!;
       const cls = [b.id === st.selected ? 'sel' : '', b.id === this.hover ? 'hov' : ''].join(' ');
       html += `<tr class="${cls}"><td><i style="background:${css(b.color)}"></i>${b.name}</td><td>${where(b)}</td>`
         + `<td>${b.eta === null ? '' : fmtDuration(b.eta)}</td><td class="dim">${b.landable ? 'landbar' : 'noch nicht landbar'}</td></tr>`;
     }
-    html += '</table><p class="dim foot">Maus zeigen · Klick oder T: als Ziel wählen · ↑ ↓ durch die Liste · M schließen<br>Mit Ziel im All: Shift halten fliegt mit dem Pulsantrieb hin</p>';
+    html += '</table><p class="dim foot">Maus zeigen · Klick oder T: als Ziel wählen · ↑ ↓ durch die Liste · M schließen<br>Landeplattform: mit ↑ ↓ wählen, dann T: man fliegt sofort hin<br>Mit Ziel im All: Shift halten fliegt mit dem Pulsantrieb hin</p>';
     this.list.innerHTML = html;
   }
 

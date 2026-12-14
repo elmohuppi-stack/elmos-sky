@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Inventory, INVENTORY } from './inventory';
-import { clearOf, extraSlots, flatEnough, labHere, labPowered, Modules, sheltered, withinRange, type PlacedModule } from './modules';
+import { clearOf, extraSlots, flatEnough, labHere, labPowered, Modules, scannerCovers, sheltered, withinRange, type PlacedModule } from './modules';
 import type { Dir } from '../gen/vec';
 
 const R = 4000;
@@ -98,5 +98,24 @@ describe('the storage grows the inventory', () => {
     inv.setExtraSlots(0);
     expect(inv.count('mineral')).toBe(1);
     expect(inv.stacks().length).toBeGreaterThanOrEqual(INVENTORY.slots);
+  });
+});
+
+describe('the scanner station (Phase 7)', () => {
+  // a powered station: a power plant 20 m away on the same body; the station stands at up
+  const powered: PlacedModule[] = [
+    { id: 'scanner', body: 'glas', dir: up },
+    { id: 'energie', body: 'glas', dir: away(20) },
+  ];
+
+  it('covers the deposits within 500 m, and not beyond', () => {
+    expect(scannerCovers(powered, 'glas', away(400), R)).toBe(true);
+    expect(scannerCovers(powered, 'glas', away(600), R)).toBe(false);
+  });
+
+  it('shows nothing without a power plant near it, and on another body', () => {
+    const unpowered: PlacedModule[] = [{ id: 'scanner', body: 'glas', dir: up }];
+    expect(scannerCovers(unpowered, 'glas', away(100), R)).toBe(false);
+    expect(scannerCovers(powered, 'dorn', away(100), R)).toBe(false);
   });
 });

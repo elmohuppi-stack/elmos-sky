@@ -16,6 +16,7 @@ import { Keymap } from './core/keys';
 import { CATEGORY_LABEL } from './data/codex';
 import { MIRA_FINDS } from './data/finds/mira';
 import { MIRA_DEPOSITS } from './data/deposits/mira';
+import { GLAS_DEPOSITS } from './data/deposits/glas';
 import { MIRA_CAVE } from './data/cave/mira';
 import { PlanetMap, dirOf, planeOf, type MapMark, type MapView, type PlaneFrame } from './ui/planetmap';
 import { frameOf } from './world/place';
@@ -63,7 +64,7 @@ import { OBSERVATORY, RESONANZ, RUIN } from './data/puzzles';
 import { aimedAt, shadowed } from './systems/puzzles';
 import { Resonance } from './systems/resonance';
 import { addressOf } from './universe/address';
-import { Modules, clearOf, extraSlots, flatEnough, labHere, labPowered, respawnDir, sheltered, type PlacedModule } from './systems/modules';
+import { Modules, clearOf, extraSlots, flatEnough, labHere, labPowered, respawnDir, scannerCovers, sheltered, type PlacedModule } from './systems/modules';
 import { chord, type Dir } from './gen/vec';
 import { blueprint } from './data/research';
 import { BRUMMEL } from './data/brummel';
@@ -85,7 +86,7 @@ import { DebugPanel } from './ui/debug';
 import { Horizon } from './ui/horizon';
 import { ScanMarkers } from './ui/markers';
 import { NavMarkers } from './ui/nav';
-import { type MapBody, SystemMap } from './ui/systemmap';
+import { PLATFORM_ID, type MapBody, SystemMap } from './ui/systemmap';
 import { startFacing } from './world/props';
 import { glowNight, swayClock } from './world/scatter';
 import { Surroundings } from './world/surroundings';
@@ -690,6 +691,34 @@ void loadModules().then((d) => {
   if (d) modules.restore(d);
   applyModules();
 });
+/** the landing platform as a place to arrive at (GDD, section 8): the ship and the walker stand beside it, on its flat ground */
+function platformSite(m: PlacedModule, radius: number): SiteData {
+  return { id: 'landeplattform', name: moduleData('landeplattform')!.name, body: m.body, kind: 'start', dir: respawnDir(m.dir, radius), flatRadius: 10, blend: 20 };
+}
+/** the system map's fast trip to the landing platform (Phase 7): the screen goes dark, the ship and the walker are
+ * there at once, nothing is lost. The start place stays where it is. */
+let fastTripping = false;
+async function fastTravel() {
+  const m = modules.all.find((x) => x.id === 'landeplattform');
+  if (!m || fastTripping || rescuing) return;
+  sysMap.toggle(false);
+  fastTripping = true;
+  ready = false;
+  viewing = null;
+  fadeEl.classList.add('on');
+  await new Promise((r) => setTimeout(r, 350));
+  boarding = null;
+  scanner.reset();
+  explosion?.dispose();
+  explosion = null;
+  shake = 0;
+  const ok = await goTo(platformSite(m, PLANETS[m.body].radius), false);
+  if (!ok) toast('Die Landeplattform ist nicht erreichbar');
+  ready = true;
+  fadeEl.classList.remove('on');
+  fastTripping = false;
+  if (ok) toast(`${moduleData('landeplattform')!.name}: angekommen`, 'found');
+}
 /** a habitat as a place to wake up: the walker and the ship stand a few metres from it, on its flat ground */
 function habitatSite(m: PlacedModule, radius: number): SiteData {
   return { id: 'habitat', name: moduleData('habitat')!.name, body: m.body, kind: 'start', dir: respawnDir(m.dir, radius), flatRadius: 10, blend: 20 };
@@ -706,6 +735,7 @@ function placeModule() {
   if (inShip) return toast('Module stellt man zu Fuß auf den Boden');
   const dir = unitDir(walker.pos.clone().addScaledVector(walker.fwd, 6));
   const r = body.planet.radius;
+  if (next.id === 'landeplattform' && body.planet.id !== 'glas') return toast('Die Landeplattform steht auf Glas');
   if (!flatEnough((d) => body.walk.height(d), dir, r, body.planet.seaLevel)) return toast('Hier ist der Boden zu steil oder nass für ein Modul');
   if (!clearOf(modules.all, body.planet.id, dir, r)) return toast('Hier steht schon ein Modul: ein Stück weiter gehen');
   if (next.needs && !labPowered(modules.all, { id: next.id, body: body.planet.id, dir }, r)) {
@@ -902,7 +932,7 @@ function planetView(frame: PlaneFrame): MapView {
   for (const s of SITES[id] ?? []) {
     marks.push({ kind: s.kind === 'start' ? 'start' : 'site', name: s.name, at: planeOf(frame, new Vector3(s.dir.x, s.dir.y, s.dir.z).normalize(), R), color: s.kind === 'start' ? '#ffd166' : '#e8f7ff' });
   }
-  for (const d of id === 'mira' ? MIRA_DEPOSITS : []) {
+  for (const d of [...MIRA_DEPOSITS, ...GLAS_DEPOSITS].filter((x) => x.body === id)) {
     marks.push({ kind: 'deposit', name: resource(d.resource).name, at: { x: d.east, y: d.north }, color: DEPOSIT_COLOR[d.resource] ?? '#9bd3ff' });
   }
   for (const c of id === 'mira' ? MIRA_CAVE : []) marks.push({ kind: 'cave', name: 'Höhle', at: { x: c.east, y: c.north }, color: '#c08a5a' });
@@ -918,9 +948,13 @@ function planetView(frame: PlaneFrame): MapView {
     marks, player: { at, look },
   };
 }
+/** the names of the deposits a scanner station marks (data/deposits) */
+const DEPOSIT_NAMES = new Map([...MIRA_DEPOSITS, ...GLAS_DEPOSITS].map((d) => [d.id, resource(d.resource).name]));
 const findEntry = new Map([...MIRA_FINDS, ...Object.values(PLANET_FINDS).flat()].map((f) => [f.id, f.entry]));
 /** what a scan mark says: the kind while unknown, the name once in the codex */
 function markLabel(find: string) {
+  const dep = DEPOSIT_NAMES.get(find);
+  if (dep) return { text: dep, known: true };
   const e = codex.entry(findEntry.get(find) ?? '');
   if (!e) return { text: 'Unbekannt', known: false };
   return codex.knows(e.id) ? { text: codex.title(e.id), known: true } : { text: `Unbekannt · ${CATEGORY_LABEL[e.category]}`, known: false };
@@ -1366,7 +1400,9 @@ function mapState(nav: NavTarget[]) {
     };
   });
   const nose = inShip ? new Vector3(0, 0, 1).applyQuaternion(ship.q) : walker.fwd.clone();
-  return { bodies, ship: who.clone().add(here).applyQuaternion(unturn), heading: nose.applyQuaternion(unturn), selected: navTarget };
+  const plat = modules.all.find((x) => x.id === 'landeplattform');
+  const platform = plat ? { name: `${moduleData('landeplattform')!.name} auf ${PLANETS[plat.body].name}` } : null;
+  return { bodies, ship: who.clone().add(here).applyQuaternion(unturn), heading: nose.applyQuaternion(unturn), selected: navTarget, platform };
 }
 
 // ---------- photos and shared places ----------
@@ -1555,7 +1591,10 @@ function frame(now: number) {
     sysMap.move(m.dx, m.dy);
     if (input.hit('zurueck')) sysMap.step(1);
     if (input.hit('vor')) sysMap.step(-1);
-    if (input.hit('ziel') && sysMap.hover) pickTarget(sysMap.hover);
+    if (input.hit('ziel') && sysMap.hover) {
+      if (sysMap.hover === PLATFORM_ID) void fastTravel();
+      else pickTarget(sysMap.hover);
+    }
   }
   if (codexView.open || mapOpen() || stationView.open || inventoryView.open) m.dx = m.dy = 0;
   // T: aim at the body in front of the view; again, or with none in front, the next one (nearest first), then none
@@ -1575,6 +1614,13 @@ function frame(now: number) {
   if (running && ready) {
     scanner.update(dt);
     body.deposits.update(dt);
+    // a powered scanner station marks the deposits within its 500 m, through the ground, as long as it stands (Phase 7)
+    if (!inShip) {
+      const now = performance.now() / 1000;
+      for (const d of body.deposits.list) {
+        if (scannerCovers(modules.all, body.planet.id, unitDir(d.pos), body.planet.radius)) markers.mark(d.data.id, d.pos, now);
+      }
+    }
     body.reactive.onSignal = onPlantSignal;
     body.reactive.update(dt, walker.pos);
     body.puzzles.update(dt);

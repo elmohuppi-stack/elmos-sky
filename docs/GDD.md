@@ -162,8 +162,8 @@ Module werden als fertige Gebäude platziert und richten sich an der Oberfläche
 | Lager | 60 zusätzliche Inventarplätze | Mira |
 | Energieanlage | Versorgt Labor und Scannerstation | Dorn |
 | Forschungslabor | Verknüpft Codex-Einträge schneller zu Erkenntnissen, zeigt Hinweise | Dorn |
-| Scannerstation | Zeigt Ressourcen im Umkreis von 500 m auf der Karte | Glas |
-| Landeplattform | Schnellreise-Ziel für das Schiff | Glas |
+| Scannerstation | Markiert Vorkommen im Umkreis von 500 m im Gelände (braucht Energieanlage in der Nähe) | Glas |
+| Landeplattform | Schnellreise-Ziel für das Schiff (Systemkarte, M) | Glas |
 
 Kein Stromnetz mit Leitungen: Eine Energieanlage versorgt alles im Umkreis von 50 m.
 

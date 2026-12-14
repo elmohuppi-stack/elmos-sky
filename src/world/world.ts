@@ -20,6 +20,7 @@ import { GLAS_REACTIVE } from '../data/reactive/glas';
 import { MIRA_CREATURES } from '../data/creatures/mira';
 import { DORN_CREATURES } from '../data/creatures/dorn';
 import { GLAS_CREATURES } from '../data/creatures/glas';
+import { GLAS_DEPOSITS } from '../data/deposits/glas';
 import { Cave } from './cave';
 import { Creatures } from './creatures';
 import { Deposits } from './deposits';
@@ -90,7 +91,7 @@ export class Body {
     this.group.add(this.finds.group);
     this.puzzles = new PuzzleView(p, this.ground, sites);
     this.group.add(this.puzzles.group);
-    this.deposits = new Deposits(p, this.ground, MIRA_DEPOSITS, sites);
+    this.deposits = new Deposits(p, this.ground, [...MIRA_DEPOSITS, ...GLAS_DEPOSITS], sites);
     this.group.add(this.deposits.group);
     const caveData = MIRA_CAVE.find((c) => c.body === p.id);
     this.cave = caveData ? new Cave(p, this.ground, caveData, sites) : null;

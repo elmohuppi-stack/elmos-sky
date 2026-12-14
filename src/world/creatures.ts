@@ -56,8 +56,8 @@ export function step(kind: CreatureData['kind'], state: CreatureState, timer: nu
     if (state === 'wandert' && t <= 0) return { state: 'ruht', timer: CREATURE.restTime };
     return { state, timer: t };
   }
-  // the snail, the sand beetle, the ice beetle and the seal only wander; they do not keep away
-  if (kind === 'schnecke' || kind === 'skarabaeus' || kind === 'eiskaefer' || kind === 'robbe') {
+  // the snail, the sand beetle, the ice beetle, the seal and the ice raven only wander; they do not keep away
+  if (kind === 'schnecke' || kind === 'skarabaeus' || kind === 'eiskaefer' || kind === 'robbe' || kind === 'eisrabe') {
     if (state === 'ruht' && t <= 0) return { state: 'wandert', timer: CREATURE.restTime * 2 };
     if (state === 'wandert' && t <= 0) return { state: 'ruht', timer: CREATURE.restTime };
     return { state, timer: t };
@@ -219,6 +219,7 @@ function build(g: Group, kind: CreatureData['kind']): Group[] {
   if (kind === 'eiskaefer') return buildSkarabaeus(g, 0xa9d8ea, 0xffffff);
   if (kind === 'pinguin') return buildPinguin(g);
   if (kind === 'robbe') return buildRobbe(g);
+  if (kind === 'eisrabe') return buildEisrabe(g);
   const body = toon({ color: kind === 'besucher' ? 0xe8d9b8 : 0x3d3f57 });
   const accent = toon({ color: kind === 'besucher' ? 0x7fcf53 : 0x8ff0ff });
   const b = new Mesh(new CapsuleGeometry(0.28, 0.5, 4, 8), body);
@@ -273,6 +274,32 @@ function buildRobbe(g: Group): Group[] {
   head.position.set(0, 0.36, 0.7);
   g.add(head);
   const legs = [legPivot(g, -0.22, 0.25, 0.3, fur), legPivot(g, 0.22, 0.25, 0.3, fur)];
+  g.traverse((o) => {
+    if (o instanceof Mesh) o.castShadow = true;
+  });
+  return legs;
+}
+
+/** an ice raven: a dark, hunched body on two thin legs, a pale beak and a crest of ice-blue feathers */
+function buildEisrabe(g: Group): Group[] {
+  const dark = toon({ color: 0x2e3442 });
+  const ice = toon({ color: 0x9fe3f2 });
+  const beak = toon({ color: 0xd8e4ea });
+  const body = new Mesh(new SphereGeometry(0.2, 10, 8), dark);
+  body.scale.set(0.9, 1, 1.3);
+  body.position.y = 0.42;
+  g.add(body);
+  const head = new Mesh(new SphereGeometry(0.13, 8, 6), dark);
+  head.position.set(0, 0.62, 0.2);
+  g.add(head);
+  const bill = new Mesh(new ConeGeometry(0.04, 0.16, 6), beak);
+  bill.rotation.x = Math.PI / 2;
+  bill.position.set(0, 0.6, 0.36);
+  g.add(bill);
+  const crest = new Mesh(new ConeGeometry(0.06, 0.18, 6), ice);
+  crest.position.set(0, 0.78, 0.12);
+  g.add(crest);
+  const legs = [legPivot(g, -0.08, 0, 0.3, beak), legPivot(g, 0.08, 0, 0.3, beak)];
   g.traverse((o) => {
     if (o instanceof Mesh) o.castShadow = true;
   });

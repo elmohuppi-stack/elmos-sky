@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { GLAS_CREATURES } from '../data/creatures/glas';
 import { GLAS_REACTIVE } from '../data/reactive/glas';
+import { GLAS_DEPOSITS } from '../data/deposits/glas';
 import { HAZARDS } from '../data/hazards';
 import { BLUEPRINTS } from '../data/research';
+import { MODULES } from '../data/modules';
 import { SITES } from '../data/sites';
 import { step as creatureStep, CREATURE } from './creatures';
 import { step as plantStep } from './reactive';
@@ -26,6 +28,11 @@ describe('the animals of Glas', () => {
 
   it('the seal wanders and does not run from the walker', () => {
     const r = creatureStep('robbe', 'ruht', 0, 0.1, { ...quiet, walkerDist: 1 });
+    expect(r.state).toBe('wandert');
+  });
+
+  it('the ice raven wanders and does not run from the walker', () => {
+    const r = creatureStep('eisrabe', 'ruht', 0, 0.1, { ...quiet, walkerDist: 1 });
     expect(r.state).toBe('wandert');
   });
 
@@ -60,5 +67,21 @@ describe('the cold of Glas', () => {
     expect(b).toBeDefined();
     expect(HAZARDS.cold.planet).toBe('glas');
     expect(HAZARDS.cold.seconds).toBeGreaterThan(0);
+  });
+});
+
+describe('the deposits of Glas', () => {
+  it('lie on the level ground within 15 m of the Tiefland spawn place', () => {
+    for (const d of GLAS_DEPOSITS) {
+      expect(d.body).toBe('glas');
+      expect(Math.hypot(d.east, d.north)).toBeLessThan(15);
+    }
+  });
+});
+
+describe('the landing platform of Glas (Phase 7)', () => {
+  it('is a module the station can build, with a blueprint of the same id', () => {
+    expect(MODULES.some((m) => m.id === 'landeplattform')).toBe(true);
+    expect(BLUEPRINTS.some((b) => b.id === 'landeplattform')).toBe(true);
   });
 });

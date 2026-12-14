@@ -45,6 +45,18 @@ export const BLUEPRINTS: readonly Blueprint[] = [
     cost: { mineral: 4, kristall: 2 },
   },
   {
+    id: 'scanner',
+    name: 'Scannerstation',
+    text: 'Eine Antenne, die Vorkommen im Umkreis von 500 m zeigt. Braucht eine Energieanlage in der Nähe. Gebaut an der Station, aufgestellt mit P.',
+    cost: { mineral: 6, kristall: 3 },
+  },
+  {
+    id: 'landeplattform',
+    name: 'Landeplattform',
+    text: 'Ein flacher Platz mit Lichtern, auf Glas. Die Systemkarte (M) bringt das Schiff und einen selbst dorthin, in einem Augenblick.',
+    cost: { mineral: 5, kristall: 2 },
+  },
+  {
     id: 'tauchgeraet-2',
     name: 'Tauchgerät II',
     text: 'Eine größere Flasche und ein dichterer Schlauch. Unter Wasser reicht die Luft 150 s.',
