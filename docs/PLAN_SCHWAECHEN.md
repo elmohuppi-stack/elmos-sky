@@ -41,6 +41,9 @@ Neue Inhalte für Phase 7 (weitere Glas-Teile) und Phase 8 und 8b (Esse, Mycelia
 | S20 | Drei Schritte, bis man ein Ding kennt (Scan, Analyse, Foto) | Erkunden wird zur Checkliste „Unbekannt abarbeiten“ | UNDERSTAND | GDD 4, Fragen 30, 40 | 3 |
 | S21 | Regel 1 („keine Marker“) unterscheidet nicht zwischen Navigation zu Bekanntem (Zielrahmen, Kompass zur Absturzstelle) und Markern auf Unbekanntes | Das Spiel widerspricht der Regel scheinbar ständig, ohne dass etwas falsch ist | EXPLORE, Regel 1 | VISION, GDD 4 | 1 |
 | S22 | Fast alle Tore sind Geräte; kaum ein Tor öffnet sich durch Wissen allein. Die Spalte „Woher kommt das Wissen“ nennt Material, das Relais prüft nur, ob alle Fragmente da sind | Das Alleinstellungsmerkmal öffnet fast nichts | UNDERSTAND | GDD 3, 5 und 10 | 3 und 4 |
+| S23 | Inventar mit 16 Plätzen, Lager mit 60, Laderaum-Upgrade für drei Ressourcen ohne Gewicht | Löst ein Problem, das das Spiel nicht hat | CREATE, Regel 2 | GDD 6, 7, 8 | 5 |
+| S24 | Fünf von sechs Modulen haben keine Rolle; das Labor nimmt das Verstehen ab, die Energieanlage dient nur Modulen, das Habitat hebelt die Gefahren aus | Survival-Bausteine in einem Spiel, das keines ist | CREATE, UNDERSTAND | GDD 8, Frage 17 | 1 (Entscheidung), 5 |
+| S25 | Zu viel Automatik im Flug (Landeautomatik, Pulsantrieb, Leitstrahl, Notruf); der künstliche Horizont gehört eher zu Oliversum | Fliegen wird zum Zuschauen, EXPLORE verliert sein Gefühl | EXPLORE | GDD 7, VISION Abgrenzung | 1, 2 |
 
 ## Welle 0 – Spieltest (vor allem anderen)
 
@@ -72,7 +75,8 @@ Billig, sofort, ohne Risiko.
 | Schritt | Inhalt | Abnahme |
 | --- | --- | --- |
 | 1.1 (S11) | Regel 6 umformulieren: „Der Ort ist deterministisch (gleiche Adresse, gleiches Gelände). Was von der Zeit abhängt (Tag, Gezeiten, Ausbrüche), folgt aus der Uhr und der Bahn, nicht aus dem Zufall.“ Als Architekturregel führen, nicht als Designregel | VISION und GDD stimmen überein |
-| 1.2 (S3) | Frage 17 (Module) entscheiden: Habitat, Lager und Energieanlage bleiben, **Labor und Scannerstation sind Kürzungskandidaten** (steht in der Roadmap schon so). Endgültig nach Welle 0 | Frage 17 in „Entschieden“ |
+| 1.2 (S3, S24) | Frage 17 (Module) entscheiden, zwischen zwei Wegen. **Weg 1 (klein):** nur das Habitat bleibt, als schlichter Unterschlupf, der nicht vor der eigenen Regel eines Planeten schützt; Lager, Energieanlage, Labor, Scannerstation und Landeplattform entfallen. **Weg 2 (empfohlen):** statt eigener Gebäude schaltet der Spieler Anlagen der Kartografen wieder an; jede verändert ihre Umgebung sichtbar (Frage 32) und lässt die Wahl am Relais im Kleinen spüren. Die Maschine in der Höhle auf Mira ist das Vorbild. Weg 1 ist der Rückfall, wenn die Zeit nicht reicht. Endgültig nach Welle 0 | Frage 17 in „Entschieden“ |
+| 1.2b (S25) | Regel für Automatik: Landeautomatik, Pulsantrieb und Leitstrahl führen nur zu Bekanntem (Ziele, Heimweg, eigene Wegpunkte, Landeplätze, die man schon kennt). Zu Unbekanntem fliegt man selbst. Der künstliche Horizont (H) wird Kürzungskandidat, nach Welle 0 entscheiden | GDD 7 und Regel 1 (1.10) stimmen überein |
 | 1.3 (S9) | Kamera: entweder Wertung bekommt einen Zweck (Frage 40) oder fällt weg. Bis Welle 3 abgeschlossen ist: Wertung bleibt, bekommt aber keine neue Arbeit | Eintrag im GDD „Entscheidung offen bis Welle 3“ |
 | 1.4 (S10) | Tastenzählung: Liste der Tasten im Spiel, die ein Spieler zu Fuß wirklich braucht. Zusammenlegen erst nach Welle 0 (was vergisst jemand wirklich?) | Zahl und Liste im GDD |
 | 1.5 (S14) | Beide Wahlen am Relais bekommen einen Preis und einen Gewinn. Vorschlag: Einschalten öffnet das Tor und rettet Brummel (er läuft mit Teilen des Netzes, Frage 34), verändert aber die Natur weiter; Ruhenlassen heilt die Natur, Brummel verliert seine Eigenheiten. Das prozedurale Universum ist kein Lohn einer Wahl, sondern wird nach beiden erreichbar (anders begründet, Frage 29) | GDD 1 und Frage 12 angepasst |
@@ -168,6 +172,14 @@ Billig, sofort, ohne Risiko.
 - **Laderaum und Steuerung** ersetzen durch **Scheinwerfer** (Höhlen, Tiefe) und **Seilwinde** (Wrackteile heben, schwere Steine von Eingängen ziehen). Beide öffnen neue Orte.
 - Fester Satz für das GDD: **Ein Bauplan ist erst gut, wenn er einen Ort öffnet, den es vorher nicht gab.** Pure Zahlenverbesserungen entfallen.
 - Module nach Frage 17: Wenn das Labor nur „zeigt die offene Frage“, geht es in die Kürzung.
+
+### S23: Drei Zähler statt Inventar
+- Das Inventar wird zu drei Zählern (Mineralien, Bioproben, Energiekristalle) und einer kurzen Liste besonderer Fundstücke (Fragmente, Wärmekristall). Kein Raster, keine Stapel. Lager-Modul und Laderaum-Upgrade entfallen. Der Spielstand behält die Zahlen (Version des Spielstands erhöhen, alte Stände umrechnen).
+- Prüfregel für jeden Bauplan: Die Ressource muss den Spieler an einen Ort schicken, an dem er sonst nicht wäre. Sonst sinken die Kosten auf das, was man ohnehin dabeihat.
+
+### S24: Module (nach der Entscheidung in 1.2)
+- Weg 2: Die gebauten Module werden zu Anlagen der Kartografen umgebaut, die an festen Orten stehen und mit einem Energiekristall anlaufen (wie die Maschine in der Höhle). Daten statt Platzieren mit P; P entfällt als Taste.
+- Weg 1: Nur das Habitat bleibt, die anderen Module und ihre Baupläne fallen weg, Daten und Tests in `src/data/modules.ts` und `src/systems/modules.ts` ziehen mit.
 
 ### S7: Abbau und Seltenes (Frage 26)
 - Gewöhnliche Mineralien bleiben zum Abbauen, aber der Abbau wird kürzer (von etwa 4 s auf etwa 2 s), bis der Spieltest zeigt, wie es sich anfühlt.
