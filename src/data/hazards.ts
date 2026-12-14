@@ -3,7 +3,7 @@
 // is empty, the walker wakes at the ship (main.ts). Nothing is lost.
 
 export const HAZARDS = {
-  /** Dorn by day: the sun's height over the ground (sine of the angle; 0.1 is about 6°) from which the heat counts */
+  /** Dorn by day, out of the shade of the ground: the sun's height over the ground (sine of the angle; 0.1 is about 6°) from which the heat counts */
   heat: {
     planet: 'dorn',
     sunFrom: 0.1,

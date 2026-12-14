@@ -60,7 +60,7 @@ import { BREATH, Breath, breathCapacity } from './systems/breath';
 import { AirGauge } from './ui/air';
 import { HeatGauge } from './ui/heat';
 import { HAZARDS } from './data/hazards';
-import { Shield, heatExposed, inStorm } from './systems/hazard';
+import { Shield, heatExposed, inShade, inStorm } from './systems/hazard';
 import { directionOf, parseAddress, type Address } from './universe/address';
 import { inView, rate } from './systems/photo';
 import { SCAN, Scanner } from './systems/scanner';
@@ -1734,9 +1734,12 @@ function frame(now: number) {
   // Dorn by day: the sun's heat runs the walker's shield down unless Hitzeschutz I is built; the shield refills
   // elsewhere and outside the sun. Empty, the walker is sent back to the ship (heatStroke)
   if (running && ready) {
+    const sunH = up.dot(sunDir);
+    // the shade is only looked for when the sun is up, and only on Dorn on foot (a ray over the ground, 24 steps)
     const exposed = !inShip && body.planet.id === HAZARDS.heat.planet
-      && heatExposed(up.dot(sunDir), HAZARDS.heat.sunFrom, research.has(HAZARDS.heat.protection));
-    if (exposed && !heatWarned) toast('Die Sonne brennt. Ohne Hitzeschutz I hält man am Tag nur kurz aus', 'info', 4500);
+      && heatExposed(sunH, HAZARDS.heat.sunFrom, research.has(HAZARDS.heat.protection),
+        sunH > HAZARDS.heat.sunFrom && inShade(walker.pos, sunDir, body.planet.radius, body.walk.height));
+    if (exposed && !heatWarned) toast('Die Sonne brennt. Im Schatten oder mit Hitzeschutz I hält man es aus', 'info', 4500);
     heatWarned = exposed;
     const { empty } = heat.update(adt, exposed);
     heatGauge.update(exposed || heat.left < heat.max, heat.left / heat.max, exposed);
