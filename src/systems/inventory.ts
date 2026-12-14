@@ -87,6 +87,17 @@ export class Inventory {
     return stacks + this.free * INVENTORY.stack;
   }
 
+  /**
+   * the slots the storage adds (Phase 6, the Lager): the array grows to base + extra. Shrinking only drops empty
+   * slots from the end; a slot that still holds something stays, so nothing is lost when a storage goes.
+   */
+  setExtraSlots(extra: number) {
+    const want = INVENTORY.slots + Math.max(0, extra);
+    while (this.slots.length < want) this.slots.push(null);
+    while (this.slots.length > want && this.slots.length > INVENTORY.slots && !this.slots[this.slots.length - 1]) this.slots.pop();
+    this.onChange();
+  }
+
   /** the slots in order, for the view: a copy, null where a slot is empty */
   stacks(): (Stack | null)[] {
     return this.slots.map((s) => (s ? { ...s } : null));
@@ -104,7 +115,8 @@ export class Inventory {
   /** takes a saved inventory; anything that does not fit the current rules is dropped */
   restore(d: InventoryState) {
     const saved = Array.isArray(d?.slots) ? d.slots : [];
-    this.slots = Array.from({ length: INVENTORY.slots }, (_, i) => {
+    // the storage's slots come back with the saved list; the modules say how many they should be
+    this.slots = Array.from({ length: Math.max(INVENTORY.slots, saved.length) }, (_, i) => {
       const s = saved[i];
       if (!s || typeof s.n !== 'number' || s.n <= 0) return null;
       return { id: s.id, n: Math.min(INVENTORY.stack, Math.floor(s.n)) };

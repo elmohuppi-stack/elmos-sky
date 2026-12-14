@@ -69,6 +69,11 @@ export class Finds {
   readonly group = new Group();
   readonly colliders: Collider[] = [];
   readonly targets: ScanTarget[] = [];
+  /** the signal sources (Phase 6, systems/signal.ts): what the receiver can tune to, by find */
+  readonly signals: { id: string; entry: string; freq: number; pos: Vector3 }[] = [];
+  /** finds the receiver has not locked yet: no target, and out of sight */
+  private hidden = new Set<string>();
+  private parts = new Map<string, Group>();
   /** where nothing else should grow or lie: per find a circle around it, and for veins the clusters */
   private keepOut: { centre: Vector3; r: number; points: Vector3[]; pr: number }[] = [];
   private time = 0;
@@ -84,8 +89,10 @@ export class Finds {
     const mine = finds.filter((f) => f.body === p.id);
     const start = sites.find((s) => s.body === p.id && s.kind === 'start');
     const veins: { f: FindData; goal: FindData }[] = [];
+    for (const f of mine) if (f.hidden) this.hidden.add(f.id);
     for (const f of mine) {
       if (f.shape === 'stele') this.stele(f, start ? v3(start.dir) : null);
+      else if (f.shape === 'wreck') this.wreck(f);
       else if (f.shape === 'marker') this.marker(f);
       else if (f.shape === 'arch') this.arch(f);
       else if (f.shape === 'reef') this.reef(f);
@@ -101,6 +108,53 @@ export class Finds {
         o.receiveShadow = true;
       }
     });
+  }
+
+  /** the targets the scanner and the codex see: hidden finds are none of them until the receiver locks */
+  visibleTargets(): ScanTarget[] {
+    return this.targets.filter((t) => !this.hidden.has(t.find));
+  }
+
+  /** not yet locked by the receiver */
+  isHidden(id: string): boolean {
+    return this.hidden.has(id);
+  }
+
+  /** the receiver has locked a hidden find: it stands out, and it is a target from now on */
+  reveal(id: string) {
+    if (!this.hidden.delete(id)) return;
+    const g = this.parts.get(id);
+    if (g) g.visible = true;
+  }
+
+  /** a wreck with a signal, buried in the sand until the receiver finds it (Phase 6, the first echo) */
+  private wreck(f: FindData) {
+    const up = v3(f.dir), pos = this.at(up);
+    const g = new Group();
+    const hull = toon({ color: 0x9aa0a8 });
+    const glow = this.lamp(f.id, 0.5);
+    const plate = new BoxGeometry(3.4, 0.3, 1.6);
+    const a = new Mesh(plate, hull);
+    a.position.set(0, 0.5, 0);
+    a.rotation.set(0.2, 0.4, 0.35);
+    g.add(a);
+    const b = new Mesh(plate, hull);
+    b.position.set(2.4, 0.3, 1.2);
+    b.rotation.set(-0.1, -0.6, -0.5);
+    g.add(b);
+    // the board that hums on its frequency: a small glowing shard in the middle
+    const shard = new Mesh(new IcosahedronGeometry(0.5, 0), glow);
+    shard.position.set(-0.8, 0.9, 0.6);
+    g.add(shard);
+    g.position.copy(pos);
+    g.quaternion.setFromUnitVectors(Y, up);
+    g.visible = !this.hidden.has(f.id);
+    this.group.add(g);
+    this.parts.set(f.id, g);
+    this.colliders.push({ center: pos.clone().addScaledVector(up, 0.5), radius: 1.6 });
+    this.targets.push({ find: f.id, entry: f.entry, body: this.p.id, shape: f.shape, pos: pos.clone().addScaledVector(up, 0.8), radius: 2.0, voice: 1, index: 0 });
+    this.keepOut.push({ centre: pos, r: 6, points: [], pr: 0 });
+    if (f.freq !== undefined) this.signals.push({ id: f.id, entry: f.entry, freq: f.freq, pos: pos.clone().addScaledVector(up, 0.8) });
   }
 
   /** ground point at a direction */

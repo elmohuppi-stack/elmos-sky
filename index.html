@@ -205,11 +205,13 @@
             <tr><td>E</td><td>einsteigen, wenn du nah am Schiff bist; gelandet aussteigen</td></tr>
             <tr><td>Mausrad</td><td>Abstand der Kamera</td></tr>
             <tr><td>V</td><td>Ansicht: 3. / 1. / 2. Person</td></tr>
+            <tr><td>P</td><td>ein gebautes Modul auf flachem Boden aufstellen, sechs Meter vor dir</td></tr>
             <tr><td>N, zweimal</td><td>Notruf: Schiff und du zurück zur Absturzstelle</td></tr>
             </table>
           </section>
           <section class="panel" data-panel="schiff" hidden>
             <table class="keys">
+            <tr><td>[ und ]</td><td>Empfänger abstimmen; liegt ein Signal in der Nähe, zeigt die Anzeige es mit Frequenz und Stärke</td></tr>
             <tr><td>G</td><td>starten, landen; ist es zu steil, landet es am nächsten passenden Platz</td></tr>
             <tr><td>W / S</td><td>Schub: langsam schweben, schneller fliegen</td></tr>
             <tr><td>Maus</td><td>Richtung</td></tr>
@@ -256,6 +258,14 @@
               <label><input type="checkbox" id="opt-music" /> Musik</label>
               <input type="range" id="vol-music" min="0" max="100" step="5" aria-label="Lautstärke der Musik" />
               <output id="vol-music-out"></output>
+            </div>
+            <div class="set-row">
+              <label for="opt-graphics">Grafik</label>
+              <select id="opt-graphics">
+                <option value="hoch">Hoch</option>
+                <option value="mittel">Mittel</option>
+                <option value="niedrig">Niedrig</option>
+              </select>
             </div>
             <div class="set-row"><label><input type="checkbox" id="opt-fps" /> FPS anzeigen</label></div>
             <div class="set-row"><label><input type="checkbox" id="opt-horizon" /> Künstlicher Horizont (H)</label></div>

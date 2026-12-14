@@ -26,10 +26,18 @@ function installFade() {
 }
 
 /** the sun's shadow: a map of 4096² (2048² made the shadow of the figure shimmer, 4096² about a third less), its box placed every frame by placeShadow */
-export function setupShadow(sun: DirectionalLight) {
+export function setupShadow(sun: DirectionalLight, size = MAP) {
   installFade();
   sun.castShadow = true;
-  sun.shadow.mapSize.set(MAP, MAP);
+  sun.shadow.mapSize.set(size, size);
+}
+
+/** the shadow map's size changes with the graphics level (Phase 6): the old map is dropped, the next frame makes a new one */
+export function resizeShadow(sun: DirectionalLight, size: number) {
+  if (sun.shadow.mapSize.x === size) return;
+  sun.shadow.map?.dispose();
+  sun.shadow.map = null;
+  sun.shadow.mapSize.set(size, size);
 }
 
 const X = new Vector3(), Y = new Vector3(), F = new Vector3(), ahead = new Vector3();

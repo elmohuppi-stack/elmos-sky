@@ -41,7 +41,7 @@ import { LandingMarker } from './ship/marker';
 import { ShipModel } from './ship/model';
 import { setDetailOrigin } from './render/detail';
 import { LOOK, lookUniforms } from './render/look';
-import { placeShadow, setupShadow } from './render/shadow';
+import { placeShadow, resizeShadow, setupShadow } from './render/shadow';
 import { underWater, waterTime } from './render/water';
 import { Caustics } from './render/caustics';
 import { DISC_FROM, Sky, type LocalSky } from './render/sky';
@@ -53,7 +53,12 @@ import { Inventory } from './systems/inventory';
 import { InventoryView } from './ui/inventory';
 import { Research } from './systems/research';
 import { StationView } from './ui/station';
-import { loadResearch, saveResearch } from './save/store';
+import { loadModules, loadResearch, saveModules, saveResearch } from './save/store';
+import { MODULES, module as moduleData } from './data/modules';
+import { Receiver, type Source } from './systems/signal';
+import { addressOf } from './universe/address';
+import { Modules, clearOf, extraSlots, flatEnough, labHere, labPowered, respawnDir, sheltered, type PlacedModule } from './systems/modules';
+import type { Dir } from './gen/vec';
 import { blueprint } from './data/research';
 import { BRUMMEL } from './data/brummel';
 import { BREATH, Breath, breathCapacity } from './systems/breath';
@@ -64,7 +69,7 @@ import { Shield, heatExposed, inShade, inStorm } from './systems/hazard';
 import { directionOf, parseAddress, type Address } from './universe/address';
 import { inView, rate } from './systems/photo';
 import { SCAN, Scanner } from './systems/scanner';
-import { loadSettings, RADII, saveSettings } from './settings';
+import { GRAPHICS, loadSettings, RADII, saveSettings, type Graphics } from './settings';
 import { type FrameState, pickFrame, rebase } from './universe/frames';
 import { Day } from './universe/day';
 import { aimedTarget, closingSpeed, driftAt, eta, fmtDistance, fmtDuration, type NavTarget, nextTarget, surfaceDistance } from './universe/nav';
@@ -99,7 +104,7 @@ const version = `${__APP_VERSION__} · ${__APP_COMMIT__ || 'ohne Commit'} · ${_
 
 // ---------- renderer, scene, camera ----------
 const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio, GRAPHICS[loadSettings().graphics].pixels));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = SRGBColorSpace;
 renderer.shadowMap.enabled = true;
@@ -129,7 +134,7 @@ let fish: FishSchool | null = null;
 let caustics: Caustics | null = null;
 scene.add(hemi);
 const sun = new DirectionalLight(0xfff1dc, LOOK.sun);
-setupShadow(sun);
+setupShadow(sun, GRAPHICS[loadSettings().graphics].shadow);
 scene.add(sun, sun.target);
 
 addEventListener('resize', () => {
@@ -160,6 +165,9 @@ const sunDir = day.sunDir.clone();
 /** game time, seconds: moves the planets and Pip */
 let gameTime = 0;
 let skyView: Sky;
+
+/** the functional modules that stand (Phase 6, systems/modules.ts): declared early, the bodies read them when built */
+const modules = new Modules();
 
 /** Mira and Pip, each with ground, terrain and everything on it */
 let mira: Body;
@@ -288,10 +296,10 @@ async function bodyFor(s: SiteData): Promise<Body | null> {
 
 /** the player goes to a start place: its body becomes the frame, the ship stands landed there and the walker
  * beside it. Used by the start screen and by the call for help. False if the body cannot be had. */
-async function goTo(s: SiteData): Promise<boolean> {
+async function goTo(s: SiteData, home = true): Promise<boolean> {
   const b = await bodyFor(s);
   if (!b) return false;
-  startPlace = s;
+  if (home) startPlace = s;
   setFrame(b);
   placeShip(s);
   placeWalker(s);
@@ -340,10 +348,13 @@ async function rescue() {
   explosion = null;
   shake = 0;
   // in the ship one stays in it (landed, ready to take off), on foot one stands beside it
-  if (!(await goTo(startPlace))) await goTo(startSite);
+  // a habitat on this body is the nearer place to wake up (GDD, section 8); otherwise the start place
+  const hab = modules.all.find((m) => m.id === 'habitat' && m.body === body.planet.id);
+  const home = hab ? habitatSite(hab, body.planet.radius) : startPlace;
+  if (!(await goTo(home, !hab))) await goTo(startSite);
   fadeEl.classList.remove('on');
   rescuing = false;
-  toast(`Notruf: zurück bei ${startPlace.name}`);
+  toast(`Notruf: zurück bei ${home.name}`);
 }
 
 /** the target picked with T or on the system map (an id from navTargets), or none */
@@ -425,6 +436,8 @@ async function buildBody(radius: number) {
   mira?.dispose();
   const b = (mira = new Body({ ...MIRA, radius }, MIRA_SITES, MIRA_FINDS, TERRAIN_WORKERS));
   keepDeposits(mira);
+  mira.setModules(modules.on('mira'));
+  revealKnown();
   mira.terrain.morphing = morphOn;
   root.add(mira.group);
   fish?.mesh.removeFromParent();
@@ -477,6 +490,7 @@ async function buildFar(id: string, camHome: Vector3) {
   building.add(id);
   const b = new Body(PLANETS[id], SITES[id] ?? [], PLANET_FINDS[id] ?? [], TERRAIN_WORKERS);
   b.terrain.morphing = morphOn;
+  b.setModules(modules.on(id));
   b.group.visible = false;
   root.add(b.group);
   farBodies.set(id, b);
@@ -556,14 +570,17 @@ const sound = new Sound();
 
 // ---------- scanner and codex (phase 1b): systems that talk over the bus ----------
 const bus = newBus();
-const scanner = new Scanner(bus, () => body.finds.targets);
+const scanner = new Scanner(bus, () => body.finds.visibleTargets());
 const codex = new Codex(bus);
 /** a shared place (the address in the link) being looked at: nothing is analysed, photographed or saved */
 let viewing: Address | null = null;
 /** the address the page was opened with, to be shown once the ground stands (entered in the loop) */
 let pendingView: Address | null = parseAddress(location.hash);
 // the codex of the last visit comes back; every new entry is saved (src/save/store.ts)
-void loadCodex().then((d) => d && codex.restore(d));
+void loadCodex().then((d) => {
+  if (d) codex.restore(d);
+  revealKnown();
+});
 // a player who only looks at a shared place (viewing) changes nothing that is saved
 codex.onChange = () => {
   if (!viewing) void saveCodex(codex.snapshot());
@@ -607,13 +624,67 @@ research.onChange = () => {
   applyResearch();
   if (!viewing) void saveResearch(research.snapshot());
 };
+/** the signal receiver (Phase 6, systems/signal.ts): the dial, kept while the game runs; the best source it hears */
+const receiver = new Receiver();
+let rxBest: { id: string; level: number; loud: number } | null = null;
+/** the receiver's line in the ship's HUD, while there is a signal to hear on this body */
+function receiverLine(): string {
+  if (!inShip || !body.finds.signals.some((sig) => body.finds.isHidden(sig.id))) return '';
+  const bars = Math.round((rxBest?.loud ?? 0) * 5);
+  return `<div class="dim">Empfänger · Frequenz ${receiver.dial.toFixed(0)} · Signal ${'▮'.repeat(bars)}${'▯'.repeat(5 - bars)}</div>`;
+}
+/** a signal the codex knows is no secret any more: its find stands out on every visit */
+function revealKnown() {
+  for (const b of [mira, pip, ...farBodies.values()]) {
+    for (const sig of b?.finds.signals ?? []) if (codex.knows(sig.entry)) b.finds.reveal(sig.id);
+  }
+}
+/** the modules (Phase 6): the list is saved, the storage's slots follow it, and each body gets the ones on it */
+function applyModules() {
+  inventory.setExtraSlots(extraSlots(modules.all));
+  for (const b of [mira, pip, ...farBodies.values()]) b?.setModules(modules.on(b.planet.id));
+}
+modules.onChange = () => {
+  applyModules();
+  if (!viewing) void saveModules(modules.snapshot());
+};
+void loadModules().then((d) => {
+  if (d) modules.restore(d);
+  applyModules();
+});
+/** a habitat as a place to wake up: the walker and the ship stand a few metres from it, on its flat ground */
+function habitatSite(m: PlacedModule, radius: number): SiteData {
+  return { id: 'habitat', name: moduleData('habitat')!.name, body: m.body, kind: 'start', dir: respawnDir(m.dir, radius), flatRadius: 10, blend: 20 };
+}
+/** a unit direction from a point of the planet's frame */
+const unitDir = (v: Vector3): Dir => {
+  const l = v.length();
+  return { x: v.x / l, y: v.y / l, z: v.z / l };
+};
+/** P: places the next module the research station has built, six metres ahead on flat ground (GDD, section 8) */
+function placeModule() {
+  const next = MODULES.find((m) => research.has(m.id) && !modules.has(m.id));
+  if (!next) return toast('Kein Modul bereit: Baupläne gibt es an der Forschungsstation im Schiff');
+  if (inShip) return toast('Module stellt man zu Fuß auf den Boden');
+  const dir = unitDir(walker.pos.clone().addScaledVector(walker.fwd, 6));
+  const r = body.planet.radius;
+  if (!flatEnough((d) => body.walk.height(d), dir, r, body.planet.seaLevel)) return toast('Hier ist der Boden zu steil oder nass für ein Modul');
+  if (!clearOf(modules.all, body.planet.id, dir, r)) return toast('Hier steht schon ein Modul: ein Stück weiter gehen');
+  if (next.needs && !labPowered(modules.all, { id: next.id, body: body.planet.id, dir }, r)) {
+    return toast(`Das ${next.name} braucht eine Energieanlage in der Nähe`);
+  }
+  if (modules.place(next.id, research.has(next.id), body.planet.id, dir)) toast(`${next.name} steht`, 'found');
+}
+/** the lab's hint: entering the reach of a powered lab shows the open question once */
+let labHint = false;
+
 /** the inventory on screen (K) */
 const inventoryView = new InventoryView(document.body, inventory);
 const stationView = new StationView(document.body, research, inventory, (id) => {
   const b = blueprint(id);
   if (!b) return;
   if (research.build(id, inventory)) {
-    stationView.say(`${b.name} gebaut.`);
+    stationView.say(moduleData(id) ? `${b.name} gebaut. Mit P auf flachem Boden aufstellen.` : `${b.name} gebaut.`);
     toast(`${b.name} gebaut`, 'found');
     note(BRUMMEL.gebaut, 'info', 4000);
   } else stationView.say('Dafür fehlen noch Mineralien oder Kristalle.');
@@ -749,6 +820,7 @@ const codexView = new CodexView(document.body, codex, {
     if (!ok) return 'Diese Datei ist kein Codex dieses Spiels.';
     codex.reset();
     codex.restore(d as CodexSave);
+    revealKnown();
     codex.onChange();
     return `Codex eingelesen: ${codex.known.length} Einträge.`;
   },
@@ -867,8 +939,17 @@ const soundVol = el<HTMLInputElement>('vol-sound'), musicVol = el<HTMLInputEleme
 const soundOut = el<HTMLOutputElement>('vol-sound-out'), musicOut = el<HTMLOutputElement>('vol-music-out');
 const fpsBox = el<HTMLInputElement>('opt-fps'), horizonBox = el<HTMLInputElement>('opt-horizon');
 const radiusSel = el<HTMLSelectElement>('opt-radius');
+const graphicsSel = el<HTMLSelectElement>('opt-graphics');
 const fpsEl = document.getElementById('fps')!;
 for (const r of RADII) radiusSel.add(new Option(`${(r / 1000).toLocaleString('de-DE')} km${r === MIRA.radius ? ' (GDD)' : ''}`, String(r)));
+
+/** the graphics level (Phase 6): the pixels of the picture and the size of the sun's shadow map, at once */
+function applyGraphics() {
+  const g = GRAPHICS[settings.graphics];
+  renderer.setPixelRatio(Math.min(devicePixelRatio, g.pixels));
+  renderer.setSize(innerWidth, innerHeight);
+  resizeShadow(sun, g.shadow);
+}
 
 /** the controls show the settings, the sound follows them */
 function showSettings() {
@@ -883,6 +964,7 @@ function showSettings() {
   fpsBox.checked = settings.fps;
   horizonBox.checked = settings.horizon;
   radiusSel.value = String(mira?.planet.radius ?? settings.radius);
+  graphicsSel.value = settings.graphics;
   fpsEl.classList.toggle('hidden', !settings.fps);
   sound.configure(settings.sound, settings.music, settings.soundVolume, settings.musicVolume);
 }
@@ -890,6 +972,11 @@ function changed() {
   saveSettings(settings);
   showSettings();
 }
+graphicsSel.addEventListener('change', () => {
+  settings.graphics = graphicsSel.value as Graphics;
+  applyGraphics();
+  changed();
+});
 // a click in the settings must not start the game; it may start the sound (it is a user gesture)
 settingsEl.addEventListener('click', (e) => e.stopPropagation());
 settingsEl.addEventListener('pointerdown', () => sound.init());
@@ -1094,6 +1181,11 @@ Object.assign(window, {
     codex,
     scanner,
     bus,
+    /** the research station and the modules that stand (Phase 6): for the automatic checks */
+    research,
+    modules,
+    inventory,
+    receiver,
     get finds() { return body.finds; },
     /** the bodies one can aim at (T, map), and the target picked: an id or null */
     nav: () => navTargets(),
@@ -1229,7 +1321,7 @@ function shot(): string {
 
 /** the picture with the frame's view: a known find in view is photographed and its entry gets the photo */
 function takePhoto(eye: Vector3, fwd: Vector3) {
-  const hit = inView(body.finds.targets, (e) => codex.knows(e), eye, fwd);
+  const hit = inView(body.finds.visibleTargets(), (e) => codex.knows(e), eye, fwd);
   if (!hit) {
     toast('Nichts Bekanntes im Bild: Ziel im Codex anvisieren');
     return;
@@ -1459,6 +1551,8 @@ function frame(now: number) {
   if (codexView.open) codexView.scroll(input.wheel());
   else if (inShip) shipCam.zoom(input.wheel());
   else views.zoom(input.wheel());
+  // P: places the next built module on the flat ground ahead (on foot)
+  if (control && input.hit('KeyP')) placeModule();
   if (control && input.hit('KeyV')) {
     if (inShip) shipCam.toggle();
     else views.next();
@@ -1731,13 +1825,38 @@ function frame(now: number) {
   } else {
     skyView.setLocal(null);
   }
+  // the signal receiver in the ship (Phase 6): [ and ] tune the dial; a hidden source that holds its level locks:
+  // it is found, and the codex learns it (GDD, section 7)
+  const listening = running && ready && inShip && !boarding && !codexView.open && !mapOpen() && !stationView.open && !inventoryView.open;
+  const hidden = body.finds.signals.filter((sig) => body.finds.isHidden(sig.id));
+  if (listening && hidden.length) {
+    receiver.tune(adt, (input.held('BracketRight') ? 1 : 0) - (input.held('BracketLeft') ? 1 : 0));
+    const nose = tmp.set(0, 0, 1).applyQuaternion(ship.q);
+    const sources: Source[] = hidden.map((sig) => {
+      const d = new Vector3().copy(sig.pos).sub(ship.pos);
+      const dist = d.length();
+      return { id: sig.id, freq: sig.freq, dist, cosAim: dist > 0 ? nose.dot(d) / dist : 0 };
+    });
+    const r = receiver.update(adt, sources);
+    rxBest = r.best;
+    if (r.locked) {
+      const sig = hidden.find((h) => h.id === r.locked)!;
+      body.finds.reveal(sig.id);
+      codex.learn(sig.entry, { place: addressOf(body.planet.id, unitDir(sig.pos)), date: new Date().toISOString().slice(0, 10) });
+      toast('Ein Signal: das Fragment liegt im Sand. Es steht im Codex', 'found', 5000);
+      note(BRUMMEL.signal, 'info', 5000);
+    }
+  } else {
+    receiver.reset();
+    rxBest = null;
+  }
   // Dorn by day: the sun's heat runs the walker's shield down unless Hitzeschutz I is built; the shield refills
   // elsewhere and outside the sun. Empty, the walker is sent back to the ship (heatStroke)
   if (running && ready) {
     const sunH = up.dot(sunDir);
     // the shade is only looked for when the sun is up, and only on Dorn on foot (a ray over the ground, 24 steps)
     const exposed = !inShip && body.planet.id === HAZARDS.heat.planet
-      && heatExposed(sunH, HAZARDS.heat.sunFrom, research.has(HAZARDS.heat.protection),
+      && heatExposed(sunH, HAZARDS.heat.sunFrom, research.has(HAZARDS.heat.protection) || sheltered(modules.all, body.planet.id, unitDir(walker.pos), body.planet.radius) !== undefined,
         sunH > HAZARDS.heat.sunFrom && inShade(walker.pos, sunDir, body.planet.radius, body.walk.height));
     if (exposed && !heatWarned) toast('Die Sonne brennt. Im Schatten oder mit Hitzeschutz I hält man es aus', 'info', 4500);
     heatWarned = exposed;
@@ -1745,6 +1864,13 @@ function frame(now: number) {
     heatGauge.update(exposed || heat.left < heat.max, heat.left / heat.max, exposed);
     if (empty && !rescuing) void heatStroke();
   }
+  // a powered lab: entering its reach shows the open question once (Phase 6)
+  const lab = !inShip && labHere(modules.all, body.planet.id, unitDir(walker.pos), body.planet.radius);
+  if (lab && !labHint) {
+    const q = codex.openQuestions()[0];
+    toast(q ? `Im Labor: ${q.text}` : 'Im Labor: noch keine offene Frage', 'info', 4500);
+  }
+  labHint = lab;
   // the sandstorm: the fog closes in to a few tens of metres and opens again when it is over
   const stormTarget = dustStorm() ? 1 : 0;
   if (stormTarget !== stormAmt || stormAmt > 0) {
@@ -1932,6 +2058,7 @@ function frame(now: number) {
     hud.innerHTML = `<div class="place">${nearGround ? body.planet.name : `Bei ${nearest.name}`} · ${label}${news}${ship.landing ? ' · Landeanflug' : ''}${atm < 0.02 ? ' · Weltraum' : ''}${groundInfo}</div>`
       + `<div class="dim">${nearGround ? `${fmtDistance(overGround)} über Grund · ` : ''}${fmtSpeed(tmp.copy(ship.vel).sub(nearest.vel).length())} · Schub ${(ship.throttle * 100).toFixed(0)} % · ${SHIP_VIEW_LABEL[shipCam.view]} · ${where}</div>`
       + tgtLine
+      + receiverLine()
       + `<div class="keys-hint">${keys}</div>`;
   } else {
     const question = codex.openQuestions()[0];
