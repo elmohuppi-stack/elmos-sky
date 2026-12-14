@@ -60,7 +60,7 @@ import { BREATH, Breath, breathCapacity } from './systems/breath';
 import { AirGauge } from './ui/air';
 import { HeatGauge } from './ui/heat';
 import { HAZARDS } from './data/hazards';
-import { Shield, heatExposed } from './systems/hazard';
+import { Shield, heatExposed, inStorm } from './systems/hazard';
 import { directionOf, parseAddress, type Address } from './universe/address';
 import { inView, rate } from './systems/photo';
 import { SCAN, Scanner } from './systems/scanner';
@@ -689,6 +689,12 @@ async function drown() {
   rescuing = false;
   toast(landed ? `Ohne Tauchgerät reicht die Luft nur ${BREATH.base} s. Tauchgerät I und II verlängern sie` : 'Schwimmen Sie zurück zum Ufer', 'info', 4500);
 }
+/** a sandstorm blows now where the player is (Dorn only, on the game's clock) */
+const dustStorm = () => body.planet.id === HAZARDS.storm.planet
+  && inStorm(gameTime, HAZARDS.storm.period, HAZARDS.storm.lasts);
+/** how much the storm is in the picture, 0..1, eased so the fog closes and opens smoothly */
+let stormAmt = 0;
+let stormWarned = false;
 /** the heat has run the walker's shield down on Dorn: the picture goes dark, the walker wakes at the ship (rescue, as
  * after the emergency call). The shield is full again there. Nothing is lost. */
 async function heatStroke() {
@@ -1404,7 +1410,11 @@ function frame(now: number) {
     pickTarget(at && at.id !== navTarget ? at.id : (nextTarget(all, cam, navTarget, here)?.id ?? null));
   }
   // F: a scan pulse, on foot from the feet, in the ship from under it
-  if (control && input.hit('KeyF') && ship.mode !== 'wrecked') scanner.fire(inShip ? ship.pos : walker.pos);
+  // while a sandstorm blows on Dorn the scanner gives no answer (data/hazards.ts)
+  if (control && input.hit('KeyF') && ship.mode !== 'wrecked') {
+    if (dustStorm()) toast('Der Sandsturm stört den Scanner. Gleich ist die Sicht wieder frei', 'info', 3000);
+    else scanner.fire(inShip ? ship.pos : walker.pos);
+  }
   if (running && ready) {
     scanner.update(dt);
     body.deposits.update(dt);
@@ -1731,6 +1741,18 @@ function frame(now: number) {
     const { empty } = heat.update(adt, exposed);
     heatGauge.update(exposed || heat.left < heat.max, heat.left / heat.max, exposed);
     if (empty && !rescuing) void heatStroke();
+  }
+  // the sandstorm: the fog closes in to a few tens of metres and opens again when it is over
+  const stormTarget = dustStorm() ? 1 : 0;
+  if (stormTarget !== stormAmt || stormAmt > 0) {
+    stormAmt += (stormTarget - stormAmt) * Math.min(1, adt * 1.5 + 0.02);
+    if (stormAmt > 0.01) fog.far += (HAZARDS.storm.fogFar - fog.far) * stormAmt;
+    if (stormTarget === 1 && stormAmt > 0.5 && !stormWarned) {
+      stormWarned = true;
+      sound.tone('warn');
+      toast('Sandsturm auf Dorn: die Sicht ist schlecht, der Scanner gibt keine Antwort', 'info', 4500);
+    }
+    if (stormTarget === 0) stormWarned = false;
   }
   if (!lp && away > 0) {
     sunDir.copy(orbits.sun).applyQuaternion(day.spin).addScaledVector(camHome, -away).normalize();
