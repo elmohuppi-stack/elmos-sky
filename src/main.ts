@@ -71,6 +71,7 @@ import { aimedAt, shadowed } from './systems/puzzles';
 import { Resonance } from './systems/resonance';
 import { addressOf } from './universe/address';
 import { MIRA_WEG } from './data/weg';
+import { GLAS_WAERME } from './data/waerme';
 import { Modules, clearOf, extraSlots, flatEnough, labHere, labPowered, respawnDir, scannerCovers, sheltered, type PlacedModule } from './systems/modules';
 import { chord, type Dir } from './gen/vec';
 import { blueprint } from './data/research';
@@ -191,6 +192,8 @@ const PIP_ORBIT = HOME_SYSTEM.bodies.find((x) => x.id === 'pip')!;
 let pipSky = PIP_ORBIT;
 /** how much of the sun Pip covers from Mira now (Plan 4.1), 0..1, and the scratch vector for Pip's place */
 let eclipseNow = 0;
+/** seconds of game time one press of Z passes in the landed ship (Plan 4.11) */
+const SKIP_S = 60;
 /** the sea's offset on Mira now (Plan 4.2), metres */
 let tideNow = 0;
 const pipNow = new Vector3();
@@ -681,7 +684,7 @@ function revealGated(milestone: string) {
 /** the signals the receiver can hear on this body now: hidden, and their milestone (if any) stands */
 const audible = (b: Body) => b.finds.signals.filter((sig) => b.finds.isHidden(sig.id) && (!sig.needs || research.has(sig.needs)));
 /** the puzzles' hints, once each (Phase 6) */
-let obsHinted = false, ruinHinted = false, wegHinted = false;
+let obsHinted = false, ruinHinted = false, wegHinted = false, warmHinted = false;
 /** the resonance field on Glas (Phase 6, systems/resonance.ts): the order of the rings, and its hint once */
 const resonance = new Resonance(RESONANZ.reihe, RESONANZ.window);
 let fieldHinted = false;
@@ -1672,6 +1675,12 @@ function frame(now: number) {
     changed();
     toast(settings.horizon ? 'Künstlicher Horizont an' : 'Künstlicher Horizont aus');
   }
+  // Z in the landed ship: a minute of game time passes, the sun and the moons with it (Plan 4.11; the Dorn shadow waits less)
+  if (running && inShip && ship.mode === 'landed' && input.hit('vorspulen')) {
+    gameTime += SKIP_S;
+    day.advance(SKIP_S, ship.pos.clone().normalize());
+    toast(`Eine Minute vergeht. Es ist ${Math.floor(day.hours)} Uhr ${String(Math.floor((day.hours % 1) * 60)).padStart(2, '0')}`, 'info', 2500);
+  }
   // N twice: the emergency call; the first press only asks
   if (running && ready && !boarding && input.hit('notruf')) {
     if (now < rescueAsk) {
@@ -2183,7 +2192,15 @@ function frame(now: number) {
   // Glas: the cold runs the walker's shield down outside a shelter, unless Heizsystem is built (data/hazards.ts).
   // Empty, the walker wakes at the ship, as on Dorn
   if (running && ready && body.planet.id === HAZARDS.cold.planet) {
-    const exposed = !inShip && !research.has(HAZARDS.cold.protection)
+    // the warm vents (Plan 4.4 and 4.6): seen and warm only once the codex has drawn the gate; a second way besides Heizsystem
+    const vented = codex.insights.some((i) => i.id === GLAS_WAERME.gate);
+    body.waerme?.setShown(vented);
+    const warm = vented && !inShip && !!body.waerme?.near(walker.pos);
+    if (warm && !warmHinted) {
+      warmHinted = true;
+      toast(BRUMMEL.waerme, 'info', 6000);
+    }
+    const exposed = !inShip && !warm && !research.has(HAZARDS.cold.protection)
       && sheltered(modules.all, body.planet.id, unitDir(walker.pos), body.planet.radius) === undefined;
     if (exposed && !coldWarned) toast('Es ist eisig kalt. Ein Unterschlupf oder das Heizsystem hält einen warm', 'info', 4500);
     coldWarned = exposed;

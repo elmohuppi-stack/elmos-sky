@@ -103,16 +103,18 @@ Designregel 1 schließt Marker aus. Gebaut sind inzwischen mehrere Dinge, die si
 
 ## 5. Fortschritt: Tore und Schlüssel
 
-| Tor | Schlüssel | Woher kommt das Wissen |
+Plan 4.7: die letzte Spalte nennt, was man beobachtet, nicht Material. Material steht in Abschnitt 6.
+
+| Tor | Schlüssel | Woher kommt das Wissen (Beobachtung) |
 | --- | --- | --- |
-| Schiff hebt nicht ab | Triebwerk repariert | Wrackteile und Mineralien auf Mira scannen |
-| Mira verlassen (über Pip hinaus) | Pulsantrieb repariert | Energiekristalle von Pip, Signal-Fragment 1 |
-| Tiefes Meer auf Mira | Tauchgerät I und II | Leuchtpflanzen und Tiere im Flachwasser verstehen (Abschnitt 15) |
-| Dorn am Tag | Hitzeschutz I | Hitzeresistente Pflanze auf Dorn verstehen |
-| Glas betreten | Heizsystem | Wärmekristalle von Dorn |
-| Mycelia betreten | Atemschutz (Vorschlag) | Sporenpilze und Pflanzen von Mira und Glas |
-| Esse betreten | Hitzeschutz II, Aschefilter | Kristalle und Bioproben von Glas (Mycelia-Proben nicht nötig, Plan 1.9) |
-| Relais aktivieren | Alle fünf Signal-Fragmente (Abschnitt 10) | Ein Haupträtsel je Körper vor Esse; danach die Wahl (Abschnitt 1) |
+| Schiff hebt nicht ab | Triebwerk repariert | Die Wrackteile auf Mira beobachten |
+| Mira verlassen (über Pip hinaus) | Pulsantrieb repariert | Wie Pip Energie speichert, und das Signal-Fragment 1 |
+| Tiefes Meer auf Mira | Tauchgerät I und II | Leuchtpflanzen und Tiere im Flachwasser beobachten (Abschnitt 15) |
+| Dorn am Tag | Hitzeschutz I | Die hitzeresistente Pflanze auf Dorn beobachten |
+| Glas betreten | Heizsystem oder Wärmequellen | Die Wärme des Kristalls von Dorn beobachten; auf Glas die warmen Stellen, sobald das Gerät verstanden ist (Plan 4.4, 4.6) |
+| Mycelia betreten | Atemschutz (Vorschlag) | Sporenpilze auf Mira und Glas beobachten |
+| Esse betreten | Hitzeschutz II, Aschefilter | Die Kristalle und Pflanzen von Glas beobachten (Mycelia-Proben nicht nötig, Plan 1.9) |
+| Relais aktivieren | Alle fünf Signal-Fragmente (Abschnitt 10) | Die Fragmente vor Esse beobachten; danach die Wahl (Abschnitt 1) |
 
 Regeln:
 - Jeder Bauplan braucht ein bis drei der drei Ressourcen und höchstens einige Minuten gezieltes Sammeln.
@@ -206,7 +208,7 @@ Kein Stromnetz mit Leitungen: Eine Energieanlage versorgt alles im Umkreis von 5
 
 ## 10. Rätsel und besondere Orte
 
-Ein Haupträtsel pro Körper, jedes nutzt die Regel des Planeten. Jedes Haupträtsel vor Esse gibt ein Signal-Fragment, zusammen **fünf**: das erste Echo (Mira), Dorns Signal (gefunden über das Observatorium auf Pip), die wandernden Schatten (Dorn), das Resonanzfeld (Glas) und die Pilzhöhle (Mycelia). Das Rätsel in Miras Tiefe gibt einen Hinweis, kein Fragment. Gebaut sind die ersten vier (Roadmap, Phase 6).
+Ein Haupträtsel pro Körper, jedes nutzt die Regel des Planeten. Jedes Haupträtsel verbindet zwei Beobachtungen an verschiedenen Stellen (Plan 4.12). Jedes Rätsel hat ein sichtbares Gegenstück zu jedem Ton, und es ist ohne Ton lösbar (Plan 4.13): das Resonanzfeld echot seine Reihe, das Observatorium leuchtet, das Schattenzeichen ist im Schatten zu lesen. Jedes Haupträtsel vor Esse gibt ein Signal-Fragment, zusammen **fünf**: das erste Echo (Mira), Dorns Signal (gefunden über das Observatorium auf Pip), die wandernden Schatten (Dorn), das Resonanzfeld (Glas) und die Pilzhöhle (Mycelia). Das Rätsel in Miras Tiefe gibt einen Hinweis, kein Fragment. Gebaut sind die ersten vier (Roadmap, Phase 6).
 
 | Ort | Rätsel | Idee |
 | --- | --- | --- |

@@ -12,6 +12,7 @@ export const BRUMMEL = {
   gebaut: 'Brummel: Gebaut. Ich habe es mir notiert, damit es nicht wieder kaputtgeht.',
   maschine: 'Brummel: Die Maschine läuft. Ob das gut ist, sagt mir niemand.',
   weg: 'Brummel: Im flachen Licht liegen helle Steine im Gras, in einer Reihe. Sie kommen von der Höhle und zeigen auf die Stelle, auf die die Adern zeigen.',
+  waerme: 'Brummel: Hier steigt warme Luft aus dem Boden. Solange man darin steht, friert man nicht.',
   nichtGelandet: 'Brummel: Die Station arbeitet nur, wenn das Schiff auf dem Boden steht.',
 } as const;
 

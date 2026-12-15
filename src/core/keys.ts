@@ -58,6 +58,7 @@ export const ACTIONS: ActionData[] = [
   { id: 'landen', label: 'Starten, landen', group: 'schiff', where: ['schiff'], key: 'KeyG' },
   { id: 'automatik', label: 'Landeautomatik', group: 'schiff', where: ['schiff'], key: 'KeyL' },
   { id: 'horizont', label: 'Künstlicher Horizont', group: 'schiff', where: SHIP, key: 'KeyH' },
+  { id: 'vorspulen', label: 'Eine Minute vorspulen (gelandet im Schiff)', group: 'schiff', where: ['schiff'], key: 'KeyZ' },
   { id: 'abstimmen-rauf', label: 'Empfänger höher abstimmen', group: 'schiff', where: ['schiff'], key: 'BracketRight' },
   { id: 'abstimmen-runter', label: 'Empfänger tiefer abstimmen', group: 'schiff', where: ['schiff'], key: 'BracketLeft' },
   { id: 'scan', label: 'Scan-Puls', group: 'ueberall', where: EVERY.slice(0, 3), key: 'KeyF' },

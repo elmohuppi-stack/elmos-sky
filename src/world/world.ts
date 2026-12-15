@@ -17,6 +17,8 @@ import { MIRA_CAVE } from '../data/cave/mira';
 import { MIRA_FINDS } from '../data/finds/mira';
 import { MIRA_WEG } from '../data/weg';
 import { Weg, along } from './weg';
+import { GLAS_WAERME } from '../data/waerme';
+import { Waerme } from './waerme';
 import { MIRA_REACTIVE } from '../data/reactive/mira';
 import { DORN_REACTIVE } from '../data/reactive/dorn';
 import { GLAS_REACTIVE } from '../data/reactive/glas';
@@ -57,6 +59,8 @@ export class Body {
   readonly scatter: Scatter | null;
   /** the path on Mira (Plan 3.5): from the cave to the survey point, shown in the low sun once the gate stands */
   readonly weg: Weg | null = null;
+  /** the warm vents of Glas (Plan 4.4 and 4.6), shown once the codex has drawn the gate */
+  readonly waerme: Waerme | null = null;
   readonly walk: WalkWorld;
   /** the thin glowing edge seen from space, for a body with plain air (Dorn, Esse, Glas); none for Mira, which has
    * the scattering shell in the sky, and for airless Pip */
@@ -125,6 +129,10 @@ export class Body {
     // the trail (Plan 3.6): the plants near the cave's entrance, where the Cartographers' machine stands
     this.scatter = p.airless ? null : new Scatter(p, this.ground, sites, blocked, this.terrain.scan, this.cave ? this.cave.entrance.clone().normalize() : null);
     if (this.scatter) this.group.add(this.scatter.group);
+    if (p.id === GLAS_WAERME.body) {
+      this.waerme = new Waerme(p, this.ground, sites, GLAS_WAERME.vents, GLAS_WAERME.reach);
+      this.group.add(this.waerme.group);
+    }
     const survey = MIRA_FINDS.find((f) => f.id === MIRA_WEG.to);
     if (this.cave && survey && p.id === MIRA_WEG.body) {
       const e = this.cave.entrance.clone().normalize();

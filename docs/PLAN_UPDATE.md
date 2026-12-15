@@ -62,20 +62,20 @@ Eigene Regeln (S5):
 
 Gefahren (S4):
 - [x] Dorn: von Schatten zu Schatten (0.1.41)
-- [ ] 4.4 Glas: Wärme mitnehmen (Wärmekristall oder Kette von Wärmequellen); Heizsystem bleibt als zweiter Weg
+- [x] 4.4 (2026-12-15, 0.1.62) Glas: Wärmequellen als Kette (vier warme Stellen, je 12 m Reichweite, `src/data/waerme.ts`, `src/world/waerme.ts`). Wer dort steht, friert nicht. Heizsystem bleibt der zweite Weg. Wärmekristall zum Mitnehmen nicht gebaut (Ressource wäre ein größerer Eingriff)
 - [x] 4.5 (2026-12-15, 0.1.58) Esse und Mycelia: je ein Satz im GDD-Körperkatalog (Esse: fliehende Tiere vor dem Ausbruch; Mycelia: leise gehen, steht schon in der Zeile)
 
 Wissens-Tore (S22, S30):
-- [ ] 4.6 Je Körper ein Tor durch Verstehen allein (Glas: Wärmequellen; Mira: aus 3.5, später Ebbe)
-- [ ] 4.7 Spalte „Woher kommt das Wissen“ in GDD 5 nennt Beobachtungen statt Material; Relais-Fragmente verraten Teile von Weg oder Bedienung
+- [x] 4.6 (2026-12-15, 0.1.62) Je Körper ein Tor durch Verstehen allein: Mira über den Tageszeit-Weg (3.5), Glas über die Wärmequellen, die erst nach der Erkenntnis „Das Gerät auf Glas“ sichtbar und wirksam sind. Dorn über den Schatten, Pip über das Observatorium (vorhanden)
+- [x] 4.7 (2026-12-15, 0.1.62) GDD 5: die Spalte „Woher kommt das Wissen“ nennt Beobachtungen. Material steht in Abschnitt 6
 - [ ] 4.8 Meer erst nach Frage 22: Luftblasen-Pflanzen als Spur in die Tiefe; Tauchgerät II entfällt oder wird Bequemweg
 
 Faire Rätsel (S6, S27, S28):
 - [x] 4.9 (2026-12-15, 0.1.61) Resonanzfeld: Wer mit einem Scan-Puls bis 20 m an das Feld kommt, hört und sieht die Reihe: die Kristalle leuchten nacheinander in der Reihenfolge (Echo, `echoField` in `src/main.ts`, Daten in `src/data/puzzles.ts`). Tonhöhe und Polarlicht nicht gewählt; das Echo ist sichtbar
 - [x] 4.10 (2026-12-15, 0.1.58) Hinweisstufen von Brummel nach 4 Minuten ohne Fortschritt, danach alle 3 Minuten: Ort, Beobachtung, Verknüpfung (`src/systems/hints.ts`, `hintText` in `src/data/brummel.ts`)
-- [ ] 4.11 Zeit vorspulen im gelandeten Schiff oder Habitat (Wartezeit auf Dorn unter 1 Minute)
-- [ ] 4.12 Jedes Haupträtsel verbindet zwei Beobachtungen an verschiedenen Stellen; Observatorium nutzt Regel von Pip
-- [ ] 4.13 Sichtbares Gegenstück zu jedem Ton; jedes Rätsel ohne Ton lösbar
+- [x] 4.11 (2026-12-15, 0.1.62) Taste Z im gelandeten Schiff: eine Minute Spielzeit vergeht, Sonne und Himmel mit ihr (`src/main.ts`, Taste in `src/core/keys.ts`). Wartezeit auf Dorn sinkt so unter eine Minute. Im Browser nicht ausgelöst
+- [x] 4.12 (2026-12-15, 0.1.62) Haupträtsel verbinden zwei Beobachtungen an verschiedenen Stellen; GDD 10 sagt das so. Das Observatorium nutzt die Regel von Pip
+- [x] 4.13 (2026-12-15, 0.1.62) Jedes Rätsel ist ohne Ton lösbar: Resonanzfeld (Echo der Reihe, 4.9), Observatorium (Pfeiler leuchten), Schattenzeichen (im Schatten lesbar), Tageszeit-Weg (Steine). GDD 10 sagt das so
 - [ ] **Abnahme:** Spieler beschreibt Dorn und Glas mit verschiedenen Verben; Resonanzfeld durch Überlegen gelöst
 
 ## Welle 5 – Umfang und CREATE (S3, S7, S8, S13, S23, S24, S26)
