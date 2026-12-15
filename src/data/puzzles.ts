@@ -63,6 +63,9 @@ export const RESONANZ = {
   reach: 4,
   /** seconds the next crystal of the order may take before the order starts again */
   window: 25,
+  /** a pulse within this many metres of the field (and not at a crystal) lets it echo the order, one crystal each `echo` seconds (Plan 4.9) */
+  echoReach: 20,
+  echo: 0.7,
   /** the research milestone it leaves behind: the Glas fragment is heard after it */
   milestone: 'resonanz',
   /** the Brummel hint after the first wrong ring, once */

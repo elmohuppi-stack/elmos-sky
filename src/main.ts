@@ -669,6 +669,11 @@ function revealKnown() {
   }
   for (const m of MILESTONES) if (research.has(m)) revealGated(m);
 }
+/** the field echoes its order: the crystals glow one after another in the order they must ring (Plan 4.9) */
+function echoField() {
+  const b = body;
+  RESONANZ.reihe.forEach((k, i) => setTimeout(() => { if (body === b && !research.has(RESONANZ.milestone)) b.puzzles.ring(k); }, i * RESONANZ.echo * 1000));
+}
 /** a puzzle's milestone shows the finds it gates (Phase 6), on every body */
 function revealGated(milestone: string) {
   for (const b of [mira, pip, ...farBodies.values()]) for (const id of b?.finds.gatedBy(milestone) ?? []) b.finds.reveal(id);
@@ -1045,6 +1050,8 @@ bus.on('scan:pulse', ({ origin }) => {
   if (body.planet.id === RESONANZ.body && !research.has(RESONANZ.milestone)) {
     const k = body.puzzles.nearCrystal(origin);
     if (k !== null) ringField(k);
+    // Plan 4.9: standing by the field, a pulse lets it echo its order, so the order can be read from the world
+    else if (body.puzzles.crystals.some((c) => c.spot.pos.distanceTo(origin) < RESONANZ.echoReach)) echoField();
   }
   // the pulse lights the ground in its reach for the map
   const o = viewing ? null : mapPointOf(origin);

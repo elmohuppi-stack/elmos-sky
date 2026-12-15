@@ -71,7 +71,7 @@ Wissens-Tore (S22, S30):
 - [ ] 4.8 Meer erst nach Frage 22: Luftblasen-Pflanzen als Spur in die Tiefe; Tauchgerät II entfällt oder wird Bequemweg
 
 Faire Rätsel (S6, S27, S28):
-- [ ] 4.9 Resonanzfeld: Reihe aus der Welt lesbar (Tonhöhe oder Polarlicht), Hinweisquelle in `src/data/puzzles.ts`
+- [x] 4.9 (2026-12-15, 0.1.61) Resonanzfeld: Wer mit einem Scan-Puls bis 20 m an das Feld kommt, hört und sieht die Reihe: die Kristalle leuchten nacheinander in der Reihenfolge (Echo, `echoField` in `src/main.ts`, Daten in `src/data/puzzles.ts`). Tonhöhe und Polarlicht nicht gewählt; das Echo ist sichtbar
 - [x] 4.10 (2026-12-15, 0.1.58) Hinweisstufen von Brummel nach 4 Minuten ohne Fortschritt, danach alle 3 Minuten: Ort, Beobachtung, Verknüpfung (`src/systems/hints.ts`, `hintText` in `src/data/brummel.ts`)
 - [ ] 4.11 Zeit vorspulen im gelandeten Schiff oder Habitat (Wartezeit auf Dorn unter 1 Minute)
 - [ ] 4.12 Jedes Haupträtsel verbindet zwei Beobachtungen an verschiedenen Stellen; Observatorium nutzt Regel von Pip
