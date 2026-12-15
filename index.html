@@ -131,13 +131,29 @@
       #codex .codex-i, #codex .codex-e { margin: 0.5rem 0; }
       #codex .codex-i.done .title::after { content: ' · beantwortet'; color: var(--dim); font-weight: 400; }
       #codex .foot { margin-top: 1rem; font-size: 0.78rem; }
-      #codex .codex-e { padding-bottom: 0.4rem; border-bottom: 1px solid var(--line); }
+      #codex details { margin: 0.1rem 0; }
+      #codex summary { cursor: pointer; list-style: none; padding: 0.4rem 0.2rem; border-bottom: 1px solid var(--line); }
+      #codex summary::-webkit-details-marker { display: none; }
+      #codex summary::before { content: '▸'; display: inline-block; width: 1.1rem; color: var(--dim); }
+      #codex details[open] > summary::before { content: '▾'; }
+      #codex summary:hover, #codex summary.aim { color: var(--accent); }
+      #codex details.codex-e > :not(summary) { padding: 0.4rem 0 0.3rem 1.1rem; }
+      #codex details.codex-guess > :not(summary), #codex details.codex-more > .codex-q { margin-left: 1.1rem; }
+      #codex details.codex-more > .codex-q { margin-top: 0.4rem; }
+      #codex .rename { margin-bottom: 0.2rem; }
+      #codex .codex-file { margin-top: 1.2rem; padding-top: 0.6rem; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
       #codex .codex-e a { color: var(--accent); word-break: break-all; }
       #codex .codex-e .extra { color: var(--accent); }
       #codex .photo { display: block; width: min(16rem, 100%); margin: 0.4rem 0 0.2rem; border-radius: 6px; border: 1px solid var(--line); }
       #codex button, #codex .button { font: inherit; color: var(--accent); background: none; border: 1px solid var(--line); border-radius: 6px; padding: 0.15rem 0.6rem; cursor: pointer; }
       #codex button.link { border: none; padding: 0; margin-left: 0.4rem; text-decoration: underline; font-size: 0.8rem; }
       #codex input[data-name] { font: inherit; color: var(--text); background: var(--bg, #0a111c); border: 1px solid var(--accent); border-radius: 4px; padding: 0.1rem 0.4rem; }
+      #hilfe { max-width: 44rem; margin: 0 auto; font-size: 0.9rem; line-height: 1.45; }
+      #hilfe h3 { margin: 1.1rem 0 0.4rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); }
+      #hilfe p { margin: 0.15rem 0 0; }
+      #hilfe .dim { color: var(--dim); }
+      #hilfe .help-tip { margin: 0.45rem 0; }
+      #hilfe .help-tip .title { font-weight: 600; }
       #inventory { max-width: 34rem; margin: 0 auto; font-size: 0.9rem; line-height: 1.45; }
       #inventory h3 { margin: 0.9rem 0 0.3rem; font-size: 0.85rem; letter-spacing: 0.06em; }
       #inventory .dim { color: var(--dim); }
@@ -267,7 +283,7 @@
             <tr><td data-keys="scan">F</td><td>Scan-Puls: ein Ring läuft 60 m weit, was er trifft, antwortet</td></tr>
             <tr><td data-keys="analysieren">E</td><td>gehalten: aus der Nähe anvisiertes Objekt analysieren (zu Fuß)</td></tr>
             <tr><td data-keys="foto">R</td><td>Foto vom bekannten Fund im Bild, bewertet 0 bis 2</td></tr>
-            <tr><td data-keys="kodex,karte,system,inventar">TAB / M / O / K</td><td>das Menü: Codex, Planeten- oder Systemkarte, Inventar. Die Reiter wechseln mit ← → oder 1 bis 4 und mit der Maus; Esc schließt</td></tr>
+            <tr><td data-keys="kodex,karte,system,inventar">TAB / M / O / K</td><td>das Menü: Codex, Planeten- oder Systemkarte, Inventar. Die Reiter wechseln mit ← → oder 1 bis 5 und mit der Maus; Esc schließt</td></tr>
             </table>
             <p class="note">Ein Foto gibt zusätzliches Wissen, wenn es gut gelungen ist; für den Fortschritt ist es nie nötig.</p>
           </section>

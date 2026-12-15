@@ -60,6 +60,7 @@ import { clearSave, loadCodex, loadDeposits, loadInventory, saveCodex, saveDepos
 import { Inventory } from './systems/inventory';
 import { InventoryView } from './ui/inventory';
 import { Menu, MENU_TABS, type MenuTab } from './ui/menu';
+import { HelpView } from './ui/help';
 import { Research } from './systems/research';
 import { StationView } from './ui/station';
 import { DEPOSIT, DEPOSIT_YIELD } from './world/deposits';
@@ -960,7 +961,8 @@ const sysMap = new SystemMap(orbits);
 const planetMap = new PlanetMap();
 /** the menu (TAB, K, M, O): its tabs are the codex, the planet map, the system map and the inventory (ui/menu.ts).
  * While it is open the game takes no keys but the menu's own */
-const menu = new Menu(document.body, { codex: codexView.el, planet: planetMap.el, system: sysMap.el, inventar: inventoryView.el });
+const helpView = new HelpView();
+const menu = new Menu(document.body, { codex: codexView.el, planet: planetMap.el, system: sysMap.el, inventar: inventoryView.el, hilfe: helpView.el });
 menu.available = (t) => t !== 'planet' || planetFrame() !== null;
 menu.onShow = (t) => {
   if (t === 'codex') {

@@ -1,11 +1,11 @@
-// The menu on screen: one card with four tabs, the codex (TAB), the planet map (M on a planet), the system map (M in
-// space, O from anywhere) and the inventory (K). A key shows its tab, the key of the open tab closes the menu, another
+// The menu on screen: one card with five tabs, the codex (TAB), the planet map (M on a planet), the system map (M in
+// space, O from anywhere), the inventory (K) and the help (1 to 5). A key shows its tab, the key of the open tab closes the menu, another
 // key switches the tab. The tabs also switch with ← → (or A D) and 1 to 4, and with a click: the mouse is locked to
 // the game, so the menu draws a cursor of its own that the mouse moves and clicks answer for. Esc closes the menu.
 // The pages are plain DOM elements (ui/codex.ts, planetmap.ts, systemmap.ts, inventory.ts); main.ts fills them. While
 // the menu is open the game takes no keys but its own, and the ship flies on.
 
-export type MenuTab = 'codex' | 'planet' | 'system' | 'inventar';
+export type MenuTab = 'codex' | 'planet' | 'system' | 'inventar' | 'hilfe';
 
 /** the tabs in their order, with their names */
 export const MENU_TABS: { id: MenuTab; label: string }[] = [
@@ -13,6 +13,7 @@ export const MENU_TABS: { id: MenuTab; label: string }[] = [
   { id: 'planet', label: 'Planetenkarte' },
   { id: 'system', label: 'Systemkarte' },
   { id: 'inventar', label: 'Inventar' },
+  { id: 'hilfe', label: 'Hilfe' },
 ];
 
 /** the tab dir steps from `current` (−1 left, +1 right) among the available ones; the ends wrap round */
@@ -72,7 +73,7 @@ export class Menu {
     }
     const foot = document.createElement('p');
     foot.className = 'menu-foot';
-    foot.textContent = '← → oder A D wechseln den Reiter · 1 bis 4 · Mit der Maus auf einen Reiter zeigen und klicken · Esc schließt';
+    foot.textContent = '← → oder A D wechseln den Reiter · 1 bis 5 · Mit der Maus auf einen Reiter zeigen und klicken · Esc schließt';
     card.append(bar, this.body, foot);
     this.cursor = document.createElement('div');
     this.cursor.className = 'menu-cursor';
@@ -143,7 +144,7 @@ export class Menu {
       this.show(tab.dataset.menuTab as MenuTab);
       return 'tab';
     }
-    const btn = el.closest<HTMLElement>('button, label.button');
+    const btn = el.closest<HTMLElement>('button, label.button, summary');
     if (btn && this.body.contains(btn)) {
       btn.click();
       return 'button';
@@ -167,7 +168,7 @@ export class Menu {
   }
 
   private aim(el: Element | null) {
-    const hit = el?.closest('.menu-tab, .menu-body button, .menu-body label.button') ?? null;
+    const hit = el?.closest('.menu-tab, .menu-body button, .menu-body label.button, .menu-body summary') ?? null;
     const next = hit && this.el.contains(hit) ? hit : null;
     if (next === this.aimed) return;
     this.aimed?.classList.remove('aim');

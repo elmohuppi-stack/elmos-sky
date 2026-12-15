@@ -3,7 +3,6 @@
 // Export and import save the codex as a file. It is the codex tab of the menu (ui/menu.ts); main.ts fills it.
 import { postcardFile, postcardLines } from '../systems/postcard';
 import { CATEGORY_LABEL } from '../data/codex';
-import { LOGBOOK_TIPS } from '../data/logbook';
 import type { Codex } from '../systems/codex';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -55,11 +54,20 @@ export class CodexView {
   }
 
   private note = '';
+  /** the folding parts that are open (their keys): kept over the redraws */
+  private opened = new Set<string>();
 
   constructor(private codex: Codex, private files: CodexFiles) {
     this.el = document.createElement('div');
     this.el.id = 'codex';
     this.card = this.el;
+    // a folding part opens or closes: its key is remembered, so a redraw keeps it as it is
+    this.card.addEventListener('toggle', (e) => {
+      const d = e.target as HTMLDetailsElement;
+      if (!d.dataset.key) return;
+      if (d.open) this.opened.add(d.dataset.key);
+      else this.opened.delete(d.dataset.key);
+    }, true);
     this.card.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       if (t.dataset.guess !== undefined) {
@@ -111,30 +119,43 @@ export class CodexView {
     const c = this.codex;
     const questions = c.openQuestions();
     const here = location.href.split('#')[0];
+    /** a part that folds: open when the player opened it (or it is being renamed) */
+    const fold = (key: string, summary: string, body: string, cls = '') => `<details class="${cls}" data-key="${esc(key)}"${this.opened.has(key) || (key.startsWith('e:') && this.editing === key.slice(2)) ? ' open' : ''}><summary>${summary}</summary>${body}</details>`;
     let html = '';
     if (!c.known.length) {
       html += '<p class="dim">Noch leer. F sendet einen Scan-Puls; was er trifft, wird markiert. Aus der Nähe anvisieren und E halten analysiert es.</p>';
     }
-    // the goal: the first open question, the way on; the others follow below
+    // the goal: the first open question, the way on; the others fold away below it
     html += '<h3>Ziel</h3>';
     if (questions.length) {
       const [goal, ...rest] = questions;
       html += `<div class="codex-q"><div class="q">${esc(goal.text)}</div><div class="place">Ort: ${esc(goal.place)}</div></div>`;
       if (rest.length) {
-        html += '<h3>Weitere offene Fragen</h3>';
-        for (const q of rest) html += `<div class="codex-q"><div class="q">${esc(q.text)}</div><div class="place">Ort: ${esc(q.place)}</div></div>`;
+        const more = rest.map((q) => `<div class="codex-q"><div class="q">${esc(q.text)}</div><div class="place">Ort: ${esc(q.place)}</div></div>`).join('');
+        html += fold('fragen', `${rest.length} weitere offene ${rest.length === 1 ? 'Frage' : 'Fragen'}`, more, 'codex-more');
       }
     } else {
       html += '<p class="dim">Gerade kein offenes Ziel. Scannen, sammeln und die Umgebung ansehen; neue Fragen kommen mit den Funden.</p>';
     }
-    html += '<h3>Wie geht das?</h3>';
-    for (const t of LOGBOOK_TIPS) html += `<div class="codex-i"><div class="title">${esc(t.title)}</div><p>${esc(t.text)}</p></div>`;
-    if (c.known.length >= 2) {
-      // Plan 3.1: the player pairs two entries; a pair that belongs together is a guess, the others cost nothing
-      const options = [...c.known].map((id) => `<option value="${esc(id)}">${esc(c.title(id))}</option>`).join('');
-      html += '<h3>Vermuten</h3><p class="dim">Zwei Einträge, die zusammengehören, als Vermutung zusammenlegen. Die Welt muss sie bestätigen.</p>';
-      html += `<p><select data-pair="a" aria-label="Erster Eintrag">${options}</select> <select data-pair="b" aria-label="Zweiter Eintrag">${options}</select> <button data-guess="1">Vermuten</button></p>`;
+    // the entries: one line each, the details (place, photo, text) open on a click
+    if (c.known.length) {
+      html += `<h3>Einträge <span class="dim">${c.known.length}</span></h3>`;
+      for (const id of [...c.known].reverse()) {
+        const e = c.entry(id)!;
+        const r = c.records.get(id) ?? {};
+        const rename = this.editing === id
+          ? `<input data-name="${esc(id)}" value="${esc(c.title(id))}" maxlength="60" aria-label="Name">`
+          : `<button class="link" data-rename="${esc(id)}">umbenennen</button>`;
+        let inner = `<div class="rename">${rename}</div>`;
+        if (r.place) inner += `<div class="dim">Gefunden am <a href="${esc(here + r.place)}" target="_blank" rel="noopener">${esc(r.place)}</a>${r.date ? ` · ${esc(r.date)}` : ''}</div>`;
+        if (r.photo) inner += `<img class="photo" alt="Foto von ${esc(c.title(id))}" src="${r.photo}"><div class="dim">Foto: ${WORDS[r.rating ?? 0]} · <button class="link" data-postcard="${esc(id)}">Postkarte speichern</button></div>`;
+        inner += `<p>${esc(e.text)}</p>`;
+        if ((r.rating ?? 0) === 2 && e.photoText) inner += `<p class="extra">${esc(e.photoText)}</p>`;
+        const summary = `<span class="title">${esc(c.title(id))}</span> <span class="dim">· ${CATEGORY_LABEL[e.category]}${r.date ? ` · ${esc(r.date)}` : ''}</span>`;
+        html += fold(`e:${id}`, summary, inner, 'codex-e');
+      }
     }
+    // what the player has learned: the insights, the answered ones marked
     if (c.insights.length) {
       html += '<h3>Erkenntnisse</h3>';
       for (const i of [...c.insights].reverse()) {
@@ -142,25 +163,16 @@ export class CodexView {
         html += `<div class="codex-i${c.answered(i.id) ? ' done' : ''}"><div class="title">${label}${esc(i.title)}</div><p>${esc(i.text)}</p></div>`;
       }
     }
-    if (c.known.length) {
-      html += `<h3>Einträge <span class="dim">${c.known.length}</span></h3>`;
-      for (const id of [...c.known].reverse()) {
-        const e = c.entry(id)!;
-        const r = c.records.get(id) ?? {};
-        const title = this.editing === id
-          ? `<input data-name="${esc(id)}" value="${esc(c.title(id))}" maxlength="60" aria-label="Name">`
-          : `${esc(c.title(id))} <span class="dim">· ${CATEGORY_LABEL[e.category]}</span> <button class="link" data-rename="${esc(id)}">umbenennen</button>`;
-        html += `<div class="codex-e"><div class="title">${title}</div>`;
-        if (r.place) html += `<div class="dim">Gefunden am <a href="${esc(here + r.place)}" target="_blank" rel="noopener">${esc(r.place)}</a>${r.date ? ` · ${esc(r.date)}` : ''}</div>`;
-        if (r.photo) html += `<img class="photo" alt="Foto von ${esc(c.title(id))}" src="${r.photo}"><div class="dim">Foto: ${WORDS[r.rating ?? 0]} · <button class="link" data-postcard="${esc(id)}">Postkarte speichern</button></div>`;
-        html += `<p>${esc(e.text)}</p>`;
-        if ((r.rating ?? 0) === 2 && e.photoText) html += `<p class="extra">${esc(e.photoText)}</p>`;
-        html += '</div>';
-      }
+    if (c.known.length >= 2) {
+      // Plan 3.1: the player pairs two entries; a pair that belongs together is a guess, the others cost nothing
+      const options = [...c.known].map((id) => `<option value="${esc(id)}">${esc(c.title(id))}</option>`).join('');
+      const guess = `<p class="dim">Zwei Einträge, die zusammengehören, als Vermutung zusammenlegen. Die Welt muss sie bestätigen.</p>`
+        + `<p><select data-pair="a" aria-label="Erster Eintrag">${options}</select> <select data-pair="b" aria-label="Zweiter Eintrag">${options}</select> <button data-guess="1">Vermuten</button></p>`;
+      html += fold('vermuten', 'Vermuten', guess, 'codex-guess');
     }
-    html += '<h3>Datei</h3><p class="dim">Der Codex als Datei sichern oder einen Codex einlesen (ersetzt den jetzigen).</p>';
-    html += '<p><button data-export="1">Exportieren</button> <label class="button">Importieren <input type="file" accept="application/json,.json" data-import="1" hidden></label></p>';
+    // the file: at the foot, for keeping the codex
     if (this.note) html += `<p class="dim">${esc(this.note)}</p>`;
+    html += '<div class="codex-file"><span class="dim">Datei</span> <button data-export="1">Exportieren</button> <label class="button">Importieren <input type="file" accept="application/json,.json" data-import="1" hidden></label></div>';
     html += '<p class="dim foot">Mausrad blättern · TAB oder Esc schließt</p>';
     this.card.innerHTML = html;
     const input = this.card.querySelector<HTMLInputElement>('input[data-name]');
