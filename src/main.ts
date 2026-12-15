@@ -31,6 +31,7 @@ import { EXPEDITION } from './data/ships/expedition';
 import { MIRA_SITES } from './data/sites/mira';
 import { SITES, START_PLACES } from './data/sites';
 import { HOME_SYSTEM } from './data/system';
+import { eclipseShare } from './universe/eclipse';
 import type { SiteData } from './data/types';
 import { GENERATOR_VERSION } from './gen/height';
 import { smooth } from './gen/noise';
@@ -186,6 +187,11 @@ let pip: Body;
 /** Pip's circle round Mira; it grows with Mira's size */
 const PIP_ORBIT = HOME_SYSTEM.bodies.find((x) => x.id === 'pip')!;
 let pipSky = PIP_ORBIT;
+/** how much of the sun Pip covers from Mira now (Plan 4.1), 0..1, and the scratch vector for Pip's place */
+let eclipseNow = 0;
+const pipNow = new Vector3();
+/** how far the sun dims at full eclipse: Pip covers about two thirds of its disc from Mira, so the light goes down by this share of it */
+const ECLIPSE_DIM = 0.7;
 /** the body whose frame everything is computed in (TECHNICAL_ARCHITECTURE, 2.2): Mira, or Pip when the
  * ship is near it. Ship, walker, camera and finds are relative to its centre; the other body moves */
 let body: Body;
@@ -1368,6 +1374,8 @@ Object.assign(window, {
     /** direction to the sun (the same in every frame) */
     sun: sunDir,
     get pip() { return pip; },
+    /** how much of the sun Pip covers from Mira now, 0..1 (Plan 4.1) */
+    get eclipse() { return eclipseNow; },
     /** the bodies built so far, by id */
     bodies: () => Object.fromEntries(allBodies().map((b) => [b.planet.id, b])),
     /** a body's centre in the frame now (the body has to be built) */
@@ -1750,7 +1758,10 @@ function frame(now: number) {
     body.reactive.update(dt, walker.pos);
     body.puzzles.update(dt);
     resonance.update(dt);
-    body.creatures.update(dt, walker.pos, ship.pos, ship.mode === 'landed');
+    // Pip in front of the sun, seen from Mira (Plan 4.1): the share of the sun it covers; the animals rest meanwhile
+    bodyPosition(pipSky, orbits, gameTime, pipNow);
+    eclipseNow = body === mira ? eclipseShare(pipNow, orbits.sun, pipSky.radius, HOME_SYSTEM.sun.radius) : 0;
+    body.creatures.update(dt, walker.pos, ship.pos, ship.mode === 'landed', eclipseNow);
     breath.max = breathCapacity((id) => research.has(id));
     const under = !inShip && headUnder(walker.pos);
     breath.update(dt, under);
@@ -2225,6 +2236,9 @@ function frame(now: number) {
     hemi.intensity = LOOK.ambient * (0.3 + 0.7 * atm);
     lookUniforms.uRim.value = LOOK.rim;
   }
+  // the eclipse (Plan 4.1): the sun dims with the share Pip covers, and the glow plants wake as at night
+  sun.color.multiplyScalar(1 - ECLIPSE_DIM * eclipseNow);
+  glowNight.value = Math.max(glowNight.value, eclipseNow);
   // under the sea (Phase 5b): the surface is over the eye. Then the sky is gone, the light goes out with the depth
   // and the murk closes the view (the sound follows in sound.update)
   const seaLevel = body.planet.seaLevel;

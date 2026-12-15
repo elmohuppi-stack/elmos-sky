@@ -118,8 +118,15 @@ export class Creatures {
   }
 
   /** every frame: the state machines run on and the creatures walk and look where they go */
-  update(dt: number, walker: Vector3, ship: Vector3, shipLanded: boolean) {
+  update(dt: number, walker: Vector3, ship: Vector3, shipLanded: boolean, eclipse = 0) {
     for (const c of this.list) {
+      // in a full eclipse the animals sleep where they stand (Plan 4.1)
+      if (eclipse > 0.3) {
+        c.state = 'ruht';
+        c.timer = CREATURE.restTime;
+        this.place(c);
+        continue;
+      }
       const arrived = c.pos.distanceTo(c.goal) < 0.5;
       const ctx: CreatureContext = {
         shipDist: c.pos.distanceTo(ship),
