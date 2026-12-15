@@ -50,7 +50,7 @@ export const BLUEPRINTS: readonly Blueprint[] = [
   {
     id: 'scanner',
     name: 'Scannerstation',
-    text: 'Eine Antenne, die Vorkommen im Umkreis von 500 m zeigt. Braucht eine Energieanlage in der Nähe. Gebaut an der Station, aufgestellt mit P.',
+    text: 'Eine Antenne, die Art und Himmelsrichtung der Vorkommen im Umkreis von 500 m nennt, ohne Ort. Braucht eine Energieanlage in der Nähe. Gebaut an der Station, aufgestellt mit P.',
     cost: { mineral: 6, kristall: 3 },
   },
   {

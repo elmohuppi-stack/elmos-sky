@@ -43,7 +43,7 @@ export const MODULES: readonly ModuleData[] = [
   {
     id: 'scanner',
     name: 'Scannerstation',
-    text: 'Eine Antenne, die Ressourcen im Umkreis von 500 m anzeigt: sie stehen dann als Markierung im Gelände. Braucht eine Energieanlage in der Nähe.',
+    text: 'Eine Antenne: Der Scan-Puls nennt im Umkreis von 500 m Art und Himmelsrichtung des nächsten Vorkommens, nicht seinen Ort. Braucht eine Energieanlage in der Nähe.',
     range: 500,
     needs: 'energie',
     color: 0x9fb0c8,

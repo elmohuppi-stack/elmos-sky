@@ -34,10 +34,9 @@ Vorbereitet (2026-12-15): Bogen mit Ablauf und Notierpunkten in [SPIELTEST_1.md]
 ## Welle 2 – Marker-Drift stoppen (S2)
 
 - [x] 2.1 (2026-12-15, 0.1.51) Planetenkarte mit Nebel: nur Gesehenes, Gescanntes und eigene Wege (Spielstand-Version erhöhen, alte Stände lesbar)
-- [ ] 2.2 Landeplattform setzt Landepunkt mit Leitstrahl statt Schnellreise
-- [ ] 2.3 Scannerstation und Maschine nennen Art und grobe Richtung, keinen Ort (`scannerCovers` in `src/systems/modules.ts`, Tests anpassen)
-  - Teil erledigt (0.1.51): Die Maschine nennt Art und Himmelsrichtung. Offen: die Scannerstation markiert noch alle Vorkommen in 500 m.
-- [ ] 2.4 Jede offene Frage im Codex zeigt auf Region oder Orientierungspunkt; Lücken in `src/data/codex.ts` füllen
+- [ ] 2.2 Landeplattform setzt Landepunkt mit Leitstrahl statt Schnellreise (zurückgestellt: Kürzung, Schnellreise bleibt vorerst)
+- [x] 2.3 (2026-12-15, 0.1.54) Scannerstation und Maschine nennen Art und grobe Richtung, keinen Ort; Station markiert nicht mehr dauerhaft (`src/main.ts`, Scan-Puls; `scannerCovers` unverändert, getestet)
+- [x] 2.4 (2026-12-15, 0.1.54) Geprüft: Alle drei offenen Fragen in `src/data/insights.ts` nennen Region oder Orientierung (Südwesten der Stele, Schelf und Flachen, Tiefland auf Glas); keine Lücke gefunden, keine Änderung nötig
 - [ ] **Abnahme:** Testperson findet ein Vorkommen ohne verratende Karte; `npm test` und `npm run typecheck` grün
 
 Kürzung: erst 2.3 vereinfachen (nur Richtung), dann 2.2 und die Plattform streichen.

@@ -97,7 +97,7 @@ Ein Durchlauf soll 20–40 Minuten dauern. Jeder Durchlauf endet mit etwas, das 
 ### Karten und Marker (zweite Prüfung, Frage 35)
 Designregel 1 schließt Marker aus. Gebaut sind inzwischen mehrere Dinge, die sie zusammen aushebeln: die Maschine (Vorkommen durch den Boden), die Scannerstation (alles im Umkreis von 500 m), die Planetenkarte (alle Vorkommen und Funde, ohne Nebel) und die Landeplattform (Schnellreise, schaltet das Fliegen ab). Vorschlag:
 - Gebaut (Plan 2.1): Die Planetenkarte zeigt nur, was man selbst gesehen oder gescannt hat. Nebel liegt über dem Gelände, das man nicht gesehen hat (zu Fuß rund 60 m um einen, aus dem Schiff mehr, je höher es fliegt; der Scan-Puls lichtet seine Reichweite). Vorkommen erscheinen erst, wenn der Puls sie gefunden oder man sie abgebaut hat, Orte und die Höhle, wenn man sie gesehen hat, Funde, wenn sie im Codex stehen. Mausrad oder + und − zoomen auf den Spieler (bis 8×). Der Spielstand merkt sich das je Körper.
-- Scanner-Upgrades und Scannerstation zeigen eine neue Eigenschaft der Welt, nicht die Lage der Dinge (die Station etwa: welche Art von Vorkommen in welcher Richtung summt).
+- Gebaut (Plan 2.3): Scanner-Upgrades und Scannerstation zeigen eine Eigenschaft der Welt, nicht die Lage der Dinge. Die Station nennt beim Scan-Puls Art und Himmelsrichtung des nächsten Vorkommens im Umkreis von 500 m, keinen Ort und keine dauerhafte Markierung; die Maschine macht dasselbe über 400 m.
 - Die Landeplattform wird ein Landepunkt mit Leitstrahl für Pulsantrieb und Landeautomatik, keine Schnellreise.
 - **Jede offene Frage nennt einen Ort** (eine Region, einen sichtbaren Orientierungspunkt, eine Adresse), an dem man weiterkommt. Man weiß immer, wohin, nur nicht wie.
 
@@ -187,7 +187,7 @@ Module werden als fertige Gebäude platziert (P, sechs Meter vor der Figur) und 
 | Lager | 60 zusätzliche Inventarplätze | Mira |
 | Energieanlage | Versorgt Labor und Scannerstation | Dorn |
 | Forschungslabor | Verknüpft Codex-Einträge schneller zu Erkenntnissen, zeigt Hinweise | Dorn |
-| Scannerstation | Markiert Vorkommen im Umkreis von 500 m im Gelände (braucht Energieanlage in der Nähe) | Glas |
+| Scannerstation | Nennt beim Scan-Puls Art und Himmelsrichtung eines Vorkommens im Umkreis von 500 m, ohne Ort (braucht Energieanlage in der Nähe) | Glas |
 | Landeplattform | Schnellreise-Ziel für das Schiff (Systemkarte, M) | Glas |
 
 Kein Stromnetz mit Leitungen: Eine Energieanlage versorgt alles im Umkreis von 50 m.

@@ -1030,18 +1030,22 @@ bus.on('scan:pulse', ({ origin }) => {
   // the pulse lights the ground in its reach for the map
   const o = viewing ? null : mapPointOf(origin);
   if (o) mapKnow.see(body.planet.id, o.x, o.y, scanner.range);
-  // with the machine on, the pulse hears deposits beyond its reach: their kind and rough direction, no place (Plan 2.3)
-  if (research.has('maschine') && o) {
+  // the machine and a powered scanner station hear the pulse beyond its reach: the kind and rough direction of the
+  // nearest deposit, never its place (Plan 2.3). The station reaches 500 m, the machine 400 m beyond the scanner
+  const station = !inShip && scannerCovers(modules.all, body.planet.id, unitDir(origin), body.planet.radius);
+  const machine = research.has('maschine');
+  if ((machine || station) && o) {
+    const reach = station ? 500 : 400;
     let best: { name: string; d: number; x: number; y: number } | null = null;
     for (const d of body.deposits.list) {
       const dist = d.pos.distanceTo(origin);
-      if (dist <= scanner.range || dist > 400 || mapKnow.knows(d.data.id) || (best && best.d < dist)) continue;
+      if (dist <= scanner.range || dist > reach || mapKnow.knows(d.data.id) || (best && best.d < dist)) continue;
       const p = mapPointOf(d.pos);
       if (p) best = { name: resource(d.data.resource).name, d: dist, x: p.x - o.x, y: p.y - o.y };
     }
     if (best) {
       const k = Math.round((Math.atan2(best.x, best.y) / (Math.PI / 4) + 8)) % 8;
-      toast(`Die Maschine hört ${best.name} im ${COMPASS[k]}`, 'info', 3500);
+      toast(`${station ? 'Die Scannerstation hört' : 'Die Maschine hört'} ${best.name} im ${COMPASS[k]}`, 'info', 3500);
     }
   }
 });
@@ -1705,13 +1709,6 @@ function frame(now: number) {
   if (running && ready) {
     scanner.update(dt);
     body.deposits.update(dt);
-    // a powered scanner station marks the deposits within its 500 m, through the ground, as long as it stands (Phase 7)
-    if (!inShip) {
-      const now = performance.now() / 1000;
-      for (const d of body.deposits.list) {
-        if (scannerCovers(modules.all, body.planet.id, unitDir(d.pos), body.planet.radius)) markers.mark(d.data.id, d.pos, now);
-      }
-    }
     seeAround(dt);
     if (mapSaveAt && performance.now() > mapSaveAt) {
       mapSaveAt = 0;
