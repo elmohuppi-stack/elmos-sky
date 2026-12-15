@@ -68,7 +68,7 @@ Gefahren (S4):
 Wissens-Tore (S22, S30):
 - [x] 4.6 (2026-12-15, 0.1.62) Je Körper ein Tor durch Verstehen allein: Mira über den Tageszeit-Weg (3.5), Glas über die Wärmequellen, die erst nach der Erkenntnis „Das Gerät auf Glas“ sichtbar und wirksam sind. Dorn über den Schatten, Pip über das Observatorium (vorhanden)
 - [x] 4.7 (2026-12-15, 0.1.62) GDD 5: die Spalte „Woher kommt das Wissen“ nennt Beobachtungen. Material steht in Abschnitt 6
-- [ ] 4.8 Meer erst nach Frage 22: Luftblasen-Pflanzen als Spur in die Tiefe; Tauchgerät II entfällt oder wird Bequemweg
+- [x] 4.8 (2026-12-15, 0.1.63) Meer nach Frage 22 (Ja): Blasenpflanzen auf dem Meeresgrund von Mira zeigen die Tiefe. Von der Küste aus sucht das Spiel im Umkreis von 1,5 km die tiefste Stelle und setzt vier Pflanzen in einer Reihe dorthin; aus jeder steigen Blasen (`src/data/bubbles.ts`, `src/world/bubbles.ts`). Tauchgerät II bleibt ein Bequemweg. Im Browser geprüft: vier Pflanzen werden gesetzt; das Tauchen in der Tiefe nicht gespieltMeer erst nach Frage 22: Luftblasen-Pflanzen als Spur in die Tiefe; Tauchgerät II entfällt oder wird Bequemweg
 
 Faire Rätsel (S6, S27, S28):
 - [x] 4.9 (2026-12-15, 0.1.61) Resonanzfeld: Wer mit einem Scan-Puls bis 20 m an das Feld kommt, hört und sieht die Reihe: die Kristalle leuchten nacheinander in der Reihenfolge (Echo, `echoField` in `src/main.ts`, Daten in `src/data/puzzles.ts`). Tonhöhe und Polarlicht nicht gewählt; das Echo ist sichtbar
