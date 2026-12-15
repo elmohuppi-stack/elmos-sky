@@ -61,7 +61,7 @@ import { Inventory } from './systems/inventory';
 import { InventoryView } from './ui/inventory';
 import { Research } from './systems/research';
 import { StationView } from './ui/station';
-import { DEPOSIT_YIELD } from './world/deposits';
+import { DEPOSIT, DEPOSIT_YIELD } from './world/deposits';
 import { loadMapKnow, loadModules, loadResearch, saveMapKnow, saveModules, saveResearch } from './save/store';
 import { MODULES, module as moduleData } from './data/modules';
 import { MILESTONES } from './data/research';
@@ -971,6 +971,8 @@ function toolPoint(eye: Vector3, fwd: Vector3): Vector3 {
   toolRight.crossVectors(fwd, up).normalize();
   return new Vector3().copy(eye).addScaledVector(fwd, 0.7).addScaledVector(up, -0.25).addScaledVector(toolRight, 0.3);
 }
+/** the point the idle tool's beam-direction aims at, DEPOSIT.reach ahead of the eye */
+const aimPoint = new Vector3();
 /** the colour of a deposit on the map, by its resource */
 const DEPOSIT_COLOR: Record<string, string> = { mineral: '#9bd3ff', bio: '#7fff9a', kristall: '#ff9af0' };
 /** the start site's frame of the body underfoot, kept while the body and its size stay the same */
@@ -1841,7 +1843,9 @@ function frame(now: number) {
   const mining = aimedDeposit && inventory.hasTool() ? aimedDeposit : null;
   const holdingB = input.held('abbauen');
   const mined = body.deposits.work(mining, holdingB, running ? dt : 0);
-  body.deposits.beam(mining && holdingB ? toolPoint(cam, fwdNow) : null, mining?.pos ?? null);
+  // the tool in hand (in first person) and the beam while B cuts; the tool points along the view when idle
+  const onFoot = control && !inShip && !viewing;
+  body.deposits.drawLaser(running ? dt : 0, onFoot && inventory.hasTool() && views.view === 'first', toolPoint(cam, fwdNow), aimPoint.copy(cam).addScaledVector(fwdNow, DEPOSIT.reach), mining && holdingB ? mining : null);
   if (mined) {
     gain(mined);
     if (mining && !viewing) mapKnow.find(mining.data.id);

@@ -1,14 +1,15 @@
 // Deposits (GDD, section 6): where the three resources lie in the ground. A mineral lump, a bio pod or a crystal
 // cluster, placed by data (src/data/deposits/) in the flat ground round the start site. With the tool in hand the
-// player aims at one (a beam from the tool reaches it, up to DEPOSIT.reach) and holds B: the beam cuts for a few
+// player aims at one (a laser beam from the tool reaches it, up to DEPOSIT.reach) and holds B: the beam cuts for a few
 // seconds and yields a unit; then it is empty for a while and shrinks, and grows back. Only the look and the mining
 // live here: what is carried is in the inventory (src/systems/inventory.ts), main.ts moves the one into the other.
-import { BufferAttribute, BufferGeometry, Group, IcosahedronGeometry, Line, LineBasicMaterial, LatheGeometry, Mesh, MeshBasicMaterial, SphereGeometry, TetrahedronGeometry, Vector2, Vector3 } from 'three';
+import { Group, IcosahedronGeometry, LatheGeometry, Mesh, MeshBasicMaterial, SphereGeometry, TetrahedronGeometry, Vector2, Vector3 } from 'three';
 import type { DepositData, PlanetData, SiteData } from '../data/types';
 import type { Ground } from '../gen/height';
 import { toon } from '../render/toon';
 import { resource, type ResourceId } from '../data/resources';
 import { frameOf, spotAt } from './place';
+import { BEAM_COLOR, MiningLaser } from './laser';
 
 const Y = new Vector3(0, 1, 0);
 
@@ -112,9 +113,8 @@ export class Deposits {
   private t = 0;
   /** a burst of splinters is due (the deposit was mined out) */
   private burst = false;
-  /** the beam from the tool to the deposit being mined: drawn while B is held on a ready deposit */
-  private beamLine: Line | null = null;
-  private readonly beamPos = new Float32Array(6);
+  /** the tool in the hand and the beam it throws at the deposit being mined (src/world/laser.ts) */
+  private readonly laser = new MiningLaser();
   /** the mining in progress, 0..1, and the deposit it is on */
   progress = 0;
   private working: Deposit | null = null;
@@ -126,7 +126,7 @@ export class Deposits {
    * plane there, so a deposit keeps its place for every planet size.
    */
   constructor(p: PlanetData, ground: Ground, data: DepositData[], sites: SiteData[]) {
-    this.group.add(this.fx);
+    this.group.add(this.fx, this.laser.group);
     const frame = frameOf(p, sites);
     if (!frame) return;
     for (const d of data) {
@@ -175,26 +175,13 @@ export class Deposits {
     return best;
   }
 
-  /** the beam from the tool (from) to the deposit (to); null hides it */
-  beam(from: Vector3 | null, to: Vector3 | null) {
-    if (!from || !to) {
-      if (this.beamLine) this.beamLine.visible = false;
-      return;
-    }
-    if (!this.beamLine) {
-      const geo = new BufferGeometry();
-      geo.setAttribute('position', new BufferAttribute(this.beamPos, 3));
-      this.beamLine = new Line(geo, new LineBasicMaterial({ color: 0x7fe9ff, transparent: true, opacity: 0.85 }));
-      this.beamLine.renderOrder = 2;
-      this.beamLine.frustumCulled = false;
-      this.group.add(this.beamLine);
-    }
-    this.beamPos.set([from.x, from.y, from.z, to.x, to.y, to.z]);
-    (this.beamLine.geometry.attributes.position as BufferAttribute).needsUpdate = true;
-    this.beamLine.visible = true;
-    // the beam pulses while it cuts, faster the nearer the deposit is to giving way
-    const m = this.beamLine.material as LineBasicMaterial;
-    m.opacity = 0.55 + 0.4 * Math.abs(Math.sin(this.t * (8 + 14 * this.progress)));
+  /**
+   * every frame: draws the tool (when it is in hand) at hand, pointing along the view towards aim, and the beam to
+   * target while it is being cut (target null: no beam)
+   */
+  drawLaser(dt: number, have: boolean, hand: Vector3, aim: Vector3, target: Deposit | null) {
+    const beam = target ? { to: target.pos, color: BEAM_COLOR[target.data.resource], progress: this.progress } : null;
+    this.laser.update(dt, have, hand, aim, beam);
   }
 
   /**
@@ -307,8 +294,7 @@ export class Deposits {
   dispose() {
     for (const c of this.chips) (c.mesh.material as MeshBasicMaterial).dispose();
     for (const m of this.chipsFree) (m.material as MeshBasicMaterial).dispose();
-    this.beamLine?.geometry.dispose();
-    (this.beamLine?.material as LineBasicMaterial | undefined)?.dispose();
+    this.laser.dispose();
     this.group.traverse((o) => {
       if (o instanceof Mesh) {
         o.geometry.dispose();
