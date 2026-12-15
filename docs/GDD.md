@@ -33,7 +33,7 @@ Eine Sonne, fünf Planeten (Mira, Dorn, Glas, Mycelia, Esse) und ein Mini-Mond (
 
 | Körper | Typ | Radius | Gefahr (Tor) | Eigene Regel | Hauptressourcen |
 | --- | --- | --- | --- | --- | --- |
-| **Mira** | Terrestrisch | 5 km | keine | Tag/Nacht: manche Wesen und Pflanzen sind nur nachts aktiv. Gebaut: Finsternis durch Pip (Plan 4.1): Pip deckt bis zu zwei Drittel der Sonne, das Licht sinkt, die Leuchtpflanzen gehen an, Tiere ruhen. Gezeiten offen (Plan 4.2) | Mineralien, Bioproben, wenige Energiekristalle |
+| **Mira** | Terrestrisch | 5 km | keine | Tag/Nacht: manche Wesen und Pflanzen sind nur nachts aktiv. Gebaut: Finsternis durch Pip (Plan 4.1): Pip deckt bis zu zwei Drittel der Sonne, das Licht sinkt, die Leuchtpflanzen gehen an, Tiere ruhen. Gezeiten: der Wasserstand steigt und fällt, Ufer und Schwimmen folgen (Plan 4.2) | Mineralien, Bioproben, wenige Energiekristalle |
 | **Pip** | Mini-Mond von Mira | 300 m | Vakuum (Anzug reicht) | Niedrige Schwerkraft. Mini-Orbit gestrichen (Plan 4.3): ein Sprung mit Jetpack trägt nur etwa 150 bis 200 m, der Umfang ist 1885 m | Energiekristalle, Mineralien |
 | **Dorn** | Wüste | 4 km | Hitze am Tag | Tageshitze: nur nachts, im Schatten oder mit Hitzeschutz I begehbar; Sandstürme stören den Scanner | Mineralien, Bioproben |
 | **Glas** | Eis | 4 km | Kälte | Kälte mit Wärme zum Mitnehmen (Wärmekristall oder Kette von Wärmequellen); Resonanz ist ein Rätsel, kein Planetengesetz | Energiekristalle, Bioproben |

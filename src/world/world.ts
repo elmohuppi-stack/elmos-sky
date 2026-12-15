@@ -64,8 +64,20 @@ export class Body {
   /** the ground round the first eye is built: the body may be a frame to be in (main.ts) */
   built = false;
   private sea: Mesh | null = null;
+  /** the tide (Plan 4.2): the sea stands `offset` metres above or below its base level. The surface, the water's shader
+   * and the walker's sea follow; the ground does not change */
+  setTide(offset: number) {
+    if (this.seaBase === null) return;
+    const R = this.walk.radius, level = this.seaBase + offset;
+    if (this.sea) this.sea.scale.setScalar((R + level) / (R + this.seaBase));
+    if (this.water) this.water.uWaterR.value = R + level;
+    this.walk.seaLevel = level;
+  }
+
   /** the water's uniforms (render/water.ts); null without sea */
   private water: WaterUniforms | null;
+  /** the sea's base level over the radius (planet.seaLevel), null without sea (Plan 4.2) */
+  private seaBase: number | null;
   /** obstacles that move, like the ship's hull; set every frame */
   private moving: Collider[] = [];
 
@@ -77,6 +89,7 @@ export class Body {
     const groundMat = toon({ vertexColors: true, fog: !p.airless }, { rim: false });
     withDetail(groundMat);
     this.water = waterUniforms(p);
+    this.seaBase = p.seaLevel;
     if (this.water) withWaterGround(groundMat, this.water);
     this.terrain = new Terrain(
       { radius: p.radius, height: this.ground.height, color: groundColor(p) },

@@ -32,6 +32,8 @@ import { MIRA_SITES } from './data/sites/mira';
 import { SITES, START_PLACES } from './data/sites';
 import { HOME_SYSTEM } from './data/system';
 import { eclipseShare } from './universe/eclipse';
+import { tideAt } from './universe/tide';
+import { MIRA_TIDE } from './data/tide';
 import type { SiteData } from './data/types';
 import { GENERATOR_VERSION } from './gen/height';
 import { smooth } from './gen/noise';
@@ -189,6 +191,8 @@ const PIP_ORBIT = HOME_SYSTEM.bodies.find((x) => x.id === 'pip')!;
 let pipSky = PIP_ORBIT;
 /** how much of the sun Pip covers from Mira now (Plan 4.1), 0..1, and the scratch vector for Pip's place */
 let eclipseNow = 0;
+/** the sea's offset on Mira now (Plan 4.2), metres */
+let tideNow = 0;
 const pipNow = new Vector3();
 /** how far the sun dims at full eclipse: Pip covers about two thirds of its disc from Mira, so the light goes down by this share of it */
 const ECLIPSE_DIM = 0.7;
@@ -802,7 +806,7 @@ const airGauge = new AirGauge(document.body);
 /** the whole second the air last sounded a tick at (below 5 s) */
 let airTick = -1;
 /** the head is under the surface: the feet are more than 1.2 m under it (the head is about 1.7 m above the feet) */
-const headUnder = (pos: Vector3) => body.planet.seaLevel !== null && body.planet.radius + body.planet.seaLevel - pos.length() > 1.2;
+const headUnder = (pos: Vector3) => body.walk.seaLevel !== null && body.walk.radius + body.walk.seaLevel - pos.length() > 1.2;
 /**
  * the nearest land from a point at sea, searched outwards in 24 directions over the ground: the shore point three
  * metres inland, and the way back out to sea as the facing. Null when no land is within 900 m.
@@ -1761,6 +1765,9 @@ function frame(now: number) {
     // Pip in front of the sun, seen from Mira (Plan 4.1): the share of the sun it covers; the animals rest meanwhile
     bodyPosition(pipSky, orbits, gameTime, pipNow);
     eclipseNow = body === mira ? eclipseShare(pipNow, orbits.sun, pipSky.radius, HOME_SYSTEM.sun.radius) : 0;
+    // the tide on Mira (Plan 4.2): the sea rises and falls; the walker swims and lands by the level it has now
+    tideNow = tideAt(gameTime, MIRA_TIDE.amplitude, MIRA_TIDE.period);
+    mira.setTide(tideNow);
     body.creatures.update(dt, walker.pos, ship.pos, ship.mode === 'landed', eclipseNow);
     breath.max = breathCapacity((id) => research.has(id));
     const under = !inShip && headUnder(walker.pos);
@@ -2241,8 +2248,9 @@ function frame(now: number) {
   glowNight.value = Math.max(glowNight.value, eclipseNow);
   // under the sea (Phase 5b): the surface is over the eye. Then the sky is gone, the light goes out with the depth
   // and the murk closes the view (the sound follows in sound.update)
-  const seaLevel = body.planet.seaLevel;
-  const under = !inShip && !boarding && seaLevel !== null ? body.planet.radius + seaLevel - eye.length() : 0;
+  // the sea's level now (the tide on Mira, Plan 4.2)
+  const seaLevel = body.walk.seaLevel;
+  const under = !inShip && !boarding && seaLevel !== null ? body.walk.radius + seaLevel - eye.length() : 0;
   const uw = smooth(0, 0.6, under);
   const deep = Math.max(0, under);
   underWater.value = uw;

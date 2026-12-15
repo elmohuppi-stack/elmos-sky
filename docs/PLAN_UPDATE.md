@@ -57,7 +57,7 @@ Kürzung: erst 2.3 vereinfachen (nur Richtung), dann 2.2 und die Plattform strei
 
 Eigene Regeln (S5):
 - [x] 4.1 (2026-12-15, 0.1.59) Finsternisse auf Mira: Pip vor der Sonne (Scheibe aus Miras Sicht berechnet, `src/universe/eclipse.ts`), Licht sinkt bis 70 %, Leuchtpflanzen an, Tiere ruhen. Keine Höhen. Im Browser noch keine Finsternis gesehen (Pip braucht 25 Minuten je Umlauf); Geometrie getestet
-- [ ] 4.2 Gezeiten auf Mira, nur nach 4.1 und wenn Zeit bleibt (Ufer, Schwimmen, Landen, Messstrecke prüfen)
+- [x] 4.2 (2026-12-15, 0.1.60) Gezeiten auf Mira: der ganze Wasserstand steigt und fällt um 1,2 m, halbe Pip-Periode (750 s); Oberfläche, Wasser-Shader und Schwimmen folgen (`src/data/tide.ts`, `World.setTide`). Kein Bausch zu Pip, weil die Meeresfläche eine Kugel ist. Offen: Messstrecke unter Wasser und Landen am Ufer nicht geprüft
 - [x] 4.3 (2026-12-15, 0.1.59) Mini-Orbit gestrichen: auf Pip ist g = 1,6 m/s², der Umfang an der Oberfläche 1885 m. Ein Sprung mit Jetpack (Schub 16 m/s², 1,2 s) kommt auf etwa 155 m Höhe und 150 bis 200 m Weite bei 7 m/s Laufgeschwindigkeit. Eine Runde wäre etwa das Zehnfache
 
 Gefahren (S4):
