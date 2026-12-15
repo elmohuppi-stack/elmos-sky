@@ -151,7 +151,7 @@ Regeln:
 
 - **Pointer Lock:** ESC beendet ihn immer und lässt sich nicht abfangen. Das Pausenmenü öffnet sich deshalb beim Ereignis `pointerlockchange`.
 - **TAB** und andere Tasten mit Standardverhalten werden im Spiel unterdrückt; Cmd-Kombinationen werden nie belegt.
-- **Ton** startet erst nach der ersten Nutzereingabe (Startbildschirm mit „Klicken zum Starten“).
+- **Ton** startet erst nach der ersten Nutzereingabe (Startbildschirm mit dem Knopf „Start“).
 - **Tab im Hintergrund:** Die Schleife pausiert; Zeitsprünge werden auf 100 ms begrenzt.
 - **Shader-Kompilierung** verursacht Ruckler: alle Materialien beim Start vorab kompilieren.
 - Unterstützt werden aktuelle Versionen von Chrome und Safari auf macOS; Firefox nach Möglichkeit.

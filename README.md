@@ -19,7 +19,7 @@ npm run messung    # Leistung im Chrome messen (öffnet ein Fenster)
 
 Werkzeuge (mit `npm run dev`, nicht im Build): `/werkstatt.html` ist die Planetenwerkstatt (ein Körper aus festen Blicken, Regler für Gelände und Palette, Falschfarben, Messwerte), `/stil.html` das Stil-Mockup mit den Looks nebeneinander, `/pflanzen.html`, `/schiff.html` und `/klang.html` die Mockups für Pflanzen, Schiff und Klang.
 
-Im Browser auf „Klicken zum Starten“ klicken. W und S (oder ↑ ↓) gehen, A und D drehen, Maus umsehen, Shift rennen, Leertaste springen, V Ansicht, Mausrad Kameraabstand, N zweimal Notruf (zurück zur Absturzstelle), F2 Debug-Panel, Esc Pause.
+Im Browser auf „Start“ klicken. W und S (oder ↑ ↓) gehen, A und D drehen, Maus umsehen, Shift rennen, Leertaste springen, V Ansicht, Mausrad Kameraabstand, N zweimal Notruf (zurück zur Absturzstelle), F2 Debug-Panel, Esc Pause.
 
 Entdecken: F sendet den Scan-Puls, E gehalten analysiert ein Objekt aus der Nähe, R fotografiert, TAB öffnet den Codex. T wählt ein Ziel, M öffnet die Systemkarte.
 

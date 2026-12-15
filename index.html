@@ -43,19 +43,25 @@
       #keys .keymsg { min-height: 1.2rem; color: var(--dim); font-size: 0.85rem; margin: 0.6rem 0 0; }
       #start h1 { margin: 0; letter-spacing: 0.3em; font-weight: 600; }
       #start .sub { color: var(--dim); margin: 0.2rem 0 1.2rem; }
-      #start .go { margin-top: 1.4rem; color: var(--accent); font-weight: 600; }
-      #start .where { margin-top: 0.4rem; color: var(--dim); font-size: 0.9rem; }
+      #start .go { margin-top: 0.8rem; color: var(--dim); font-size: 0.9rem; }
+      #start .go:empty { display: none; }
+      #start .where { margin-top: 0.9rem; color: var(--dim); font-size: 0.95rem; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+      #start .where b { color: var(--text); font-weight: 600; }
+      #start .sub-head { margin: 0.2rem 0 0.8rem; color: var(--dim); }
       #start .spots { margin-top: 0.8rem; }
       #start .spots h3 { margin: 0.7rem 0 0.3rem; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
       #start .spots .row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
       #start .spot { font-size: 0.88rem; }
       #start .spot.on { border-color: var(--accent); color: var(--accent); }
       #start .version { margin-top: 1rem; color: var(--dim); font-size: 0.8rem; }
-      #start .btns { display: flex; justify-content: center; margin-top: 1rem; }
+      #start .btns { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.6rem; }
       #start .btn, #guide .btn { font: inherit; color: var(--text); background: rgba(10, 18, 28, 0.6); border: 1px solid var(--line); border-radius: 8px; padding: 0.4rem 0.9rem; cursor: pointer; }
       #start .btn:hover, #guide .btn:hover, #guide .tab:hover { border-color: var(--accent); }
-      #guide .guide-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-      #guide .guide-head h2 { margin: 0; font-size: 1.1rem; letter-spacing: 0.08em; }
+      #start .btn.primary { color: var(--accent); border-color: var(--accent); font-weight: 600; min-width: 7.5rem; }
+      #start .btn.primary:hover { background: rgba(20, 60, 70, 0.6); }
+      #start .btn.small { font-size: 0.85rem; padding: 0.2rem 0.6rem; }
+      #guide .guide-head, #orte .guide-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+      #guide .guide-head h2, #orte .guide-head h2 { margin: 0; font-size: 1.1rem; letter-spacing: 0.08em; }
       #guide .tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.9rem 0 0.6rem; border-bottom: 1px solid var(--line); padding-bottom: 0.5rem; }
       #guide .tab { font: inherit; font-size: 0.88rem; color: var(--dim); background: none; border: 1px solid transparent; border-radius: 6px; padding: 0.3rem 0.7rem; cursor: pointer; }
       #guide .tab[aria-selected='true'] { color: var(--accent); border-color: var(--accent); }
@@ -185,12 +191,15 @@
       <div class="card">
         <div id="start-main">
           <h1>FRONTIER</h1>
-          <p class="sub">Wähle einen Startort</p>
-          <div class="where" id="start-where"></div>
-          <div class="spots" id="spots"></div>
-          <div class="go" id="start-go">Klicken zum Starten</div>
-          <div class="btns"><button type="button" class="btn" id="open-guide">Steuerung</button><button type="button" class="btn" id="new-game">Neu beginnen</button></div>
+          <div class="where">Startort: <b id="start-where"></b> <button type="button" class="btn small" id="open-orte">Ändern</button></div>
+          <div class="go" id="start-go"></div>
+          <div class="btns"><button type="button" class="btn primary" id="start-game">Start</button><button type="button" class="btn" id="open-guide">Steuerung</button><button type="button" class="btn" id="new-game">Neu beginnen</button></div>
           <div class="version" id="start-version"></div>
+        </div>
+        <div id="orte" hidden>
+          <div class="guide-head"><h2>Startort</h2><button type="button" class="btn" id="close-orte">Zurück</button></div>
+          <p class="sub-head">Wähle einen Ort. Ein Klick bringt dich dorthin.</p>
+          <div class="spots" id="spots"></div>
         </div>
         <div id="guide" hidden>
           <div class="guide-head"><h2>Steuerung</h2><button type="button" class="btn" id="close-guide">Zurück</button></div>

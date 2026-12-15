@@ -1226,10 +1226,28 @@ labelKeys(keymap);
 // the links on the start screen (back to the game collection, legal notice) must not start the game
 for (const a of startEl.querySelectorAll('a')) a.addEventListener('click', (e) => e.stopPropagation());
 
-// the places to start at: one button per place, under its body's name. A click takes one there at once (the card
-// stays until one resumes); the call for help brings one back to the place picked last
+// the places to start at, on their own page of the start screen: one button per place, under its body's name. A click
+// takes one there at once and brings the main view back; the call for help brings one back to the place picked last
 const bodyNames = new Map(Object.values(PLANETS).map((p) => [p.id, p.name] as const));
-const spotsEl = el<HTMLDivElement>('spots'), whereEl = el<HTMLDivElement>('start-where');
+const spotsEl = el<HTMLDivElement>('spots'), whereEl = el<HTMLElement>('start-where');
+const mainEl = el<HTMLDivElement>('start-main'), placesEl = el<HTMLDivElement>('orte');
+/** the page of the places replaces the main view of the start screen */
+function openPlaces() {
+  mainEl.hidden = true;
+  placesEl.hidden = false;
+}
+function closePlaces() {
+  placesEl.hidden = true;
+  mainEl.hidden = false;
+}
+el<HTMLButtonElement>('open-orte').addEventListener('click', (e) => {
+  e.stopPropagation();
+  openPlaces();
+});
+el<HTMLButtonElement>('close-orte').addEventListener('click', (e) => {
+  e.stopPropagation();
+  closePlaces();
+});
 const spotBtns = new Map<SiteData, HTMLButtonElement>();
 for (const id of Object.keys(PLANETS)) {
   const here = START_PLACES.filter((s) => s.body === id);
@@ -1250,30 +1268,34 @@ for (const id of Object.keys(PLANETS)) {
   spotsEl.append(head, row);
 }
 // a click on a place must not start the game (the card's click does that)
-spotsEl.addEventListener('click', (e) => e.stopPropagation());
+placesEl.addEventListener('click', (e) => e.stopPropagation());
 let spotBusy = false;
 async function pickStart(s: SiteData) {
   if (spotBusy) return;
   spotBusy = true;
   try {
-    if (await goTo(s)) showWhere();
+    if (await goTo(s)) {
+      showWhere();
+      closePlaces();
+    }
   } finally {
     spotBusy = false;
   }
 }
-/** marks the place one is at, on the start screen */
+/** shows the place one is at, on the start screen; the page of the places marks it too */
 function showWhere() {
   for (const [s, btn] of spotBtns) {
     btn.classList.toggle('on', s === startPlace);
     btn.setAttribute('aria-pressed', String(s === startPlace));
   }
-  whereEl.textContent = `Startort: ${startPlace.name} · ${bodyNames.get(startPlace.body) ?? startPlace.body}`;
+  whereEl.textContent = `${startPlace.name} · ${bodyNames.get(startPlace.body) ?? startPlace.body}`;
 }
 showWhere();
 startEl.addEventListener('click', () => {
   sound.init();
   renderer.domElement.requestPointerLock()?.catch?.(() => undefined);
 });
+// the Start button is the card's click (it bubbles up to startEl above), so it needs no handler of its own
 /** the first start of a game (Startsequenz, Phase 5): Brummel greets and explains the controls, once */
 const BEGUN_KEY = 'frontier.begonnen';
 function startSequence() {
@@ -1320,10 +1342,15 @@ document.addEventListener('pointerlockchange', () => {
   }
   startEl.classList.toggle('hidden', running);
   // back to the start screen's main view the next time it shows
-  if (running) closeGuide();
+  if (running) {
+    closeGuide();
+    closePlaces();
+  }
   // the start screen (also the pause screen) has the room; the info box would sit over its text
   hud.classList.toggle('hidden', !running);
-  document.getElementById('start-go')!.textContent = started ? 'Pausiert · klicken zum Weiterspielen' : 'Klicken zum Starten';
+  // the same button starts and resumes; the line above it says that the game is paused
+  document.getElementById('start-go')!.textContent = started ? 'Pausiert' : '';
+  document.getElementById('start-game')!.textContent = started ? 'Weiter' : 'Start';
 });
 
 // ---------- debug panel ----------
