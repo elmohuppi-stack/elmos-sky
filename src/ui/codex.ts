@@ -1,19 +1,12 @@
 // The codex on screen (TAB): open questions first, as they say where to go on, then the insights and the entries.
 // Each entry can be named by the player, shows where it was found (a link to that place), when, and its photo.
-// Export and import save the codex as a file. It is the codex tab of the menu (ui/menu.ts); main.ts fills it.
+// It is the codex tab of the menu (ui/menu.ts).
 import { postcardFile, postcardLines } from '../systems/postcard';
 import { CATEGORY_LABEL } from '../data/codex';
 import type { Codex } from '../systems/codex';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const WORDS = ['verwackelt', 'brauchbar', 'gelungen'];
-
-export interface CodexFiles {
-  /** downloads the codex as a file */
-  export(): void;
-  /** takes an imported codex (already parsed); returns what to tell the player */
-  import(data: unknown): string;
-}
 
 export class CodexView {
   readonly el: HTMLDivElement;
@@ -57,7 +50,7 @@ export class CodexView {
   /** the folding parts that are open (their keys): kept over the redraws */
   private opened = new Set<string>();
 
-  constructor(private codex: Codex, private files: CodexFiles) {
+  constructor(private codex: Codex) {
     this.el = document.createElement('div');
     this.el.id = 'codex';
     this.card = this.el;
@@ -80,8 +73,6 @@ export class CodexView {
         this.editing = t.dataset.rename;
         this.render();
         this.card.querySelector<HTMLInputElement>('input[data-name]')?.focus();
-      } else if (t.dataset.export !== undefined) {
-        this.files.export();
       } else if (t.dataset.postcard) {
         this.postcard(t.dataset.postcard);
       }
@@ -101,17 +92,6 @@ export class CodexView {
         this.editing = null;
         this.render();
       }
-    });
-    this.card.addEventListener('change', async (e) => {
-      const t = e.target as HTMLInputElement;
-      if (t.dataset.import === undefined || !t.files?.[0]) return;
-      try {
-        this.note = this.files.import(JSON.parse(await t.files[0].text()));
-      } catch {
-        this.note = 'Diese Datei ist kein Codex.';
-      }
-      t.value = '';
-      this.render();
     });
   }
 
@@ -170,9 +150,7 @@ export class CodexView {
         + `<p><select data-pair="a" aria-label="Erster Eintrag">${options}</select> <select data-pair="b" aria-label="Zweiter Eintrag">${options}</select> <button data-guess="1">Vermuten</button></p>`;
       html += fold('vermuten', 'Vermuten', guess, 'codex-guess');
     }
-    // the file: at the foot, for keeping the codex
     if (this.note) html += `<p class="dim">${esc(this.note)}</p>`;
-    html += '<div class="codex-file"><span class="dim">Datei</span> <button data-export="1">Exportieren</button> <label class="button">Importieren <input type="file" accept="application/json,.json" data-import="1" hidden></label></div>';
     html += '<p class="dim foot">Mausrad blättern · TAB oder Esc schließt</p>';
     this.card.innerHTML = html;
     const input = this.card.querySelector<HTMLInputElement>('input[data-name]');

@@ -56,7 +56,7 @@ import { FishSchool, findSchoolSpot } from './world/fish';
 import { Codex } from './systems/codex';
 import { closeGuide, initGuide, labelKeys } from './ui/guide';
 import { KeySettings } from './ui/keysettings';
-import { clearSave, loadCodex, loadDeposits, loadInventory, saveCodex, saveDeposits, saveInventory, SAVE_VERSION, type CodexSave } from './save/store';
+import { clearSave, loadCodex, loadDeposits, loadInventory, saveCodex, saveDeposits, saveInventory } from './save/store';
 import { Inventory } from './systems/inventory';
 import { InventoryView } from './ui/inventory';
 import { Menu, MENU_TABS, type MenuTab } from './ui/menu';
@@ -931,28 +931,7 @@ const tankLine = () => {
   const n = Math.round((walker.fuel / WALK.jetFuel) * 5);
   return `${'▮'.repeat(n)}${'▯'.repeat(5 - n)}`;
 };
-const codexView = new CodexView(codex, {
-  export: () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(codex.snapshot(), null, 2)], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'frontier-codex.json';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  },
-  import: (data) => {
-    if (viewing) return 'Im Betrachter-Modus wird nichts eingelesen.';
-    // a file of this game: version 1 (ids only) or 2 (entries with their records)
-    const d = data as { saveVersion?: unknown; known?: unknown; entries?: unknown };
-    const ok = typeof d?.saveVersion === 'number' && d.saveVersion <= SAVE_VERSION && (Array.isArray(d.entries) || Array.isArray(d.known));
-    if (!ok) return 'Diese Datei ist kein Codex dieses Spiels.';
-    codex.reset();
-    codex.restore(d as CodexSave);
-    revealKnown();
-    codex.onChange();
-    return `Codex eingelesen: ${codex.known.length} Einträge.`;
-  },
-});
+const codexView = new CodexView(codex);
 const markers = new ScanMarkers(document.body);
 // the target on screen (T) and the system map (M)
 const navMarkers = new NavMarkers(document.body);

@@ -313,7 +313,7 @@ Sinken liegt auf C statt Ctrl, weil Ctrl-Kombinationen im Browser Tastenkürzel 
 
 - Automatisch bei Landung, beim Betreten von Schiff oder Habitat und alle zwei Minuten.
 - Gespeichert wird nur, was vom Seed abweicht: Position, Inventar, Codex, Baupläne, abgebaute Objekte, Module, gelöste Rätsel.
-- Ein Spielstand pro Browser in v1, Export und Import als Datei.
+- Ein Spielstand pro Browser in v1.
 - **Wiedereinstieg (Vorschlag, Frage 39):** Im Browser spielt man oft in kurzen Abschnitten. Nach einer Pause von mehr als einem Tag fasst Brummel beim Start in zwei Sätzen zusammen, wo man steht („Zuletzt: den Schatten auf Dorn gesehen, das Zeichen fehlt noch“).
 
 ## 14. Ortsadressen

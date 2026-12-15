@@ -128,7 +128,7 @@ src/
   world/       Streuung von Pflanzen, Erzen, Orten; Kreaturen
   systems/     Scanner, Codex, Inventar, Baupläne, Gefahren, Module, Rätsel
   audio/       Klangflächen, Effekte
-  save/        Spielstand, Versionierung, Export/Import
+  save/        Spielstand, Versionierung
   ui/          HUD, Codex, Inventar, Karte, Menü
   data/        planets/, sites/, items, Baupläne, Erkenntnisse
 ```
@@ -142,7 +142,7 @@ Regeln:
 ## 7. Spielstand
 
 - IndexedDB, ein Dokument pro Spielstand, mit `saveVersion` und `GENERATOR_VERSION`.
-- Seit 0.1.26 (`src/save/store.ts`): Der Codex liegt als Dokument `codex` mit `saveVersion` 2 (Einträge mit Name, Fundort-Adresse, Datum, Foto und Bewertung). Version 1 (nur die Ids) wird beim Laden übernommen. Export und Import sind eine JSON-Datei desselben Formats.
+- Seit 0.1.26 (`src/save/store.ts`): Der Codex liegt als Dokument `codex` mit `saveVersion` 2 (Einträge mit Name, Fundort-Adresse, Datum, Foto und Bewertung). Version 1 (nur die Ids) wird beim Laden übernommen.
 - Inhalt: Spieler- und Schiffsposition (Körper + lokale Koordinaten), Inventar, Codex, Baupläne, Rätselzustände, platzierte Module, Liste abgebauter Objekt-IDs.
 - Objekt-IDs sind deterministisch: Körper + Chunk-Adresse + laufende Nummer aus der Streuung.
 - Migrationen pro `saveVersion`, mit Tests gegen alte Beispielstände.
