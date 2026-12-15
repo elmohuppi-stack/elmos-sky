@@ -14,3 +14,15 @@ export const BRUMMEL = {
   weg: 'Brummel: Im flachen Licht liegen helle Steine im Gras, in einer Reihe. Sie kommen von der Höhle und zeigen auf die Stelle, auf die die Adern zeigen.',
   nichtGelandet: 'Brummel: Die Station arbeitet nur, wenn das Schiff auf dem Boden steht.',
 } as const;
+
+/**
+ * Brummel's hint for a stuck player (Plan 4.10), in three steps: the place of the open question, what the player has
+ * already seen, and how the pieces belong together (a guess asks for the pairing). `seen` are the names of the entries
+ * the question rests on.
+ */
+export function hintText(step: number, place: string, seen: string[], guess: boolean): string {
+  const both = seen.join(' und ');
+  if (step <= 1) return `Brummel: Das Ziel liegt: ${place}.`;
+  if (step === 2) return `Brummel: Sie haben schon ${both} gesehen. Sehen Sie noch einmal hin.`;
+  return guess ? `Brummel: Legen Sie ${both} im Codex unter Vermuten zusammen.` : `Brummel: Die Verbindung liegt zwischen ${both}.`;
+}

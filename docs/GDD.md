@@ -37,7 +37,7 @@ Eine Sonne, fünf Planeten (Mira, Dorn, Glas, Mycelia, Esse) und ein Mini-Mond (
 | **Pip** | Mini-Mond von Mira | 300 m | Vakuum (Anzug reicht) | Niedrige Schwerkraft, in einer Minute umrundbar. Vorschlag: Ein starker Sprung mit dem Jetpack trägt fast um den Mond (Frage 36) | Energiekristalle, Mineralien |
 | **Dorn** | Wüste | 4 km | Hitze am Tag | Tageshitze: nur nachts, im Schatten oder mit Hitzeschutz I begehbar; Sandstürme stören den Scanner | Mineralien, Bioproben |
 | **Glas** | Eis | 4 km | Kälte | Kälte mit Wärme zum Mitnehmen (Wärmekristall oder Kette von Wärmequellen); Resonanz ist ein Rätsel, kein Planetengesetz | Energiekristalle, Bioproben |
-| **Esse** | Vulkan | 3 km | Starke Hitze, Ascheregen | Ausbruchszyklus: alle ~15 Minuten, legt Mineralien frei und sperrt Wege | Mineralien, Energiekristalle |
+| **Esse** | Vulkan | 3 km | Starke Hitze, Ascheregen | Ausbruchszyklus: alle ~15 Minuten, legt Mineralien frei und sperrt Wege. Eigene Regel (Plan 4.5): Tiere fliehen vor einem Ausbruch. | Mineralien, Energiekristalle |
 | **Mycelia** | Pilzplanet | 3 km (Vorschlag) | Sporen (Vorschlag: Atemschutz als Tor) | Eigene Regel (Vorschlag): Sporenpilze stäuben bei Lärm und Erschütterung; wer leise geht, bleibt unbehelligt. Die Pilzhöhle öffnet sich durch Resonanz | Bioproben, Energiekristalle |
 
 **Schwachstelle (zweite Prüfung):** Designregel 3 verlangt eine eigene Regel je Körper. Dorn, Glas und Esse haben eine; Mira hat nur Tag und Nacht, Pip nur die niedrige Schwerkraft. Die Bahnen gibt es schon, daraus folgen zwei Regeln fast ohne neuen Inhalt:

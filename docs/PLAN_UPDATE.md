@@ -63,7 +63,7 @@ Eigene Regeln (S5):
 Gefahren (S4):
 - [x] Dorn: von Schatten zu Schatten (0.1.41)
 - [ ] 4.4 Glas: Wärme mitnehmen (Wärmekristall oder Kette von Wärmequellen); Heizsystem bleibt als zweiter Weg
-- [ ] 4.5 Esse und Mycelia: je ein Satz im GDD (fliehende Tiere vor Ausbruch; leise gehen)
+- [x] 4.5 (2026-12-15, 0.1.58) Esse und Mycelia: je ein Satz im GDD-Körperkatalog (Esse: fliehende Tiere vor dem Ausbruch; Mycelia: leise gehen, steht schon in der Zeile)
 
 Wissens-Tore (S22, S30):
 - [ ] 4.6 Je Körper ein Tor durch Verstehen allein (Glas: Wärmequellen; Mira: aus 3.5, später Ebbe)
@@ -72,7 +72,7 @@ Wissens-Tore (S22, S30):
 
 Faire Rätsel (S6, S27, S28):
 - [ ] 4.9 Resonanzfeld: Reihe aus der Welt lesbar (Tonhöhe oder Polarlicht), Hinweisquelle in `src/data/puzzles.ts`
-- [ ] 4.10 Hinweisstufen von Brummel (Richtung, Beobachtung, Verknüpfung) nach Minuten ohne Fortschritt (`src/data/brummel.ts`)
+- [x] 4.10 (2026-12-15, 0.1.58) Hinweisstufen von Brummel nach 4 Minuten ohne Fortschritt, danach alle 3 Minuten: Ort, Beobachtung, Verknüpfung (`src/systems/hints.ts`, `hintText` in `src/data/brummel.ts`)
 - [ ] 4.11 Zeit vorspulen im gelandeten Schiff oder Habitat (Wartezeit auf Dorn unter 1 Minute)
 - [ ] 4.12 Jedes Haupträtsel verbindet zwei Beobachtungen an verschiedenen Stellen; Observatorium nutzt Regel von Pip
 - [ ] 4.13 Sichtbares Gegenstück zu jedem Ton; jedes Rätsel ohne Ton lösbar

@@ -71,7 +71,8 @@ import { MIRA_WEG } from './data/weg';
 import { Modules, clearOf, extraSlots, flatEnough, labHere, labPowered, respawnDir, scannerCovers, sheltered, type PlacedModule } from './systems/modules';
 import { chord, type Dir } from './gen/vec';
 import { blueprint } from './data/research';
-import { BRUMMEL } from './data/brummel';
+import { BRUMMEL, hintText } from './data/brummel';
+import { HintClock } from './systems/hints';
 import { BREATH, Breath, breathCapacity } from './systems/breath';
 import { AirGauge } from './ui/air';
 import { HeatGauge } from './ui/heat';
@@ -592,7 +593,14 @@ void loadCodex().then((d) => {
   revealKnown();
 });
 // a player who only looks at a shared place (viewing) changes nothing that is saved
+// Brummel's hints (Plan 4.10): a change in the open questions is progress, and starts the clock again
+const hints = new HintClock();
+let openSeen = 0;
 codex.onChange = () => {
+  if (codex.openQuestions().length !== openSeen) {
+    openSeen = codex.openQuestions().length;
+    hints.reset(performance.now());
+  }
   if (!viewing) void saveCodex(codex.snapshot());
 };
 // the inventory (Phase 5): what the tool has mined, saved the same way; a shared place changes nothing
@@ -1076,10 +1084,12 @@ bus.on('scan:hit', ({ target, dist }) => {
   else sound.chime([440 * 2 ** target.voice], near * (0.25 + 0.75 * target.voice), 1.1);
 });
 bus.on('codex:entry', ({ entry }) => {
+  hints.reset(performance.now());
   note(`Neu im Codex: ${entry.name} · TAB`, 'found');
   if (codexView.open) codexView.render();
 });
 bus.on('codex:insight', ({ insight }) => {
+  hints.reset(performance.now());
   note(`Erkenntnis: ${insight.title} · TAB`, 'insight', 4500);
   // the veins light up in a wave towards where they lead
   body.finds.celebrate();
@@ -1719,6 +1729,13 @@ function frame(now: number) {
   if (running && ready) {
     scanner.update(dt);
     body.deposits.update(dt);
+    // Brummel's hints after a while without progress (Plan 4.10)
+    const open = codex.openQuestions();
+    const step = hints.tick(performance.now(), open.length > 0 && !viewing);
+    if (step) {
+      const q = open[0];
+      note(hintText(step, q.place, q.insight.needs.map((n) => codex.title(n)), !!q.insight.guess), 'info', 6000);
+    }
     // the path on Mira (Plan 3.5): its stones show in the low sun once the codex has drawn the gate
     if (body.weg && body.weg.update(sunDir, codex.insights.some((i) => i.id === MIRA_WEG.gate), MIRA_WEG.window) && !wegHinted) {
       wegHinted = true;
