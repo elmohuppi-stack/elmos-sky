@@ -73,12 +73,12 @@ Bewusst nicht übernommen: Rapier, Modelle aus Blender, Miniplaneten von 30 bis 
 
 ## Designregeln
 
-1. **Neugierig machen, nicht beschäftigen.** Kein Questlog, das Schritte vorschreibt. Der Codex zeigt offene Fragen, keine Aufgaben. **Jede offene Frage zeigt auf einen Ort**, damit man immer weiß, wohin, nur nicht wie. Eine Frage ohne Ort ist eine Sackgasse (Lehre aus Oliversum, `stufen/erkundung.md`).
+1. **Neugierig machen, nicht beschäftigen.** Kein Questlog, das Schritte vorschreibt. Der Codex zeigt offene Fragen, keine Aufgaben. **Jede offene Frage zeigt auf einen Ort**, damit man immer weiß, wohin, nur nicht wie. Eine Frage ohne Ort ist eine Sackgasse (Lehre aus Oliversum, `stufen/erkundung.md`). Navigation zu Bekanntem ist erlaubt (Ziele, Heimweg, eigene Wegpunkte). Kein Marker zeigt auf etwas, das der Spieler noch nicht gefunden oder verstanden hat (Plan 1.11).
 2. **Wenig, aber besonders.** Lieber ein gutes Rätsel pro Planet als zehn Sammelaufgaben.
 3. **Jeder Planet hat eine eigene Regel**, die man verstehen muss (Tageshitze, Resonanz, Ausbruchszyklus).
 4. **Kein Grind.** Kein Bauplan braucht mehr Material, als man in wenigen Minuten gezielt sammelt.
 5. **Der Spieler verliert nie Fortschritt.** Scheitern setzt ihn zum Schiff oder Habitat zurück, mehr nicht.
-6. **Alles ist deterministisch.** Dieselbe Adresse zeigt jedem Spieler denselben Ort.
+6. **Dieselbe Welt für alle.** Dieselbe Adresse zeigt jedem Spieler denselben Ort. Was sich mit der Zeit ändert (Tag, Gezeiten, Ausbrüche), folgt aus Uhr und Bahn, nie aus Zufall.
 7. **Die Welt reagiert.** Tiere und Pflanzen haben beobachtbares Verhalten und antworten auf den Spieler, das Schiff und den Scan-Puls. Sie sind Hinweise, keine Kulisse.
 8. **Rätsel sind fair.** Keine Zahlenkombinationen, kein Pixelsuchen, kein Durchprobieren; Rückmeldung durch Bild und Ton, bei Bedarf ein knapper Hinweis vom Schiffscomputer.
 
@@ -99,5 +99,5 @@ Bewusst nicht übernommen: Rapier, Modelle aus Blender, Miniplaneten von 30 bis 
 - **Nach dem Tech-Spike:** Macht Starten, Fliegen und Landen nach zehn Minuten noch Spaß? Wenn nein, wird zuerst das Flugmodell überarbeitet, bevor irgendetwas anderes entsteht.
 - **Nach dem Verstehens-Test (Phase 1b):** Macht es Spaß, etwas zu scannen und daraus einen Schluss zu ziehen? Das ist das größte Risiko des Spiels und wird deshalb früh und klein geprüft.
 - **Nach dem Vertical Slice (Phase 5):** Ein Spieler ohne Anleitung entdeckt auf Mira etwas, löst ein kleines Rätsel, schaltet ein Upgrade frei und fliegt los, und es macht Spaß.
-- **Version 1 (Kapitel 1):** Ein Spieler ohne Anleitung repariert sein Schiff, erreicht den Mond und den Wüstenplaneten, löst dort das Rätsel und will wissen, wie es weitergeht.
+- **Version 1 (Kapitel 1):** Ein Spieler ohne Anleitung repariert sein Schiff, erreicht den Mond und den Wüstenplaneten, löst dort das Rätsel und will wissen, wie es weitergeht. Das Ende ist der Ausblick „Das Gerät auf Glas“; Glas selbst gehört nicht zu Kapitel 1.
 - **Technisch:** 60 FPS auf dem MacBook Air M2, kein sichtbarer Ladebildschirm zwischen Oberfläche und All.

@@ -438,9 +438,11 @@ Beschlossen am 13.12.2026 (VISION, Entscheidungen; GDD, Abschnitt 15). Kommt nac
 
 **Stand 0.1.44 (Phase 6):** Gebaut: Module (Habitat, Lager, Energieanlage, Labor, 0.1.42), der Signal-Empfänger mit dem ersten Echo (0.1.43), die Grafikstufen (0.1.44), Hitzeschutz und Schatten auf Dorn (0.1.39 und 0.1.41), Sandsturm als Sicht und Scanner (0.1.40). Offen, und damit nicht erledigt: Dorn mit Pflanzen und Tieren (noch kein Pflanzen- und Tierbestand, Sandpartikel im Sturm), „Das Observatorium“ auf Pip, „Die wandernden Schatten“ auf Dorn, die Fragmente auf Pip, Dorn und Glas, der Abschluss mit der Lage von Glas, die Tastenbelegung, und der Spieltest der ganzen Kette bis zur Abnahme. Mit den Modulen ist die offene Frage „Gebäude oder nur Upgrades“ (OPEN_QUESTIONS, Nr. 17) gebaut worden, ohne dass sie entschieden wäre.
 
+**Stand 0.1.50 (Plan, Welle 1, 15.12.2026):** Entscheidungen und Texte aus [PLAN_UPDATE.md](PLAN_UPDATE.md) umgesetzt (1.1, 1.4 bis 1.13): Kapitel 1 endet mit „Das Gerät auf Glas“, Relais mit Preis und Gewinn, Erwachen des Netzes auf Esse, Glas und Mycelia mit eigenen Regeln, Regel 1 geschärft, GDD bereinigt, Tastenzählung. Neu im Code: Ein Link mit älterer Generator-Version zeigt einen Hinweis statt eines falschen Ortes. Offen: 1.2 und 1.3 (nach Spieltest), Welle 0 (Spieltest mit einer Person ohne Vorwissen), Wellen 2 bis 5.
+
 **Stand 0.1.47 (Phase 6):** Gebaut: Dorn mit Wüstenblumen und zwei Tierarten, die Tastenbelegung mit Konfliktprüfung, Glas mit Resonanzfeld und Fragment. Die Ortsbestimmung der Inhalte nimmt auf Dorn, Pip und Glas den ersten Landeort (Tiefland) als Bezugspunkt, weil diese Körper keinen Startort haben. Offen: der Spieltest der ganzen Kette, Sandpartikel im Sturm, und die Rätsel auf Pip und Dorn im Spieltest.
 
-**Abnahme:** Durchspielbar von der Bruchlandung bis zum Ende von Kapitel 1 in 3–5 Stunden.
+**Abnahme:** Durchspielbar von der Bruchlandung bis zum Ende von Kapitel 1 in 3–5 Stunden. Das Ende ist die Erkenntnis „Das Gerät auf Glas“ (Plan 1.8); das Resonanzfeld auf Glas ist nicht Teil der Abnahme.
 **Veröffentlichung:** v1.0.
 
 ## Phase 8b – Mycelia (Schätzung, ca. 8–10 Wochen)
@@ -476,7 +478,8 @@ Je Planet: Gelände und Look, Gefahren-Tor, 3–4 Tierarten, reagierende Pflanze
 2. Labor und Scannerstation streichen
 3. Outlines weglassen
 4. Tiere auf 2 Arten pro Planet reduzieren
-5. Esse streichen und das Relais nach Glas verlegen
+5. Mycelia streichen (Plan 1.9: Esse und Relais bleiben, die Tore auf Esse brauchen keine Mycelia-Proben)
+6. Esse streichen und das Relais nach Glas verlegen
 
 Für Miras Meer gilt eine eigene Kürzung: erst die Tiefe streichen (nur Flachwasser und Schelf), dann die Tiere unter Wasser auf Schwärme reduzieren.
 

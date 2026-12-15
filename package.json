@@ -2,7 +2,7 @@
   "name": "frontier",
   "license": "GPL-3.0-or-later",
   "private": true,
-  "version": "0.1.49",
+  "version": "0.1.50",
   "type": "module",
   "scripts": {
     "dev": "vite",

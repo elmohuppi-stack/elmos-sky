@@ -1436,6 +1436,11 @@ function takePhoto(eye: Vector3, fwd: Vector3) {
 
 /** a shared place: the body at that spot, the walker standing on it; the save game does not change */
 async function enterViewer(a: Address) {
+  // an address from an older generator names another place now (Plan 1.12): say so instead of showing a wrong one
+  if (a.version !== GENERATOR_VERSION) {
+    toast(`Dieser Ort stammt aus einer älteren Welt (Generator v${a.version}), hier gibt es ihn nicht mehr`, 'info', 6000);
+    return;
+  }
   const dir = directionOf(a);
   const id = a.body;
   let b: Body | undefined = id === 'mira' ? mira : id === 'pip' ? pip : farBodies.get(id);

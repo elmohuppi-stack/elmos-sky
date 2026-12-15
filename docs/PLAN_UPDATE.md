@@ -1,6 +1,6 @@
 # Plan-Update: Abhakliste
 
-Stand: 2026-12-14 · Arbeitsliste zu [PLAN_SCHWAECHEN.md](PLAN_SCHWAECHEN.md). Dort stehen die Analyse, die Begründungen und die Details zu jedem Punkt (Nummern S1 bis S31). Hier steht nur, was zu tun ist. Die Schrittnummern sind eigene; die Verbindung zur Analyse läuft über die S-Nummern.
+Stand: 2026-12-15 · Arbeitsliste zu [PLAN_SCHWAECHEN.md](PLAN_SCHWAECHEN.md). Dort stehen die Analyse, die Begründungen und die Details zu jedem Punkt (Nummern S1 bis S31). Hier steht nur, was zu tun ist. Die Schrittnummern sind eigene; die Verbindung zur Analyse läuft über die S-Nummern.
 
 **Regeln:** Erst sehen, dann bauen (Welle 0 zuerst). Billig vor teuer. Weniger statt mehr. Neue Inhalte für Phase 7, 8 und 8b ruhen, bis Welle 0 bis 3 abgehakt sind. Pro Sitzung ein Punkt; erledigte Punkte mit Version oder Datum abhaken.
 
@@ -15,19 +15,19 @@ Reihenfolge: 0 → 1 → 2 → 3 → 4 → 5. Wer nur zwei Wellen schafft, macht
 
 ## Welle 1 – Entscheidungen und Texte (nur Dokumente, plus 1.11)
 
-- [ ] 1.1 (S11) Regel 6 umformulieren: Ort deterministisch, Zeitabhängiges folgt aus Uhr und Bahn; als Architekturregel führen
+- [x] 1.1 (S11, 2026-12-15) Regel 6 umformulieren: Ort deterministisch, Zeitabhängiges folgt aus Uhr und Bahn; als Architekturregel führen
 - [ ] 1.2 (S3, S24) Frage 17 entscheiden: Weg 2 (Anlagen der Kartografen wieder anschalten, empfohlen) oder Weg 1 (nur Habitat bleibt); endgültig nach Welle 0
 - [ ] 1.3 (S25) Automatik führt nur zu Bekanntem; künstlicher Horizont (H) als Kürzungskandidat, nach Welle 0 entscheiden
-- [ ] 1.4 (S9) Kamerawertung: im GDD „Entscheidung offen bis Welle 3“, keine neue Arbeit daran
-- [ ] 1.5 (S10) Tasten zählen, die man zu Fuß braucht; Liste und Zahl ins GDD (Zusammenlegen erst nach Welle 0)
-- [ ] 1.6 (S14) Beide Wahlen am Relais mit Preis und Gewinn; prozedurales Universum nach beiden erreichbar (GDD 1, Fragen 12 und 29)
-- [ ] 1.7 (S15) Grund für das Erwachen des Netzes festlegen, als Fragment erzählt
-- [ ] 1.8 (S17) Grenze von Kapitel 1 festlegen; VISION, GDD und Roadmap gleich formulieren
-- [ ] 1.9 (S18) Glas: Regel Kälte mit Wärme zum Mitnehmen; Mycelia: eigene Regel (leise gehen); Tor zu Esse ohne Mycelia-Proben; Kürzung 5 neu fassen
-- [ ] 1.10 (S19) GDD bereinigen: Versionsangaben in die Roadmap, im GDD nur Marken „gebaut“ oder „Vorschlag“
-- [ ] 1.11 (S21, S1) Regel 1 schärfen (Navigation zu Bekanntem erlaubt); GDD 3 Schritt 3 („Der Spieler zieht einen Schluss, der Codex hält ihn fest“) und Beispiel in GDD 4 ersetzen
-- [ ] 1.12 (S29) Alter Link zeigt Hinweis „Ort aus einer älteren Welt“ statt falschem Ort; Höhenänderungen bündeln (im Browser prüfen)
-- [ ] 1.13 (S31) Annahmen der Fragen 25 bis 41 auf „Nein, bis der Plan sie aufruft“; GDD 16 streichen
+- [x] 1.4 (2026-12-15) (S9) Kamerawertung: im GDD „Entscheidung offen bis Welle 3“, keine neue Arbeit daran
+- [x] 1.5 (2026-12-15) (S10) Tasten zählen, die man zu Fuß braucht; Liste und Zahl ins GDD (Zusammenlegen erst nach Welle 0)
+- [x] 1.6 (S14, 2026-12-15) Beide Wahlen am Relais mit Preis und Gewinn; prozedurales Universum nach beiden erreichbar (GDD 1, Fragen 12 und 29)
+- [x] 1.7 (2026-12-15) (S15) Grund für das Erwachen des Netzes festlegen, als Fragment erzählt
+- [x] 1.8 (2026-12-15) (S17) Grenze von Kapitel 1 festlegen; VISION, GDD und Roadmap gleich formulieren
+- [x] 1.9 (2026-12-15) (S18) Glas: Regel Kälte mit Wärme zum Mitnehmen; Mycelia: eigene Regel (leise gehen); Tor zu Esse ohne Mycelia-Proben; Kürzung 5 neu fassen
+- [x] 1.10 (2026-12-15) (S19) GDD bereinigen: Versionsangaben in die Roadmap, im GDD nur Marken „gebaut“ oder „Vorschlag“
+- [x] 1.11 (2026-12-15) (S21, S1) Regel 1 schärfen (Navigation zu Bekanntem erlaubt); GDD 3 Schritt 3 („Der Spieler zieht einen Schluss, der Codex hält ihn fest“) und Beispiel in GDD 4 ersetzen
+- [x] 1.12 (2026-12-15) (S29) Alter Link zeigt Hinweis „Ort aus einer älteren Welt“ statt falschem Ort; Höhenänderungen bündeln (im Browser prüfen)
+- [x] 1.13 (2026-12-15) (S31) Annahmen der Fragen 25 bis 41 auf „Nein, bis der Plan sie aufruft“; GDD 16 streichen
 
 ## Welle 2 – Marker-Drift stoppen (S2)
 

@@ -137,6 +137,7 @@ Regeln:
 - `gen/` kennt weder Three.js noch den DOM. Es läuft im Worker und im Test identisch.
 - Systeme reden über den Ereignisbus miteinander („Objekt analysiert“, „Erkenntnis gewonnen“), nicht direkt. Laufen und Schiff sind Bewegungsmodelle, keine Systeme in diesem Sinn: `main.ts` schaltet zwischen ihnen um. Der Bus steht seit Phase 1b (`src/core/bus.ts`, die Ereignisse in `src/core/events.ts`): Scanner und Codex reden über ihn, `main.ts` hängt Töne, Meldungen und Markierungen daran.
 - Spielinhalte (Gegenstände, Baupläne, Erkenntnisse, Orte) sind Daten in `data/`, kein Code.
+- Deterministisch: Gleiche Adresse und gleiches Gelände ergeben denselben Ort für alle. Zeitabhängiges (Tag, Gezeiten, Ausbrüche, Finsternisse) folgt aus der Spielzeit und den Bahnen, nie aus Zufall zur Laufzeit. Der feste Zufall der Streuung (Seed) zählt nicht als Zufall in diesem Sinn.
 
 ## 7. Spielstand
 
