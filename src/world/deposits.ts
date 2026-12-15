@@ -3,7 +3,7 @@
 // player aims at one (a beam from the tool reaches it, up to DEPOSIT.reach) and holds B: the beam cuts for a few
 // seconds and yields a unit; then it is empty for a while and shrinks, and grows back. Only the look and the mining
 // live here: what is carried is in the inventory (src/systems/inventory.ts), main.ts moves the one into the other.
-import { BufferAttribute, BufferGeometry, Group, IcosahedronGeometry, Line, LineBasicMaterial, LatheGeometry, Mesh, SphereGeometry, Vector2, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Group, IcosahedronGeometry, Line, LineBasicMaterial, LatheGeometry, Mesh, MeshBasicMaterial, SphereGeometry, TetrahedronGeometry, Vector2, Vector3 } from 'three';
 import type { DepositData, PlanetData, SiteData } from '../data/types';
 import type { Ground } from '../gen/height';
 import { toon } from '../render/toon';
@@ -87,9 +87,29 @@ const BUILD: Record<ResourceId, (c: number) => Group> = {
   kristall: kristallGroup,
 };
 
+/** the splinters that fly off a deposit while it is mined (Plan: mining animation, 0.1.53) */
+interface Chip {
+  mesh: Mesh;
+  vel: Vector3;
+  life: number;
+  from: Vector3;
+}
+const CHIP_LIFE = 0.7;
+const CHIP_MAX = 60;
+const CHIP_GEO = new TetrahedronGeometry(0.07, 0);
+
 export class Deposits {
   readonly group = new Group();
   readonly list: Deposit[] = [];
+  /** the splinters, in their own group; the pool is reused */
+  private readonly fx = new Group();
+  private chips: Chip[] = [];
+  private chipsFree: Mesh[] = [];
+  private spawnTimer = 0;
+  /** seconds since the start, for the pulse of the beam and the shake of the deposit */
+  private t = 0;
+  /** a burst of splinters is due (the deposit was mined out) */
+  private burst = false;
   /** the beam from the tool to the deposit being mined: drawn while B is held on a ready deposit */
   private beamLine: Line | null = null;
   private readonly beamPos = new Float32Array(6);
@@ -104,6 +124,7 @@ export class Deposits {
    * plane there, so a deposit keeps its place for every planet size.
    */
   constructor(p: PlanetData, ground: Ground, data: DepositData[], sites: SiteData[]) {
+    this.group.add(this.fx);
     const frame = frameOf(p, sites);
     if (!frame) return;
     for (const d of data) {
@@ -148,12 +169,16 @@ export class Deposits {
       const geo = new BufferGeometry();
       geo.setAttribute('position', new BufferAttribute(this.beamPos, 3));
       this.beamLine = new Line(geo, new LineBasicMaterial({ color: 0x7fe9ff, transparent: true, opacity: 0.85 }));
+      this.beamLine.renderOrder = 2;
       this.beamLine.frustumCulled = false;
       this.group.add(this.beamLine);
     }
     this.beamPos.set([from.x, from.y, from.z, to.x, to.y, to.z]);
     (this.beamLine.geometry.attributes.position as BufferAttribute).needsUpdate = true;
     this.beamLine.visible = true;
+    // the beam pulses while it cuts, faster the nearer the deposit is to giving way
+    const m = this.beamLine.material as LineBasicMaterial;
+    m.opacity = 0.55 + 0.4 * Math.abs(Math.sin(this.t * (8 + 14 * this.progress)));
   }
 
   /**
@@ -175,6 +200,7 @@ export class Deposits {
     this.progress = 0;
     this.working = null;
     target.wait = DEPOSIT.regrow;
+    this.burst = true;
     this.onMined?.(target);
     return target.data.resource;
   }
@@ -199,14 +225,72 @@ export class Deposits {
 
   /** every frame: empty deposits count down and show as shrunk */
   update(dt: number) {
+    this.t += dt;
     for (const d of this.list) {
       if (d.wait > 0) d.wait = Math.max(0, d.wait - dt);
-      const s = d.wait > 0 ? DEPOSIT.emptyScale : 1;
+      // the deposit being cut shakes a little more the nearer it is to giving way; an empty one shrinks
+      const cutting = this.working === d ? this.progress : 0;
+      const s = d.wait > 0 ? DEPOSIT.emptyScale : 1 + 0.05 * cutting * Math.sin(this.t * 60);
       if (d.group.scale.x !== s) d.group.scale.setScalar(s);
+    }
+    this.splinters(dt);
+  }
+
+  /** splinters fly off the deposit being cut, and a burst when it gives way; they fall and shrink away */
+  private splinters(dt: number) {
+    const w = this.working;
+    if (w && this.progress > 0) {
+      this.spawnTimer -= dt;
+      if (this.spawnTimer <= 0) {
+        this.spawnTimer = 0.06;
+        this.spawn(w, 2);
+      }
+    }
+    if (this.burst) {
+      this.burst = false;
+      for (const d of this.list) if (d.wait === DEPOSIT.regrow) this.spawn(d, 16);
+    }
+    const keep: Chip[] = [];
+    for (const c of this.chips) {
+      c.life -= dt;
+      if (c.life <= 0) {
+        c.mesh.visible = false;
+        this.chipsFree.push(c.mesh);
+        continue;
+      }
+      const up = c.from.clone().normalize();
+      c.vel.addScaledVector(up, -6 * dt);
+      c.mesh.position.addScaledVector(c.vel, dt);
+      c.mesh.scale.setScalar(Math.max(0.05, c.life / CHIP_LIFE));
+      c.mesh.rotation.x += 9 * dt;
+      keep.push(c);
+    }
+    this.chips = keep;
+  }
+
+  /** n splinters leave a deposit: they fly out roughly away from the ground */
+  private spawn(d: Deposit, n: number) {
+    const up = d.pos.clone().normalize();
+    for (let i = 0; i < n && this.chips.length < CHIP_MAX; i++) {
+      const mesh = this.chipsFree.pop() ?? this.newChip();
+      mesh.visible = true;
+      (mesh.material as MeshBasicMaterial).color.setHex(resource(d.data.resource).color);
+      mesh.position.copy(d.pos).addScaledVector(up, 0.3);
+      const side = new Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5);
+      const vel = up.clone().multiplyScalar(2.5 + 2 * Math.random()).addScaledVector(side, 2);
+      this.chips.push({ mesh, vel, life: CHIP_LIFE * (0.6 + 0.4 * Math.random()), from: d.pos.clone() });
     }
   }
 
+  private newChip(): Mesh {
+    const m = new Mesh(CHIP_GEO, new MeshBasicMaterial());
+    this.fx.add(m);
+    return m;
+  }
+
   dispose() {
+    for (const c of this.chips) (c.mesh.material as MeshBasicMaterial).dispose();
+    for (const m of this.chipsFree) (m.material as MeshBasicMaterial).dispose();
     this.beamLine?.geometry.dispose();
     (this.beamLine?.material as LineBasicMaterial | undefined)?.dispose();
     this.group.traverse((o) => {

@@ -132,7 +132,7 @@ Es gibt nur **drei Ressourcen**. Jeder Planet hat seine eigenen Fundorte, und si
 Beispiele für Kosten (Startwerte): Triebwerk reparieren 3 Mineralien, Scanner-Reichweite 2 Bioproben, eine alte Maschine anschalten 1 Energiekristall.
 
 - Ressourcen sind **einzelne Objekte** in der Welt (Erzbrocken, Kristallgruppen, Pflanzen). Das Terrain selbst wird nicht verformt.
-- Abbau mit dem Werkzeug (auf das Vorkommen zielen, B halten, etwa 2 s), zwei Stück je Mineral- und Bioprobenvorkommen, ein Energiekristall je Kristallvorkommen; es wächst nach 30 s nach. Das leere Vorkommen wird im Spielstand vermerkt und wächst nach der Uhrzeit wieder nach.
+- Abbau mit dem Werkzeug (auf das Vorkommen zielen, B halten, etwa 2 s; der Strahl pulsiert, das Vorkommen zittert, Splitter fliegen ab), zwei Stück je Mineral- und Bioprobenvorkommen, ein Energiekristall je Kristallvorkommen; es wächst nach 30 s nach. Das leere Vorkommen wird im Spielstand vermerkt und wächst nach der Uhrzeit wieder nach.
 - **Schwachstelle:** Wissen und Material sperren denselben Bauplan zweimal, und Abbauen durch Halten einer Taste fühlt sich nach Survival an. Vorschlag: Seltene Stücke findet man durch Verstehen statt durch Abbau, etwa im Lager des Kristalldiebs, an den Wasseradern der Dorn-Kriecher oder nach einem Ausbruch auf Esse (Frage 26).
 - Bioproben werden genommen, nicht abgebaut: Die Pflanze bleibt stehen, ein Tier wird nicht verletzt.
 - Inventar (K): einfache Stapel, 16 Plätze am Anzug, der Laderaum des Schiffs wächst mit seinem Upgrade. Keine Gewichte, kein Verderben.
