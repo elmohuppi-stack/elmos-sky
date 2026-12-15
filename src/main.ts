@@ -18,7 +18,9 @@ import { MIRA_FINDS } from './data/finds/mira';
 import { MIRA_DEPOSITS } from './data/deposits/mira';
 import { GLAS_DEPOSITS } from './data/deposits/glas';
 import { MIRA_CAVE } from './data/cave/mira';
-import { PlanetMap, dirOf, planeOf, type MapMark, type MapView, type PlaneFrame } from './ui/planetmap';
+import { PlanetMap, dirOf, planeOf, type MapMark, type MapView, type PlaneFrame, type Point } from './ui/planetmap';
+import { MapKnowledge, MAPKNOW } from './systems/mapknow';
+import { CREATURE_NAMES, PLANT_NAMES } from './data/scannames';
 import { frameOf } from './world/place';
 import { RESOURCES, resource, type ResourceId } from './data/resources';
 import { PLANET_FINDS } from './data/finds/planets';
@@ -56,7 +58,8 @@ import { Inventory } from './systems/inventory';
 import { InventoryView } from './ui/inventory';
 import { Research } from './systems/research';
 import { StationView } from './ui/station';
-import { loadModules, loadResearch, saveModules, saveResearch } from './save/store';
+import { DEPOSIT_YIELD } from './world/deposits';
+import { loadMapKnow, loadModules, loadResearch, saveMapKnow, saveModules, saveResearch } from './save/store';
 import { MODULES, module as moduleData } from './data/modules';
 import { MILESTONES } from './data/research';
 import { Receiver, type Source } from './systems/signal';
@@ -692,6 +695,17 @@ void loadModules().then((d) => {
   if (d) modules.restore(d);
   applyModules();
 });
+// what the planet map may show (Plan 2.1): the ground seen and the deposits found, saved a moment after a change
+const mapKnow = new MapKnowledge();
+let mapSaveAt = 0;
+mapKnow.onChange = () => {
+  if (!mapSaveAt) mapSaveAt = performance.now() + 2000;
+};
+void loadMapKnow().then((d) => {
+  mapKnow.restore(d);
+  // deposits mined in an older save count as found
+  for (const id of Object.keys(depositsSaved)) mapKnow.find(id);
+});
 /** the landing platform as a place to arrive at (GDD, section 8): the ship and the walker stand beside it, on its flat ground */
 function platformSite(m: PlacedModule, radius: number): SiteData {
   return { id: 'landeplattform', name: moduleData('landeplattform')!.name, body: m.body, kind: 'start', dir: respawnDir(m.dir, radius), flatRadius: 10, blend: 20 };
@@ -871,8 +885,9 @@ const onPlantSignal = (id: string) => {
 const BROKEN = BRUMMEL.triebwerk;
 /** one unit of a resource taken from a deposit (or not, when the inventory has no room for it) */
 function gain(id: ResourceId) {
-  inventory.add(id, 1);
-  toast(`+1 ${resource(id).name} · ${inventory.count(id)} im Inventar`, 'found');
+  const n = DEPOSIT_YIELD[id];
+  inventory.add(id, n);
+  toast(`+${n} ${resource(id).name} · ${inventory.count(id)} im Inventar`, 'found');
   if (inventory.room(id) === 0) note(BRUMMEL.inventarVoll, 'info', 4000);
 }
 /** the inventory in one line for the HUD */
@@ -926,17 +941,50 @@ function toolPoint(eye: Vector3, fwd: Vector3): Vector3 {
 }
 /** the colour of a deposit on the map, by its resource */
 const DEPOSIT_COLOR: Record<string, string> = { mineral: '#9bd3ff', bio: '#7fff9a', kristall: '#ff9af0' };
-/** what the planet map shows: the sites, deposits and cave by their metres, the finds the codex knows, the player */
+/** the start site's frame of the body underfoot, kept while the body and its size stay the same */
+let frameCache: { key: string; f: PlaneFrame | null } | null = null;
+/** a position (planet frame) as a point of the planet map, metres from the start site; null on a body without one */
+function mapPointOf(pos: Vector3): Point | null {
+  const key = `${body.planet.id}:${body.planet.radius}`;
+  if (!frameCache || frameCache.key !== key) frameCache = { key, f: planetFrame() };
+  return frameCache.f ? planeOf(frameCache.f, tmpMap.copy(pos).normalize(), body.planet.radius) : null;
+}
+const tmpMap = new Vector3();
+/** how far the player sees the ground for the map: on foot the scan's reach, from the ship more the higher it flies */
+function sightRadius(pos: Vector3): number {
+  if (!inShip) return SCAN.range;
+  const up = tmpMap.copy(pos).normalize();
+  const alt = pos.length() - body.planet.radius - body.ground.height(up);
+  return SCAN.range + Math.max(0, Math.min(240, alt));
+}
+let seeTimer = 0;
+/** every frame: the ground round the player is seen (a few times a second is enough) */
+function seeAround(dt: number) {
+  seeTimer -= dt;
+  if (seeTimer > 0 || viewing) return;
+  seeTimer = 0.25;
+  const pos = inShip ? ship.pos : walker.pos;
+  if (pos.length() - body.planet.radius > 800) return;
+  const pt = mapPointOf(pos);
+  if (pt) mapKnow.see(body.planet.id, pt.x, pt.y, sightRadius(pos));
+}
+/** the eight directions of the compass, from north clockwise */
+const COMPASS = ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten'];
+/** what the planet map shows: the start site, what was seen (sites, cave), the deposits found, the finds the codex knows, the player */
 function planetView(frame: PlaneFrame): MapView {
   const id = body.planet.id, R = body.planet.radius;
   const marks: MapMark[] = [];
   for (const s of SITES[id] ?? []) {
-    marks.push({ kind: s.kind === 'start' ? 'start' : 'site', name: s.name, at: planeOf(frame, new Vector3(s.dir.x, s.dir.y, s.dir.z).normalize(), R), color: s.kind === 'start' ? '#ffd166' : '#e8f7ff' });
+    const at = planeOf(frame, new Vector3(s.dir.x, s.dir.y, s.dir.z).normalize(), R);
+    if (s.kind !== 'start' && !mapKnow.hasSeen(id, at.x, at.y)) continue;
+    marks.push({ kind: s.kind === 'start' ? 'start' : 'site', name: s.name, at, color: s.kind === 'start' ? '#ffd166' : '#e8f7ff' });
   }
-  for (const d of [...MIRA_DEPOSITS, ...GLAS_DEPOSITS].filter((x) => x.body === id)) {
+  for (const d of [...MIRA_DEPOSITS, ...GLAS_DEPOSITS].filter((x) => x.body === id && mapKnow.knows(x.id))) {
     marks.push({ kind: 'deposit', name: resource(d.resource).name, at: { x: d.east, y: d.north }, color: DEPOSIT_COLOR[d.resource] ?? '#9bd3ff' });
   }
-  for (const c of id === 'mira' ? MIRA_CAVE : []) marks.push({ kind: 'cave', name: 'Höhle', at: { x: c.east, y: c.north }, color: '#c08a5a' });
+  for (const c of id === 'mira' ? MIRA_CAVE : []) {
+    if (mapKnow.hasSeen(id, c.east, c.north)) marks.push({ kind: 'cave', name: 'Höhle', at: { x: c.east, y: c.north }, color: '#c08a5a' });
+  }
   for (const f of [...MIRA_FINDS, ...(PLANET_FINDS[id] ?? [])]) {
     if (f.body !== id || !codex.knows(f.entry)) continue;
     marks.push({ kind: 'find', name: codex.title(f.entry), at: planeOf(frame, new Vector3(f.dir.x, f.dir.y, f.dir.z).normalize(), R), color: '#ff9ad5' });
@@ -944,9 +992,10 @@ function planetView(frame: PlaneFrame): MapView {
   const at = planeOf(frame, (inShip ? ship.pos : walker.pos).clone().normalize(), R);
   const look = inShip ? null : { x: walker.fwd.dot(frame.east), y: walker.fwd.dot(frame.north) };
   return {
-    key: id, half: 700, seaLevel: body.planet.seaLevel ?? -1e9,
+    key: `${id}:${R}`, half: MAPKNOW.half, seaLevel: body.planet.seaLevel ?? -1e9,
     height: (p) => body.ground.height(dirOf(frame, p, R)),
     marks, player: { at, look },
+    fog: { side: MapKnowledge.side, seen: (i, j) => mapKnow.cellSeen(id, i, j) },
   };
 }
 /** the names of the deposits a scanner station marks (data/deposits) */
@@ -955,10 +1004,19 @@ const findEntry = new Map([...MIRA_FINDS, ...Object.values(PLANET_FINDS).flat()]
 /** what a scan mark says: the kind while unknown, the name once in the codex */
 function markLabel(find: string) {
   const dep = DEPOSIT_NAMES.get(find);
-  if (dep) return { text: dep, known: true };
+  // the mark says what to do next: a deposit is mined with B, an unknown find analysed with E
+  if (dep) return { text: `${dep} · B abbauen`, known: true };
+  if (find.startsWith('tier:')) {
+    const c = body.creatures.list.find((x) => x.data.id === find.slice(5));
+    return { text: c ? `Tier · ${CREATURE_NAMES[c.data.kind]}` : 'Tier', known: true };
+  }
+  if (find.startsWith('pflanze:')) {
+    const pl = body.reactive.list.find((x) => x.data.id === find.slice(8));
+    return { text: pl ? `Pflanze · ${PLANT_NAMES[pl.data.kind]}` : 'Pflanze', known: true };
+  }
   const e = codex.entry(findEntry.get(find) ?? '');
   if (!e) return { text: 'Unbekannt', known: false };
-  return codex.knows(e.id) ? { text: codex.title(e.id), known: true } : { text: `Unbekannt · ${CATEGORY_LABEL[e.category]}`, known: false };
+  return codex.knows(e.id) ? { text: codex.title(e.id), known: true } : { text: `Unbekannt · ${CATEGORY_LABEL[e.category]} · E analysieren`, known: false };
 }
 bus.on('scan:pulse', ({ origin }) => {
   sound.pulse();
@@ -969,12 +1027,39 @@ bus.on('scan:pulse', ({ origin }) => {
     const k = body.puzzles.nearCrystal(origin);
     if (k !== null) ringField(k);
   }
-  // with the machine on, the pulse shows the deposits round it, through the ground (the scanner's new function)
-  if (research.has('maschine')) {
+  // the pulse lights the ground in its reach for the map
+  const o = viewing ? null : mapPointOf(origin);
+  if (o) mapKnow.see(body.planet.id, o.x, o.y, scanner.range);
+  // with the machine on, the pulse hears deposits beyond its reach: their kind and rough direction, no place (Plan 2.3)
+  if (research.has('maschine') && o) {
+    let best: { name: string; d: number; x: number; y: number } | null = null;
     for (const d of body.deposits.list) {
-      if (d.pos.distanceTo(origin) <= scanner.range) markers.mark(d.data.id, d.pos, performance.now() / 1000);
+      const dist = d.pos.distanceTo(origin);
+      if (dist <= scanner.range || dist > 400 || mapKnow.knows(d.data.id) || (best && best.d < dist)) continue;
+      const p = mapPointOf(d.pos);
+      if (p) best = { name: resource(d.data.resource).name, d: dist, x: p.x - o.x, y: p.y - o.y };
+    }
+    if (best) {
+      const k = Math.round((Math.atan2(best.x, best.y) / (Math.PI / 4) + 8)) % 8;
+      toast(`Die Maschine hört ${best.name} im ${COMPASS[k]}`, 'info', 3500);
     }
   }
+});
+// the ring passes deposits, animals and plants: they answer with a mark; a deposit is found for the map
+bus.on('scan:ring', ({ origin, from, to }) => {
+  const now = performance.now() / 1000;
+  const passed = (p: Vector3) => {
+    const d = p.distanceTo(origin);
+    return d >= from && d < to;
+  };
+  for (const d of body.deposits.list) {
+    if (!passed(d.pos)) continue;
+    markers.mark(d.data.id, d.pos, now);
+    sound.chime([523.3], 0.35, 0.8);
+    if (!viewing) mapKnow.find(d.data.id);
+  }
+  for (const c of body.creatures.list) if (passed(c.pos)) markers.mark(`tier:${c.data.id}`, c.pos, now);
+  for (const pl of body.reactive.list) if (passed(pl.spot.pos)) markers.mark(`pflanze:${pl.data.id}`, pl.spot.pos, now);
 });
 bus.on('scan:hit', ({ target, dist }) => {
   body.finds.flash(target);
@@ -1627,6 +1712,11 @@ function frame(now: number) {
         if (scannerCovers(modules.all, body.planet.id, unitDir(d.pos), body.planet.radius)) markers.mark(d.data.id, d.pos, now);
       }
     }
+    seeAround(dt);
+    if (mapSaveAt && performance.now() > mapSaveAt) {
+      mapSaveAt = 0;
+      if (!viewing) void saveMapKnow(mapKnow.snapshot());
+    }
     body.reactive.onSignal = onPlantSignal;
     body.reactive.update(dt, walker.pos);
     body.puzzles.update(dt);
@@ -1665,10 +1755,18 @@ function frame(now: number) {
   const holdingB = input.held('abbauen');
   const mined = body.deposits.work(mining, holdingB, running ? dt : 0);
   body.deposits.beam(mining && holdingB ? toolPoint(cam, fwdNow) : null, mining?.pos ?? null);
-  if (mined) gain(mined);
+  if (mined) {
+    gain(mined);
+    if (mining && !viewing) mapKnow.find(mining.data.id);
+  }
   const near = !inShip && shipPoint(ship, 0, CENTRE_Y, 0, tmp).distanceTo(walker.pos) < BOARD_REACH;
   if (codexView.open) codexView.scroll(input.wheel());
-  else if (inShip) shipCam.zoom(input.wheel());
+  else if (planetMap.open) {
+    // + / − zoom the planet map; the wheel the map hears itself (the pointer is free while it is open)
+    input.wheel();
+    if (['Equal', 'BracketRight', 'NumpadAdd'].some((k) => input.hitKey(k))) planetMap.zoomBy(1);
+    if (['Minus', 'Slash', 'NumpadSubtract'].some((k) => input.hitKey(k))) planetMap.zoomBy(-1);
+  } else if (inShip) shipCam.zoom(input.wheel());
   else views.zoom(input.wheel());
   // P: places the next built module on the flat ground ahead (on foot)
   if (control && input.hit('modul')) placeModule();
@@ -1685,7 +1783,7 @@ function frame(now: number) {
       else if (inventory.remove('kristall', 1)) {
         research.unlock('maschine');
         cave.setOn(true);
-        toast('Die Maschine springt an: der Scan-Puls zeigt jetzt die Vorkommen durch den Boden', 'found', 4500);
+        toast('Die Maschine springt an: der Scan-Puls hört jetzt Vorkommen jenseits seiner Reichweite und sagt, wo sie summen', 'found', 4500);
         note(BRUMMEL.maschine, 'info', 4500);
       } else toast('Die Maschine braucht einen Energiekristall');
     } else if (!inShip && near) {

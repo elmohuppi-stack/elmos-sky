@@ -75,9 +75,10 @@ Ein Durchlauf soll 20–40 Minuten dauern. Jeder Durchlauf endet mit etwas, das 
 ### Scanner (F)
 - Ein sichtbarer Ring breitet sich aus (Reichweite 60 m, später 150 m).
 - Getroffene Objekte werden als „Unbekannt“ markiert, sortiert nach Kategorie: Mineral, Pflanze, Tier, Struktur, Signal.
+- Gebaut: Der Ring meldet auch Vorkommen, Tiere und Pflanzen mit Namen. Jede Marke nennt den nächsten Schritt: „Mineral · B abbauen“, „Unbekannt · Struktur · E analysieren“. So greifen Scan, Analyse und Abbau ineinander. Ein gescanntes Vorkommen steht danach auf der Planetenkarte.
 - **Der Puls verändert die Welt:** nachtaktive Pflanzen leuchten auf, scheue Tiere fliehen, neugierige kommen näher, Resonanzkristalle klingen.
 - **Scanner-Funktionen** werden im Spiel dazugewonnen, nicht nur Reichweite. Die erste neue Funktion gibt es im Vertical Slice (Roadmap, Phase 5).
-- **Regel (Vorschlag, Frage 35):** Eine neue Funktion zeigt eine neue Art, die Welt zu lesen (Wärme sehen, Schwingungen hören, Spuren von Tieren), nie die Lage von Dingen. Gebaut ist bisher das Gegenteil: Nach der Maschine in der Höhle zeigt der Puls die Vorkommen durch den Boden.
+- **Regel (Vorschlag, Frage 35):** Eine neue Funktion zeigt eine neue Art, die Welt zu lesen (Wärme sehen, Schwingungen hören, Spuren von Tieren), nie die Lage von Dingen. Gebaut: Nach der Maschine in der Höhle hört der Puls ein Vorkommen jenseits seiner Reichweite und nennt Art und Himmelsrichtung, keinen Ort (Plan 2.3).
 
 ### Analyse (Objekt anvisieren, E halten)
 - Aus der Nähe (unter 5 m) wird ein unbekanntes Objekt in zwei Sekunden analysiert und im Codex eingetragen.
@@ -95,7 +96,7 @@ Ein Durchlauf soll 20–40 Minuten dauern. Jeder Durchlauf endet mit etwas, das 
 
 ### Karten und Marker (zweite Prüfung, Frage 35)
 Designregel 1 schließt Marker aus. Gebaut sind inzwischen mehrere Dinge, die sie zusammen aushebeln: die Maschine (Vorkommen durch den Boden), die Scannerstation (alles im Umkreis von 500 m), die Planetenkarte (alle Vorkommen und Funde, ohne Nebel) und die Landeplattform (Schnellreise, schaltet das Fliegen ab). Vorschlag:
-- Die Planetenkarte zeigt nur, was man selbst gesehen oder gescannt hat, und die eigenen Wege.
+- Gebaut (Plan 2.1): Die Planetenkarte zeigt nur, was man selbst gesehen oder gescannt hat. Nebel liegt über dem Gelände, das man nicht gesehen hat (zu Fuß rund 60 m um einen, aus dem Schiff mehr, je höher es fliegt; der Scan-Puls lichtet seine Reichweite). Vorkommen erscheinen erst, wenn der Puls sie gefunden oder man sie abgebaut hat, Orte und die Höhle, wenn man sie gesehen hat, Funde, wenn sie im Codex stehen. Mausrad oder + und − zoomen auf den Spieler (bis 8×). Der Spielstand merkt sich das je Körper.
 - Scanner-Upgrades und Scannerstation zeigen eine neue Eigenschaft der Welt, nicht die Lage der Dinge (die Station etwa: welche Art von Vorkommen in welcher Richtung summt).
 - Die Landeplattform wird ein Landepunkt mit Leitstrahl für Pulsantrieb und Landeautomatik, keine Schnellreise.
 - **Jede offene Frage nennt einen Ort** (eine Region, einen sichtbaren Orientierungspunkt, eine Adresse), an dem man weiterkommt. Man weiß immer, wohin, nur nicht wie.
@@ -131,7 +132,7 @@ Es gibt nur **drei Ressourcen**. Jeder Planet hat seine eigenen Fundorte, und si
 Beispiele für Kosten (Startwerte): Triebwerk reparieren 3 Mineralien, Scanner-Reichweite 2 Bioproben, eine alte Maschine anschalten 1 Energiekristall.
 
 - Ressourcen sind **einzelne Objekte** in der Welt (Erzbrocken, Kristallgruppen, Pflanzen). Das Terrain selbst wird nicht verformt.
-- Abbau mit dem Werkzeug (auf das Vorkommen zielen, B halten, etwa 4 s), ein Stück je Vorkommen. Das leere Vorkommen wird im Spielstand vermerkt und wächst nach der Uhrzeit wieder nach.
+- Abbau mit dem Werkzeug (auf das Vorkommen zielen, B halten, etwa 2 s), zwei Stück je Mineral- und Bioprobenvorkommen, ein Energiekristall je Kristallvorkommen; es wächst nach 30 s nach. Das leere Vorkommen wird im Spielstand vermerkt und wächst nach der Uhrzeit wieder nach.
 - **Schwachstelle:** Wissen und Material sperren denselben Bauplan zweimal, und Abbauen durch Halten einer Taste fühlt sich nach Survival an. Vorschlag: Seltene Stücke findet man durch Verstehen statt durch Abbau, etwa im Lager des Kristalldiebs, an den Wasseradern der Dorn-Kriecher oder nach einem Ausbruch auf Esse (Frage 26).
 - Bioproben werden genommen, nicht abgebaut: Die Pflanze bleibt stehen, ein Tier wird nicht verletzt.
 - Inventar (K): einfache Stapel, 16 Plätze am Anzug, der Laderaum des Schiffs wächst mit seinem Upgrade. Keine Gewichte, kein Verderben.

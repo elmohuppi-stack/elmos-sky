@@ -1,8 +1,9 @@
 // The planet map (M on a planet): the ground around the start site seen from above, north up, east to the right,
-// in metres from the start site. Land shows its height in colours and shadows, the sea its depth. Marks: the
-// start site, the sites, the deposits and the cave (where they are), the finds the codex knows, and the player
-// with the way it looks. The map is drawn from the ground once per planet and kept; marks are drawn on each
-// frame it is open. Plane frame: up, east, north of the start site (world/place.ts), so the metres of the content
+// in metres from the start site. Land shows its height in colours and shadows, the sea its depth. Fog lies over
+// the ground the player has not seen (Plan 2.1, systems/mapknow.ts); marks show only what is known: the start
+// site, the sites and the cave once seen, the deposits once the scan pulse found them, the finds the codex knows,
+// and the player with the way it looks. The wheel or + and − zoom in on the player. The map is drawn from the
+// ground once per planet and kept; marks are drawn on each frame it is open. Plane frame: up, east, north of the start site (world/place.ts), so the metres of the content
 // are the map's own. No DOM beyond the card; the maths is pure (see planetmap.test.ts).
 import { Vector3 } from 'three';
 
@@ -63,9 +64,28 @@ export interface MapView {
   height: (p: Point) => number;
   marks: MapMark[];
   player: PlayerMark;
+  /** the fog: cells per side over the whole map (2 × half), and whether a cell (column i, row j from the south-west) is seen */
+  fog: { side: number; seen: (i: number, j: number) => boolean };
 }
 
-const N = 140;
+/** cells of the ground per side over the whole map: fine enough for the closest zoom */
+const N = 280;
+/** how far the map zooms in: the part of the map shown is half / zoom to each side */
+export const ZOOMS = [1, 2, 4, 8];
+
+/** the middle of the part shown at a zoom: the player, kept so the part stays inside the map */
+export function viewCentre(player: Point, half: number, zoom: number): Point {
+  const vh = half / zoom, lim = half - vh;
+  // + 0 turns −0 into 0
+  const c = (x: number) => Math.max(-lim, Math.min(lim, x)) + 0;
+  return { x: c(player.x), y: c(player.y) };
+}
+
+/** the step of the distance rings: about a quarter of the half shown, from 25 m up */
+export function ringStep(viewHalf: number): number {
+  for (const s of [25, 50, 100, 200, 500]) if (s * 4 >= viewHalf) return s;
+  return 1000;
+}
 const LEGEND: Record<MarkKind, string> = { start: 'Startplatz', site: 'Ort', deposit: 'Vorkommen', find: 'Fund', cave: 'Höhle' };
 
 /** the colour of a ground point: the sea by depth, the land by height and a light from the north-west */
@@ -86,6 +106,9 @@ export class PlanetMap {
   private canvas: HTMLCanvasElement;
   private side: HTMLDivElement;
   private ground = new Map<string, HTMLCanvasElement>();
+  private fogCanvas = document.createElement('canvas');
+  /** the zoom step (ZOOMS) */
+  private zoomStep = 0;
   open = false;
 
   constructor(parent: HTMLElement) {
@@ -102,11 +125,25 @@ export class PlanetMap {
     card.append(this.canvas, this.side);
     this.el.append(card);
     parent.append(this.el);
+    // the wheel zooms while the map is open: up is in; a trackpad's many small steps add up to one
+    let acc = 0;
+    addEventListener('wheel', (e) => {
+      if (!this.open) return;
+      acc += e.deltaY;
+      if (Math.abs(acc) < 40) return;
+      this.zoomBy(-Math.sign(acc));
+      acc = 0;
+    }, { passive: true });
   }
 
   toggle(on = !this.open) {
     this.open = on;
     this.el.classList.toggle('hidden', !on);
+  }
+
+  /** zooms by one step: in (+1) or out (−1) */
+  zoomBy(dir: number) {
+    this.zoomStep = Math.max(0, Math.min(ZOOMS.length - 1, this.zoomStep + Math.sign(dir)));
   }
 
   /** the ground drawn once per planet: N×N cells, shaded by the slope */
@@ -118,13 +155,19 @@ export class PlanetMap {
     const x = c.getContext('2d')!;
     const img = x.createImageData(N, N);
     const step = (2 * v.half) / N;
+    // one height per cell and a border of one cell: the slope comes from the neighbours
+    const M = N + 2;
+    const hs = new Float32Array(M * M);
+    for (let j = 0; j < M; j++) {
+      for (let i = 0; i < M; i++) hs[j * M + i] = v.height({ x: -v.half + (i - 0.5) * step, y: v.half - (j - 0.5) * step });
+    }
+    const hAt = (i: number, j: number) => hs[(j + 1) * M + (i + 1)];
     for (let j = 0; j < N; j++) {
       for (let i = 0; i < N; i++) {
-        const px = -v.half + (i + 0.5) * step, py = v.half - (j + 0.5) * step;
-        const h = v.height({ x: px, y: py });
-        // slope towards the north-west light: the lit side of a slope is brighter
-        const gx = (v.height({ x: px + step, y: py }) - v.height({ x: px - step, y: py })) / (2 * step);
-        const gy = (v.height({ x: px, y: py + step }) - v.height({ x: px, y: py - step })) / (2 * step);
+        const h = hAt(i, j);
+        // slope towards the north-west light: the lit side of a slope is brighter (rows run southwards)
+        const gx = (hAt(i + 1, j) - hAt(i - 1, j)) / (2 * step);
+        const gy = (hAt(i, j - 1) - hAt(i, j + 1)) / (2 * step);
         const shade = 1 + (0.6 * (gx - gy)) / Math.sqrt(1 + gx * gx + gy * gy);
         const [r, g, b] = colourAt(h, v.seaLevel, shade);
         const o = (j * N + i) * 4;
@@ -143,22 +186,47 @@ export class PlanetMap {
   draw(v: MapView) {
     const ctx = this.canvas.getContext('2d')!;
     const W = this.canvas.width, H = this.canvas.height;
-    const S = W / (2 * v.half);
-    const sx = (p: Point) => W / 2 + p.x * S;
-    const sy = (p: Point) => H / 2 - p.y * S;
+    const zoom = ZOOMS[this.zoomStep];
+    const vh = v.half / zoom;
+    const c = viewCentre(v.player.at, v.half, zoom);
+    const S = W / (2 * vh);
+    const sx = (p: Point) => W / 2 + (p.x - c.x) * S;
+    const sy = (p: Point) => H / 2 - (p.y - c.y) * S;
+    const inView = (p: Point) => Math.abs(p.x - c.x) <= vh && Math.abs(p.y - c.y) <= vh;
     ctx.clearRect(0, 0, W, H);
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(this.groundOf(v), 0, 0, W, H);
-    // rings every 100 m, and the north arrow
+    // the part of the ground shown: its square in the ground image (rows run from the north)
+    const g = this.groundOf(v), k = N / (2 * v.half);
+    ctx.drawImage(g, (c.x - vh + v.half) * k, (v.half - c.y - vh) * k, 2 * vh * k, 2 * vh * k, 0, 0, W, H);
+    // the fog over what the player has not seen, soft at its edges
+    const F = v.fog.side;
+    if (this.fogCanvas.width !== F) this.fogCanvas.width = this.fogCanvas.height = F;
+    const fx = this.fogCanvas.getContext('2d')!;
+    const fog = fx.createImageData(F, F);
+    for (let j = 0; j < F; j++) {
+      for (let i = 0; i < F; i++) {
+        // image rows run from the north, the cells' rows from the south
+        const o = ((F - 1 - j) * F + i) * 4;
+        fog.data[o] = 12;
+        fog.data[o + 1] = 20;
+        fog.data[o + 2] = 32;
+        fog.data[o + 3] = v.fog.seen(i, j) ? 0 : 235;
+      }
+    }
+    fx.putImageData(fog, 0, 0);
+    const kf = F / (2 * v.half);
+    ctx.drawImage(this.fogCanvas, (c.x - vh + v.half) * kf, (v.half - c.y - vh) * kf, 2 * vh * kf, 2 * vh * kf, 0, 0, W, H);
+    // rings round the start site, and the north arrow
     ctx.strokeStyle = 'rgba(255,255,255,0.28)';
     ctx.fillStyle = 'rgba(255,255,255,0.7)';
     ctx.lineWidth = 1;
     ctx.font = '13px system-ui, sans-serif';
-    for (let r = 100; r <= v.half; r += 100) {
+    const step = ringStep(vh);
+    for (let r = step; r <= v.half * 1.5; r += step) {
       ctx.beginPath();
       ctx.arc(sx({ x: 0, y: 0 }), sy({ x: 0, y: 0 }), r * S, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.fillText(`${r} m`, sx({ x: 0, y: 0 }) + 4, sy({ x: 0, y: r }) - 3);
+      if (inView({ x: 0, y: r })) ctx.fillText(`${r} m`, sx({ x: 0, y: 0 }) + 4, sy({ x: 0, y: r }) - 3);
     }
     ctx.fillStyle = '#fff';
     ctx.fillText('N', W - 24, 26);
@@ -169,7 +237,7 @@ export class PlanetMap {
     // the marks, with their names
     ctx.font = '600 14px system-ui, sans-serif';
     for (const m of v.marks) {
-      if (Math.abs(m.at.x) > v.half || Math.abs(m.at.y) > v.half) continue;
+      if (!inView(m.at)) continue;
       const x = sx(m.at), y = sy(m.at);
       ctx.fillStyle = m.color;
       ctx.strokeStyle = '#0b1320';
@@ -180,8 +248,8 @@ export class PlanetMap {
       else ctx.arc(x, y, 6, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      // deposits lie close together at the start: their names are in the list beside the map
-      if (m.kind !== 'deposit') {
+      // deposits lie close together at the start: their names are in the list beside the map, unless zoomed in
+      if (m.kind !== 'deposit' || zoom >= 4) {
         ctx.strokeText(m.name, x + 10, y + 5);
         ctx.fillText(m.name, x + 10, y + 5);
       }
@@ -212,14 +280,15 @@ export class PlanetMap {
     const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
     const dist = (d: number) => (d < 1000 ? `${Math.round(d)} m` : `${(d / 1000).toFixed(1)} km`);
     let html = '<h2>Planetenkarte</h2>';
-    html += `<p class="dim">Du: ${Math.round(v.player.at.x)} m östlich, ${Math.round(v.player.at.y)} m nördlich des Startplatzes. Karte bis ${v.half} m.</p>`;
+    html += `<p class="dim">Du: ${Math.round(v.player.at.x)} m östlich, ${Math.round(v.player.at.y)} m nördlich des Startplatzes. Zoom ${zoom}×, Ausschnitt ${Math.round(2 * vh)} m.</p>`;
+    if (rows.every((r) => r.m.kind === 'start')) html += '<p class="dim">Noch nichts entdeckt. Der Scan-Puls (F) findet Vorkommen, Tiere und Pflanzen; was du gesehen hast, lichtet den Nebel.</p>';
     html += '<table>';
     for (const { m, d } of rows) {
       const inside = Math.abs(m.at.x) <= v.half && Math.abs(m.at.y) <= v.half;
       html += `<tr><td><span class="dot" style="background:${m.color}"></span></td><td>${esc(m.name)}</td><td class="dim">${LEGEND[m.kind]}</td><td class="num">${inside ? dist(d) : `außerhalb · ${dist(d)}`}</td></tr>`;
     }
     html += '</table>';
-    html += '<p class="dim foot">M schließt · O Systemkarte</p>';
+    html += '<p class="dim foot">Mausrad oder + / − zoomt · M schließt · O Systemkarte</p>';
     this.side.innerHTML = html;
   }
 }

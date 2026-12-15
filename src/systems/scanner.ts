@@ -56,6 +56,7 @@ export class Scanner {
     if (!p) return;
     const from = p.r;
     p.r = Math.min(this.range, p.r + SCAN.speed * dt);
+    if (p.r > from) this.bus.emit('scan:ring', { origin: p.origin, from, to: p.r });
     for (const t of this.targets()) {
       const d = t.pos.distanceTo(p.origin) - t.radius;
       if (d >= from && d < p.r) this.bus.emit('scan:hit', { target: t, dist: d });

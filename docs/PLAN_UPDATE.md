@@ -8,6 +8,8 @@ Reihenfolge: 0 → 1 → 2 → 3 → 4 → 5. Wer nur zwei Wellen schafft, macht
 
 ## Welle 0 – Spieltest (vor allem anderen)
 
+Vorbereitet (2026-12-15): Bogen mit Ablauf und Notierpunkten in [SPIELTEST_1.md](SPIELTEST_1.md). Durchgeführt ist der Test noch nicht.
+
 - [ ] 0.1 Spieltest mit einer Person ohne Vorwissen: Mira → Pip → Dorn → Glas, ohne Anleitung, mit Bildschirmaufnahme, Zuschauer schweigt
 - [ ] 0.2 Zählpunkte notieren: eigene Vermutung vor dem Codex? (S1) · Karte oder Maschine statt Suchen? (S2) · Module gebraucht? (S3) · Abbau nervig? (S7) · Resonanzfeld durch Überlegen oder Probieren? (S6) · vergessene Tasten (S10) · Stillstand über 2 Minuten · „Aha“-Momente
 - [ ] 0.3 Vier Fragen danach: Was verstanden? Was war Arbeit? Was als Nächstes? Was fehlte?
@@ -31,9 +33,10 @@ Reihenfolge: 0 → 1 → 2 → 3 → 4 → 5. Wer nur zwei Wellen schafft, macht
 
 ## Welle 2 – Marker-Drift stoppen (S2)
 
-- [ ] 2.1 Planetenkarte mit Nebel: nur Gesehenes, Gescanntes und eigene Wege (Spielstand-Version erhöhen, alte Stände lesbar)
+- [x] 2.1 (2026-12-15, 0.1.51) Planetenkarte mit Nebel: nur Gesehenes, Gescanntes und eigene Wege (Spielstand-Version erhöhen, alte Stände lesbar)
 - [ ] 2.2 Landeplattform setzt Landepunkt mit Leitstrahl statt Schnellreise
 - [ ] 2.3 Scannerstation und Maschine nennen Art und grobe Richtung, keinen Ort (`scannerCovers` in `src/systems/modules.ts`, Tests anpassen)
+  - Teil erledigt (0.1.51): Die Maschine nennt Art und Himmelsrichtung. Offen: die Scannerstation markiert noch alle Vorkommen in 500 m.
 - [ ] 2.4 Jede offene Frage im Codex zeigt auf Region oder Orientierungspunkt; Lücken in `src/data/codex.ts` füllen
 - [ ] **Abnahme:** Testperson findet ein Vorkommen ohne verratende Karte; `npm test` und `npm run typecheck` grün
 
@@ -85,7 +88,7 @@ Faire Rätsel (S6, S27, S28):
 - [ ] 5.5 (S3) Laderaum und Steuerung ersetzen durch Scheinwerfer und Seilwinde; Satz im GDD: „Ein Bauplan ist erst gut, wenn er einen Ort öffnet“
 - [ ] 5.6 (S23) Inventar zu drei Zählern plus Fundstückliste; Lager und Laderaum entfallen (Spielstand umrechnen)
 - [ ] 5.7 (S24) Module nach Entscheidung 1.2 umbauen (Weg 2: Anlagen an festen Orten, Taste P entfällt; Weg 1: nur Habitat)
-- [ ] 5.8 (S7) Abbau von etwa 4 s auf etwa 2 s; ein Fund größerer Kristallmengen je Körper durch Verstehen
+- [ ] 5.8 (S7, Teil 0.1.52: Abbau 2 s, zwei Stück je Mineral, Nachwachsen 30 s) Abbau von etwa 4 s auf etwa 2 s; ein Fund größerer Kristallmengen je Körper durch Verstehen
 - [ ] 5.9 (S13) Brummel wird mit jedem Fragment eigenwilliger; Anlass im GDD 1: das Netz hat den Absturz ausgelöst
 - [ ] **Abnahme:** Artenzahl im GDD deutlich unter 60; Spieler nennt zwei hilfreiche Tiere und weiß nach dem Pulsantrieb in einem Satz, warum er weitermacht
 

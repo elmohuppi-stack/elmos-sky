@@ -7,6 +7,7 @@ import type { CodexState } from '../systems/codex';
 import type { InventoryState } from '../systems/inventory';
 import type { ResearchState } from '../systems/research';
 import type { ModulesState } from '../systems/modules';
+import type { MapKnowState } from '../systems/mapknow';
 
 /** the versions of the inventory and the research documents */
 const RESEARCH_VERSION = 1;
@@ -18,6 +19,9 @@ const DEPOSITS_VERSION = 1;
 
 /** the functional modules as placed (Phase 6) */
 const MODULES_VERSION = 1;
+
+/** what the planet map may show: seen cells and found deposits (Plan 2.1); older saves have none, all is fog */
+const MAPKNOW_VERSION = 1;
 
 const DB = 'frontier', STORE = 'spiel';
 
@@ -136,3 +140,7 @@ export const saveResearch = (state: ResearchState) => saveDoc('forschung', state
 /** the functional modules as last placed (Phase 6, systems/modules.ts) */
 export const loadModules = () => loadDoc<ModulesState>('module', MODULES_VERSION);
 export const saveModules = (state: ModulesState) => saveDoc('module', state);
+
+/** the planet map's knowledge as last saved (Plan 2.1, systems/mapknow.ts) */
+export const loadMapKnow = () => loadDoc<MapKnowState>('karte', MAPKNOW_VERSION);
+export const saveMapKnow = (state: MapKnowState) => saveDoc('karte', state);

@@ -17,12 +17,15 @@ export const DEPOSIT = {
   reach: 30,
   cone: (4 * Math.PI) / 180,
   /** how long B is held on the beam to mine one unit (s) */
-  mineTime: 4,
+  mineTime: 2,
   /** how long a deposit is empty after mining (s) */
-  regrow: 60,
+  regrow: 30,
   /** scale of an empty deposit */
   emptyScale: 0.55,
 };
+
+/** how many units one mining gives: minerals and bio samples two, the rare energy crystal one (Plan 5.8, softened early) */
+export const DEPOSIT_YIELD: Record<ResourceId, number> = { mineral: 2, bio: 2, kristall: 1 };
 
 export interface Deposit {
   data: DepositData;

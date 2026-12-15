@@ -7,6 +7,8 @@ import { Bus } from './bus';
 export interface GameEvents {
   /** F: a pulse starts at origin (planet frame) */
   'scan:pulse': { origin: Vector3 };
+  /** each frame of a pulse: the ring ran from `from` to `to` metres round origin (deposits, animals, plants answer) */
+  'scan:ring': { origin: Vector3; from: number; to: number };
   /** the ring passed a find; dist from the origin, metres */
   'scan:hit': { target: ScanTarget; dist: number };
   /** a find analysed up close (E held for two seconds) */
