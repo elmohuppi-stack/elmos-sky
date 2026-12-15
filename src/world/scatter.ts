@@ -209,7 +209,7 @@ export class Scatter {
   private life: Required<Life>;
 
   /** blocked: where nothing may grow (the finds) */
-  constructor(private p: PlanetData, private ground: Ground, sites: SiteData[], private blocked: (d: Dir) => boolean = () => false, scan: ScanRing | null = null) {
+  constructor(private p: PlanetData, private ground: Ground, sites: SiteData[], private blocked: (d: Dir) => boolean = () => false, scan: ScanRing | null = null, private trail: Dir | null = null) {
     this.forest = simplex3(p.seed + 201);
     this.moist = moisture(p);
     this.beach = beachWidth(p);
@@ -402,7 +402,10 @@ export class Scatter {
         if (t.kind === Kind.Glow) this.glowMesh.setMatrixAt(idx, m);
         // brightness, and in the dry the green turns yellow-olive (grass fully, bushes and crowns a little)
         const b = 0.82 + t.tint * 0.3, dy = t.dry * (t.kind === Kind.Grass ? 1 : t.kind === Kind.Rock ? 0 : 0.45);
-        mesh.setColorAt(idx, col.setRGB(b * (1 + 0.9 * dy), b * (1 + 0.05 * dy), b * (1 - 0.45 * dy)));
+        // the trail (Plan 3.6): near the Cartographers' place plants turn pale violet, and the glowing ones shine more
+        const sp = this.trail ? 1 - smooth(60, 220, chord(dir, this.trail, this.p.radius)) : 0;
+        const g = t.kind === Kind.Glow ? 1 + 0.9 * sp : 1;
+        mesh.setColorAt(idx, col.setRGB(g * b * (1 + 0.9 * dy + 0.25 * sp), g * b * (1 + 0.05 * dy - 0.1 * sp), g * b * (1 - 0.45 * dy + 0.5 * sp)));
         if (spec.collide && dist < 120) {
           this.colliders.push({ center: pos.clone().addScaledVector(dir, spec.collideY * t.scale), radius: spec.collide * t.scale });
         }

@@ -104,7 +104,8 @@ export class Body {
     const blocked = (d: Dir) => this.finds.blocks(d);
     this.props = buildProps(p, this.ground, sites, blocked);
     this.group.add(this.props.group);
-    this.scatter = p.airless ? null : new Scatter(p, this.ground, sites, blocked, this.terrain.scan);
+    // the trail (Plan 3.6): the plants near the cave's entrance, where the Cartographers' machine stands
+    this.scatter = p.airless ? null : new Scatter(p, this.ground, sites, blocked, this.terrain.scan, this.cave ? this.cave.entrance.clone().normalize() : null);
     if (this.scatter) this.group.add(this.scatter.group);
     this.rim = !p.airless && !p.sky.air ? new PlainRim(p.radius, new Color(p.sky.zenith).lerp(new Color(p.sky.horizon), 0.4).getHex()) : null;
     if (this.rim) this.group.add(this.rim.mesh);

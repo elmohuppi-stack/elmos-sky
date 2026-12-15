@@ -1512,6 +1512,15 @@ function shot(): string {
 
 /** the picture with the frame's view: a known find in view is photographed and its entry gets the photo */
 function takePhoto(eye: Vector3, fwd: Vector3) {
+  // Plan 3.4: a close look does both at once. An unknown find within 5 m in the frame is analysed and photographed
+  const close = inView(body.finds.visibleTargets(), (e) => !codex.knows(e), eye, fwd);
+  if (close && close.dist < 5) {
+    const t = close.target;
+    codex.learn(t.entry, { place: addressOf(t.body, t.pos.clone().normalize()), date: new Date().toISOString().slice(0, 10) });
+    const r = rate(close.dist, close.angle);
+    if (codex.photo(t.entry, shot(), r)) toast(`${codex.title(t.entry)}: analysiert und fotografiert (${RATING[r]})`, r === 2 ? 'found' : 'info');
+    return;
+  }
   const hit = inView(body.finds.visibleTargets(), (e) => codex.knows(e), eye, fwd);
   if (!hit) {
     toast('Nichts Bekanntes im Bild: Ziel im Codex anvisieren');

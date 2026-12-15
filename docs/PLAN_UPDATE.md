@@ -46,10 +46,10 @@ Kürzung: erst 2.3 vereinfachen (nur Richtung), dann 2.2 und die Plattform strei
 - [x] 3.1 (2026-12-15, 0.1.55) Vermutung statt Automatismus: Spieler legt zwei Codex-Einträge zusammen (Abschnitt „Vermuten“); falsches Paar kostet nichts, Brummel kommentiert trocken (`Codex.guess` in `src/systems/codex.ts`)
 - [x] 3.2 (2026-12-15, 0.1.55) Vermutung gilt erst nach Bestätigung in der Welt: die Erkenntnis „Vermessen“ kommt erst mit dem Vermessungspunkt (`after`). Bauplan-Freischaltung noch nicht an Erkenntnisse gekoppelt
 - [x] 3.3 (2026-12-15, 0.1.55) Nur eine Kette umstellen: Stele und Adern auf Mira als Vermutung (`guess` in `src/data/insights.ts`)
-- [ ] 3.4 (S20) Zwei Schritte statt drei: Puls zeigt Unbekanntes, Nahaufnahme mit R trägt ein; Kamerawertung wird Teil davon oder entfällt (S9)
-- [ ] 3.5 (S22) Ein Wissens-Tor auf Mira ohne Bauplan (Licht, Tageszeit oder leuchtende Pflanze)
-- [ ] 3.6 (S16) Ein Mittel für die Wendung ohne Worte: Natur als Spur um die Höhle auf Mira (Frage 32)
-- [ ] 3.7 (S12) Ein Tag Versuch Lissajous-Schrift im Empfänger (`AnalyserNode`), nur prüfen
+- [x] 3.4 (S20, 2026-12-15, 0.1.56) Zwei Schritte: R unter 5 m analysiert einen unbekannten Fund und fotografiert ihn zugleich (`takePhoto` in `src/main.ts`); E bleibt zum Analysieren aus größerer Nähe. Kamerawertung (S9) bleibt, wie sie ist
+- [ ] 3.5 (S22) Ein Wissens-Tor auf Mira ohne Bauplan (Licht, Tageszeit oder leuchtende Pflanze). Offen: Form des Tors (Gitter am Höhleneingang oder Weg) ist noch nicht entschieden
+- [x] 3.6 (S16, 2026-12-15, 0.1.56) Natur als Spur um die Höhle auf Mira: Pflanzen werden bis 220 m um den Eingang violett, leuchtende Pflanzen heller (`Scatter` in `src/world/scatter.ts`). Form-Änderung und Erinnerungen (Frage 41) offen
+- [ ] 3.7 (S12) Ein Tag Versuch Lissajous-Schrift im Empfänger (`AnalyserNode`), nur prüfen. Offen: noch nicht geprüft
 - [ ] 3.8 Spieltest zum Versuch: eigener Schluss oder Raten? Wie oft falsche Paare?
 - [ ] **Abnahme:** Entscheidung (ausdehnen, Zwischenform mit drei Sätzen, oder Automatismus ehrlich benennen) in Frage 23 unter „Entschieden“; GDD 4 angepasst
 
