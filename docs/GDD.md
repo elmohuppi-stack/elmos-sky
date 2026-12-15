@@ -135,14 +135,14 @@ Beispiele für Kosten (Startwerte): Triebwerk reparieren 3 Mineralien, Scanner-R
 
 - Ressourcen sind **einzelne Objekte** in der Welt (Erzbrocken, Kristallgruppen, Pflanzen). Das Terrain selbst wird nicht verformt.
 - Abbau mit dem Werkzeug (auf das Vorkommen zielen, B halten, etwa 2 s; der Strahl pulsiert, das Vorkommen zittert, Splitter fliegen ab), zwei Stück je Mineral- und Bioprobenvorkommen, ein Energiekristall je Kristallvorkommen; es wächst nach 30 s nach. Das leere Vorkommen wird im Spielstand vermerkt und wächst nach der Uhrzeit wieder nach.
-- **Schwachstelle:** Wissen und Material sperren denselben Bauplan zweimal, und Abbauen durch Halten einer Taste fühlt sich nach Survival an. Vorschlag: Seltene Stücke findet man durch Verstehen statt durch Abbau, etwa im Lager des Kristalldiebs, an den Wasseradern der Dorn-Kriecher oder nach einem Ausbruch auf Esse (Frage 26).
+- **Schwachstelle:** Wissen und Material sperren denselben Bauplan zweimal, und Abbauen durch Halten einer Taste fühlt sich nach Survival an. Vorschlag: Seltene Stücke findet man durch Verstehen statt durch Abbau, etwa im Lager des Kristalldiebs, an den Wasseradern der Dorn-Kriecher oder nach einem Ausbruch auf Esse (Frage 26). Gebaut ist das Lager auf Mira: drei Kristallvorkommen, die erst nach der Erkenntnis „Vermessen, nicht besiedelt“ auftauchen und abbaubar werden (Plan 5.11).
 - Bioproben werden genommen, nicht abgebaut: Die Pflanze bleibt stehen, ein Tier wird nicht verletzt.
-- Inventar (K): einfache Stapel, 16 Plätze am Anzug, der Laderaum des Schiffs wächst mit seinem Upgrade. Keine Gewichte, kein Verderben.
+- Inventar (K): drei Zähler, je einer für Mineralien, Bioproben und Energiekristalle, dazu die Liste der Fundstücke aus dem Codex. Keine Plätze, keine Stapel, keine Gewichte, kein Verderben. Das Lager und der Laderaum sind gestrichen (Plan 5.6).
 - **Kein Herstellungsmenü:** Die Forschungsstation im Schiff (I, im gelandeten Schiff) zeigt die freigeschalteten Baupläne mit ihren Kosten. Was man dabeihat, wird dort direkt eingesetzt.
 
 ## 7. Das Raumschiff
 
-Ein kompaktes VTOL-Expeditionsschiff. Es ist Fahrzeug, Lager, Rücksetzpunkt und Träger des Signal-Empfängers.
+Ein kompaktes VTOL-Expeditionsschiff. Es ist Fahrzeug, Rücksetzpunkt und Träger des Signal-Empfängers.
 
 **Aussehen:** der **Rochen**, ein flacher Rumpf mit breiten Flügeln, die in den Rumpf übergehen, und einer langen Glaskanzel. Die Farben sind Cremeweiß, oben Türkis und Korallenrot. Zwei schlanke Triebwerke hinter der Flügelkante schwenken zwischen Schweben (nach unten) und Flug (nach hinten). Vorn sitzt ein Gesicht, das schläft, solange niemand im Schiff ist.
 
@@ -170,10 +170,10 @@ Erst die Reparaturen: Triebwerk → Pulsantrieb. Danach vier Arten mit je zwei b
 | --- | --- |
 | Triebwerk | Mehr Schub und Tempo |
 | Scanner | Größere Reichweite, neue Funktionen |
-| Steuerung | Ruhiger in der Luft, bei Wind und Sandsturm |
-| Laderaum | Mehr Platz für Fundstücke |
+| Scheinwerfer (Vorschlag, nicht gebaut) | Leuchtet Höhlen und Tiefe aus, damit man dort sieht, wohin man geht |
+| Seilwinde (Vorschlag, nicht gebaut) | Hebt Wrackteile und öffnet Orte, die man zu Fuß nicht erreicht |
 
-**Schwachstelle:** Der *Laderaum* lohnt kaum (keine Gewichte, das Lager-Modul bringt 60 Plätze), und die *Steuerung* belohnt Fliegen als Können, das Gebiet von Oliversum. Vorschlag: beide durch Upgrades ersetzen, die neue Orte öffnen, etwa einen Scheinwerfer für Höhlen und Tiefe, eine Seilwinde zum Heben von Wrackteilen und später das tauchende Schiff (Frage 38).
+**Gestrichen:** Der *Laderaum* lohnt kaum (keine Gewichte, und das Lager brachte Plätze), und die *Steuerung* belohnt Fliegen als Können, das Gebiet von Oliversum. Beide sind nie gebaut worden und entfallen (Frage 38, Plan 5.5). Stattdessen ersetzen Upgrades sie, die neue Orte öffnen, etwa der Scheinwerfer für Höhlen und Tiefe und die Seilwinde zum Heben von Wrackteilen, später das tauchende Schiff (Frage 38). Ein Bauplan ist erst gut, wenn er einen Ort öffnet.
 
 Dazu die Schutzsysteme als Schlüssel zu den Toren (Abschnitt 5). Die Forschungsstation an Bord (Abschnitt 6) ist der Ort für alle Upgrades.
 
@@ -181,12 +181,11 @@ Dazu die Schutzsysteme als Schlüssel zu den Toren (Abschnitt 5). Die Forschungs
 
 Module werden als fertige Gebäude platziert (P, sechs Meter vor der Figur) und richten sich an der Oberfläche aus. Voraussetzung: genug flacher Boden.
 
-**Stand:** Alle sechs Module sind gebaut und bleiben: Gebäude gehören zu v1 (Entscheidung zu Frage 17). Ob Labor und Scannerstation gebraucht werden, zeigt der Spieltest von Kapitel 1. Laut Roadmap gehören sie zu den ersten Kürzungen.
+**Stand:** Die Module bleiben: Gebäude gehören zu v1 (Entscheidung zu Frage 17). Das Lager ist gestrichen (Plan 5.6): Die Inventarzähler brauchen keinen Platz, daher gibt es fünf Module. Ob Labor und Scannerstation gebraucht werden, zeigt der Spieltest von Kapitel 1. Laut Roadmap gehören sie zu den ersten Kürzungen.
 
 | Modul | Funktion | Verfügbar ab |
 | --- | --- | --- |
 | Habitat | Rücksetzpunkt, Schutz vor allen Gefahren | Mira |
-| Lager | 60 zusätzliche Inventarplätze | Mira |
 | Energieanlage | Versorgt Labor und Scannerstation | Dorn |
 | Forschungslabor | Verknüpft Codex-Einträge schneller zu Erkenntnissen, zeigt Hinweise | Dorn |
 | Scannerstation | Nennt beim Scan-Puls Art und Himmelsrichtung eines Vorkommens im Umkreis von 500 m, ohne Ort (braucht Energieanlage in der Nähe) | Glas |

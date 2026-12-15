@@ -109,7 +109,7 @@ export class Creatures {
     for (const [i, d] of data.filter((x) => x.body === p.id).entries()) {
       const home = spotAt(p, ground, frame, d.east, d.north);
       const group = new Group();
-      const legs = build(group, d.kind);
+      const legs = build(group, d.kind, d.variant);
       this.group.add(group);
       const pos = home.pos.clone();
       this.list.push({ data: d, state: 'ruht', timer: CREATURE.restTime, pos, goal: pos.clone(), home, group, rnd: seeded(1000 + i * 77), phase: 0, legs });
@@ -218,8 +218,8 @@ export class Creatures {
  * a small body on four legs, a head with two eyes: the visitor is pale, the thief dark with a crystal on its back.
  * Returns the leg pivots, hung at the hips, for the walking cycle (animate).
  */
-function build(g: Group, kind: CreatureData['kind']): Group[] {
-  if (kind === 'krebs') return buildKrebs(g);
+function build(g: Group, kind: CreatureData['kind'], variant?: CreatureData['variant']): Group[] {
+  if (kind === 'krebs') return buildKrebs(g, variant === 'glas');
   if (kind === 'schnecke') return buildSchnecke(g);
   if (kind === 'echse') return buildEchse(g);
   if (kind === 'skarabaeus') return buildSkarabaeus(g);
@@ -336,10 +336,13 @@ function buildPinguin(g: Group): Group[] {
   return legs;
 }
 
-/** a crab on the sea floor: a flat brown shell and two claws that lift and lower as it walks */
-function buildKrebs(g: Group): Group[] {
-  const shell = toon({ color: 0xc0573d });
-  const claw = toon({ color: 0xd9825f });
+/**
+ * a crab on the sea floor: a flat brown shell and two claws that lift and lower as it walks. The glass crab on Glas
+ * (Plan 5.2) is the same body in pale blue glass.
+ */
+function buildKrebs(g: Group, glass = false): Group[] {
+  const shell = toon({ color: glass ? 0x9fdcf0 : 0xc0573d });
+  const claw = toon({ color: glass ? 0xd6f4ff : 0xd9825f });
   const top = new Mesh(new SphereGeometry(0.4, 12, 8), shell);
   top.scale.set(1.3, 0.45, 1);
   top.position.y = 0.2;

@@ -55,6 +55,7 @@ Die Dokumente treffen an diesen Stellen eine Annahme. Jede Annahme lässt sich �
 | 14 | Ja: die Wendung mit den zurückgezogenen Kartografen ist eigen genug. Nach dem Spieltest (Welle 0) weiter prüfen | 2026-12-15 |
 | 17 | Ja, auch Gebäude (Habitat, Lager, Labor) bleiben im Spiel. Lesart: alle sechs Module bleiben (Plan 1.2, 5.7) | 2026-12-15 |
 | 19 | Ja: das Echo mit den schwebenden Felsen kommt, als neue Welt in Phase 8 (Plan 6.1) | 2026-12-15 |
+| 38 (Plan 5.6) | Lager und Laderaum entfallen: das Inventar hat drei Zähler und eine Fundstückliste, keine Plätze. Abbau bleibt 2 s (Plan 5.8) | 2026-12-15 |
 | 22 | Ja: die Tiefe lohnt sich, Tauchen bleibt. Gebaut als Plan 4.8 (0.1.63) | 2026-12-15 |
 | 23 | Ja, Vorschlag übernommen: der Codex sammelt Beobachtungen, der Spieler legt zwei Einträge zusammen (Vermutung), die Welt bestätigt. Auf Mira gebaut (3.1 bis 3.3); Ausweitung nach dem Spieltest 3.8 | 2026-12-15 |
 | 24 | Ja: Mycelia vor Esse in der Reihenfolge des Spiels. Die Bauphase 8b darf nach Esse kommen, das Relais wird dann zuletzt fertig | 2026-12-15 |

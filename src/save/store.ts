@@ -12,7 +12,7 @@ import type { MapKnowState } from '../systems/mapknow';
 /** the versions of the inventory and the research documents */
 const RESEARCH_VERSION = 1;
 
-const INVENTORY_VERSION = 2;
+const INVENTORY_VERSION = 3;
 
 /** the empty deposits as last saved (Phase 5): version 1 is the first */
 const DEPOSITS_VERSION = 1;

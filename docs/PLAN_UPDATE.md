@@ -82,16 +82,16 @@ Faire Rätsel (S6, S27, S28):
 ## Welle 5 – Umfang und CREATE (S3, S7, S8, S13, S23, S24, S26)
 
 - [x] 5.1 (S8, 2026-12-15) Gebaute Arten gezählt: 10 Tierarten (Dorn 2: Echse, Skarabäus; Glas 4: Pinguin, Eiskäfer, Robbe, Eisrabe; Mira 4: Besucher, Dieb, Krebs, Schnecke) und 5 reaktive Pflanzenarten (Dorn 1: Wüstenblume; Glas 1: Frostblume; Mira 3: Sporenpilz, Sprungpflanze, Signalpflanze). Zusammen 15 Arten, nur aus den Datendateien gezählt, nicht im Browser geprüft
-- [ ] 5.2 (S8) Je Körper eine neue Tierart, Rest Varianten (Krebs gläsern auf Glas, Kristalldieb glühend auf Esse); Codex-Frage „Dieselbe Art?“ (nach Welle 3)
+- [ ] 5.2 (S8, teilweise, 0.1.64) Glas-Krebs als Variante des Mira-Krebses gebaut (`variant: 'glas'`, `src/world/creatures.ts`). Offen: Kristalldieb glühend auf Esse (Esse ist nicht gebaut) und die Codex-Frage „Dieselbe Art?“
 - [x] 5.3 (S26, 2026-12-15) Regel im GDD 9 als „Jede Art verrät etwas“: neue Art nur mit Hinweis; gebaute Arten ohne Hinweis bekommen einen oder werden Variante (Dokument, kein Code)
-- [ ] 5.4 (S26) Pflanzen reagieren je Körper anders (Berührung, Wärme, Erschütterung)
-- [ ] 5.5 (S3) Laderaum und Steuerung ersetzen durch Scheinwerfer und Seilwinde; Satz im GDD: „Ein Bauplan ist erst gut, wenn er einen Ort öffnet“
-- [ ] 5.6 (S23) Inventar zu drei Zählern plus Fundstückliste; Lager und Laderaum entfallen (Spielstand umrechnen)
-- [ ] 5.7 (Frage 17) Module bleiben alle sechs; prüfen, ob die Taste P (Anlagen) nach dem Spieltest bleibt. Kein Umbau nach Weg 1 nötig
-- [ ] 5.8 (S7, Teil 0.1.52: Abbau 2 s, zwei Stück je Mineral, Nachwachsen 30 s) Abbau von etwa 4 s auf etwa 2 s; ein Fund größerer Kristallmengen je Körper durch Verstehen
-- [ ] 5.9 (S13) Brummel wird mit jedem Fragment eigenwilliger; Anlass im GDD 1: das Netz hat den Absturz ausgelöst
-- [ ] 5.10 (Frage 33) Einzeln, je mit eigener Abnahme: Fernrohr im Schiff, Postkarten mit Foto und Ortsadresse, Begleiter von Pip, Gesang in der Tiefe
-- [ ] 5.11 (Frage 26) Energiekristalle in größerer Menge nur nach Verstehen: Lager des Kristalldiebs, Kristalle, die nach einem Ausbruch freiliegen. Gewöhnliche Mineralien bleiben zum Abbauen
+- [x] 5.4 (S26, 2026-12-15, 0.1.64) Pflanzen je Körper: Wüstenblume öffnet sich in Dorns Sonne (Wärme), Frostblume öffnet sich bei Landung und Start des Schiffs (Erschütterung); der Scan-Puls öffnet nur noch den Sporenpilz auf Mira (`src/world/reactive.ts`, `src/main.ts`)
+- [ ] 5.5 (S3, teilweise, 0.1.64) GDD-Upgrades: Laderaum und Steuerung als gestrichen vermerkt, Scheinwerfer und Seilwinde als Vorschlag, Satz „Ein Bauplan ist erst gut, wenn er einen Ort öffnet“ im GDD. Nicht gebaut: Scheinwerfer und Seilwinde (keine Bauplan-Daten, keine Wirkung)
+- [x] 5.6 (S23, 2026-12-15, 0.1.64) Inventar: drei Zähler (Mineralien, Bioproben, Energiekristalle) und Fundstückliste aus dem Codex (`src/systems/inventory.ts`, `src/ui/inventory.ts`). Lager und Laderaum entfallen (Modul und Plan gestrichen). Spielstand: Version 2 mit Stapeln wird beim Laden zu Zählern (INVENTORY_VERSION 3)
+- [ ] 5.7 (Frage 17) Module bleiben alle sechs; prüfen, ob die Taste P (Anlagen) nach dem Spieltest bleibt. Kein Umbau nach Weg 1 nötig. Offen: Entscheidung nach dem Spieltest (Welle 0)
+- [x] 5.8 (S7, 2026-12-15) Abbau ist seit 0.1.52 bei 2 s (`DEPOSIT.mineTime`), das Nachwachsen bei 30 s. Der Fund größerer Kristallmengen durch Verstehen steht in 5.11. Brummels Abbau-Hinweis auf „eine halbe Minute“ korrigiert
+- [x] 5.9 (S13, 2026-12-15, 0.1.64) Brummel spricht bei jedem Fragment des Signals, jedes Mal eigenwilliger (`BRUMMEL_FRAGMENTE` in `src/data/brummel.ts`, Frage 34). Das Netz als Anlass steht in GDD 1
+- [ ] 5.10 (Frage 33) Einzeln, je mit eigener Abnahme: Fernrohr im Schiff, Postkarten mit Foto und Ortsadresse, Begleiter von Pip, Gesang in der Tiefe. **Nicht gebaut** in 0.1.64: vier getrennte Funktionen mit je eigener Abnahme, nach Frage 33 nicht in einem Zug
+- [x] 5.11 (Frage 26, 2026-12-15, 0.1.64) Drei Kristallvorkommen im Lager des Kristalldiebs auf Mira, unsichtbar und nicht abbaubar, bis die Erkenntnis „Vermessen, nicht besiedelt“ gezogen ist (`after` in `src/data/types.ts`, `gate()` in `src/world/deposits.ts`). Gewöhnliche Mineralien bleiben zum Abbauen
 - [ ] **Abnahme:** Artenzahl im GDD deutlich unter 60; Spieler nennt zwei hilfreiche Tiere und weiß nach dem Pulsantrieb in einem Satz, warum er weitermacht
 
 ## Welle 6 – Entschieden, aber nach Phase 7 und 8 (Fragen 14 bis 40)

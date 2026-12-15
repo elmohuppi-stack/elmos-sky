@@ -75,13 +75,6 @@ export const BLUEPRINTS: readonly Blueprint[] = [
     requires: 'triebwerk',
   },
   {
-    id: 'lager',
-    name: 'Lager',
-    text: 'Regale und Kisten: 60 zusätzliche Inventarplätze, solange es steht.',
-    cost: { mineral: 6, kristall: 1 },
-    requires: 'triebwerk',
-  },
-  {
     id: 'energie',
     name: 'Energieanlage',
     text: 'Ein Kristallgenerator. Er versorgt Labor und Scannerstation im Umkreis von 50 m.',

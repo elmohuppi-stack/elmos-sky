@@ -1,7 +1,10 @@
 // Reactive plants (Phase 5, GDD 9): plants that answer to the player and the ship. Three kinds, each a small
 // state machine (the rules are pure and tested, step()):
-// - Sporenpilz: closed; the scan pulse passing within reach opens it for a while: its cap lifts and it glows.
-//   The desert flower (wuestenblume, Phase 6, Dorn) does the same with its own shape.
+// - Sporenpilz (Mira): closed; the scan pulse passing within reach opens it for a while: its cap lifts and it glows.
+// - Wuestenblume (Dorn, Plan 5.4): open while the sun's heat is on it (warm), closed at night. The scan pulse does
+//   not open it.
+// - Frostblume (Glas, Plan 5.4): opens when the ship's landing or take-off shakes the ground near it (shake()), for
+//   a while. The scan pulse does not open it.
 // - Sprungpflanze: upright; the walker coming near bends it, and it springs up with a jump, then rests.
 // - Signalpflanze: its leaves turn to the cave when the ship's pulse reaches it (the slice's puzzle), for a while.
 // A plant that starts to turn sends a signal (onSignal). No DOM; the scan pulse arrives as ping() from main.ts.
@@ -24,6 +27,8 @@ export const REACT = {
   /** the ship's pulse turns a signal plant when it starts within this distance (m); turned for this long (s) */
   signalReach: 60,
   signalTime: 40,
+  /** a landing or take-off shakes a frost bloom within this distance (m) */
+  shakeReach: 40,
 };
 
 /** what a plant is told this frame */
@@ -32,6 +37,10 @@ export interface Context {
   walkerNear: boolean;
   /** a pulse started within the kind's reach since the last frame */
   pinged: boolean;
+  /** the sun's heat is on the place (Dorn by day): a desert flower opens */
+  warm?: boolean;
+  /** the ground near it was shaken since the last frame: a frost bloom opens */
+  shaken?: boolean;
 }
 
 /**
@@ -40,8 +49,15 @@ export interface Context {
  */
 export function step(kind: ReactivePlantData['kind'], state: PlantState, timer: number, dt: number, c: Context): { state: PlantState; timer: number } {
   const t = timer - dt;
-  if (kind === 'sporenpilz' || kind === 'wuestenblume' || kind === 'frostblume') {
+  if (kind === 'sporenpilz') {
     if (state === 'zu' && c.pinged) return { state: 'offen', timer: REACT.sporeTime };
+    if (state === 'offen' && t <= 0) return { state: 'zu', timer: 0 };
+  } else if (kind === 'wuestenblume') {
+    // by the sun's heat: open for as long as it is warm, closed at once when it is not
+    if (c.warm) return { state: 'offen', timer: REACT.sporeTime };
+    if (state === 'offen') return { state: 'zu', timer: 0 };
+  } else if (kind === 'frostblume') {
+    if (state === 'zu' && c.shaken) return { state: 'offen', timer: REACT.sporeTime };
     if (state === 'offen' && t <= 0) return { state: 'zu', timer: 0 };
   } else if (kind === 'sprungpflanze') {
     if (state === 'zu' && c.walkerNear) return { state: 'geduckt', timer: REACT.springBend };
@@ -60,6 +76,8 @@ interface Plant {
   state: PlantState;
   timer: number;
   pinged: boolean;
+  /** a landing or take-off shook the ground near it this frame (frost bloom) */
+  shaken: boolean;
   group: Group;
   /** the parts that move: the whole plant for a spring plant (it bends at its foot), the cap, the leaves */
   moving: Group;
@@ -86,7 +104,7 @@ export class ReactivePlants {
       const spot = spotAt(p, ground, frame, d.east, d.north);
       const group = new Group();
       const glow = new MeshBasicMaterial({ color: 0x000000 });
-      const pl: Plant = { data: d, spot, state: 'zu', timer: 0, pinged: false, group, moving: new Group(), glow };
+      const pl: Plant = { data: d, spot, state: 'zu', timer: 0, pinged: false, shaken: false, group, moving: new Group(), glow };
       build(pl);
       group.position.copy(spot.pos).addScaledVector(spot.dir, -0.05);
       group.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), spot.dir);
@@ -106,17 +124,28 @@ export class ReactivePlants {
     for (const pl of this.list) {
       const kind = pl.data.kind;
       if (kind === 'signalpflanze' && !fromShip) continue;
-      const reach = kind === 'signalpflanze' ? REACT.signalReach : kind === 'sporenpilz' || kind === 'wuestenblume' || kind === 'frostblume' ? REACT.sporeReach : 0;
+      const reach = kind === 'signalpflanze' ? REACT.signalReach : kind === 'sporenpilz' ? REACT.sporeReach : 0;
       if (reach && pl.spot.pos.distanceTo(origin) <= reach) pl.pinged = true;
     }
   }
 
-  /** every frame: the state machines run on and the parts follow; walker is the walker's position (planet frame) */
-  update(dt: number, walker: Vector3) {
+  /** a landing or take-off at origin (planet frame) shakes the ground: frost blooms within reach open (Plan 5.4) */
+  shake(origin: Vector3) {
+    for (const pl of this.list) {
+      if (pl.data.kind === 'frostblume' && pl.spot.pos.distanceTo(origin) <= REACT.shakeReach) pl.shaken = true;
+    }
+  }
+
+  /**
+   * every frame: the state machines run on and the parts follow; walker is the walker's position (planet frame).
+   * warm: the sun's heat is on the body's ground where the walker is (Dorn by day, opens the desert flowers)
+   */
+  update(dt: number, walker: Vector3, warm = false) {
     for (const pl of this.list) {
       const near = pl.spot.pos.distanceTo(walker) <= REACT.springReach;
-      const next = step(pl.data.kind, pl.state, pl.timer, dt, { walkerNear: near, pinged: pl.pinged });
+      const next = step(pl.data.kind, pl.state, pl.timer, dt, { walkerNear: near, pinged: pl.pinged, warm, shaken: pl.shaken });
       pl.pinged = false;
+      pl.shaken = false;
       if (next.state === 'weist' && pl.state !== 'weist') this.onSignal(pl.data.id);
       pl.state = next.state;
       pl.timer = next.timer;

@@ -9,8 +9,6 @@ export interface ModuleData {
   text: string;
   /** metres: the area in which the module works (the habitat's shelter, the power's reach, the lab's hints) */
   range: number;
-  /** inventory slots the module adds while it stands (the storage) */
-  extraSlots?: number;
   /** the module needs a powered lab or power plant nearby: the lab needs the power plant */
   needs?: string;
   /** the module's colour on the ground, a placeholder shape */
@@ -24,14 +22,6 @@ export const MODULES: readonly ModuleData[] = [
     text: 'Ein Unterschlupf mit Luftschleuse. Ein Notruf bringt einen hierher, und in seiner Nähe hält einen keine Gefahr auf.',
     range: 25,
     color: 0xe8e0cf,
-  },
-  {
-    id: 'lager',
-    name: 'Lager',
-    text: 'Regale und Kisten für Fundstücke: 60 zusätzliche Inventarplätze, solange es steht.',
-    range: 6,
-    extraSlots: 60,
-    color: 0xc9a46a,
   },
   {
     id: 'energie',

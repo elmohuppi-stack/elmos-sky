@@ -1,31 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { Inventory, INVENTORY } from './inventory';
+import { Inventory } from './inventory';
 
-describe('inventory', () => {
-  it('stacks one kind up to the stack size, then opens a new slot', () => {
+describe('inventory: three counters (Plan 5.6)', () => {
+  it('counts each resource and tells of changes', () => {
     const inv = new Inventory();
-    expect(inv.add('mineral', INVENTORY.stack)).toBe(0);
-    expect(inv.count('mineral')).toBe(INVENTORY.stack);
-    expect(inv.free).toBe(INVENTORY.slots - 1);
-    expect(inv.add('mineral', 1)).toBe(0);
-    expect(inv.count('mineral')).toBe(INVENTORY.stack + 1);
-    expect(inv.free).toBe(INVENTORY.slots - 2);
+    let changes = 0;
+    inv.onChange = () => changes++;
+    expect(inv.add('mineral', 25)).toBe(0);
+    expect(inv.count('mineral')).toBe(25);
+    expect(inv.add('bio', 4)).toBe(0);
+    expect(inv.add('kristall', 2)).toBe(0);
+    expect(changes).toBe(3);
+    expect(inv.count('kristall')).toBe(2);
   });
 
-  it('gives back what does not fit, when all slots are full', () => {
+  it('has no limit: a lot of one resource still fits', () => {
     const inv = new Inventory();
-    const all = INVENTORY.slots * INVENTORY.stack;
-    expect(inv.add('bio', all + 5)).toBe(5);
-    expect(inv.count('bio')).toBe(all);
-    expect(inv.room('bio')).toBe(0);
-    expect(inv.room('kristall')).toBe(0);
-  });
-
-  it('room counts the rest of a stack and the empty slots', () => {
-    const inv = new Inventory();
-    inv.add('kristall', 3);
-    expect(inv.room('kristall')).toBe((INVENTORY.slots - 1) * INVENTORY.stack + INVENTORY.stack - 3);
-    expect(inv.room('mineral')).toBe((INVENTORY.slots - 1) * INVENTORY.stack);
+    expect(inv.add('bio', 1000)).toBe(0);
+    expect(inv.count('bio')).toBe(1000);
   });
 
   it('removes only when all of them are carried', () => {
@@ -35,26 +27,49 @@ describe('inventory', () => {
     expect(inv.count('mineral')).toBe(25);
     expect(inv.remove('mineral', 25)).toBe(true);
     expect(inv.count('mineral')).toBe(0);
-    expect(inv.free).toBe(INVENTORY.slots);
   });
 
-  it('tells of changes and saves and restores its slots', () => {
+  it('lists every resource in data order, as copies', () => {
     const inv = new Inventory();
-    let changes = 0;
-    inv.onChange = () => changes++;
+    inv.add('bio', 3);
+    const list = inv.list();
+    expect(list.map((x) => x.id)).toEqual(['mineral', 'bio', 'kristall']);
+    expect(list[1]).toEqual({ id: 'bio', n: 3 });
+    list[1]!.n = 99;
+    expect(inv.count('bio')).toBe(3);
+  });
+
+  it('saves and restores its counters', () => {
+    const inv = new Inventory();
     inv.add('bio', 4);
     inv.add('kristall', 2);
-    expect(changes).toBe(2);
+    const saved = JSON.parse(JSON.stringify(inv.snapshot()));
+    expect(saved.saveVersion).toBe(3);
     const copy = new Inventory();
-    copy.restore(JSON.parse(JSON.stringify(inv.snapshot())));
+    copy.restore(saved);
     expect(copy.count('bio')).toBe(4);
     expect(copy.count('kristall')).toBe(2);
+    expect(copy.count('mineral')).toBe(0);
   });
 
-  it('a restored stack that is too big is cut to the stack size', () => {
+  it('reads a version 2 save with slots: the stacks are summed into the counters', () => {
     const inv = new Inventory();
-    inv.restore({ saveVersion: 1, slots: [{ id: 'mineral', n: 999 }] });
-    expect(inv.count('mineral')).toBe(INVENTORY.stack);
+    inv.restore({
+      saveVersion: 2,
+      slots: [{ id: 'mineral', n: 20 }, null, { id: 'mineral', n: 7 }, { id: 'kristall', n: 3 }],
+      tool: true,
+    });
+    expect(inv.count('mineral')).toBe(27);
+    expect(inv.count('kristall')).toBe(3);
+    expect(inv.count('bio')).toBe(0);
+  });
+
+  it('drops what it does not know and keeps negative or broken counts out', () => {
+    const inv = new Inventory();
+    inv.restore({ saveVersion: 3, counts: { mineral: -4, bio: 2.7, gold: 9 } as never });
+    expect(inv.count('mineral')).toBe(0);
+    expect(inv.count('bio')).toBe(2);
+    expect(inv.list().reduce((s, x) => s + x.n, 0)).toBe(2);
   });
 });
 
@@ -64,7 +79,6 @@ describe('inventory: the tool (Phase 5)', () => {
     expect(inv.hasTool()).toBe(true);
     inv.tool = false;
     const saved = inv.snapshot();
-    expect(saved.saveVersion).toBe(2);
     const back = new Inventory();
     back.restore(saved);
     expect(back.hasTool()).toBe(false);
@@ -72,15 +86,5 @@ describe('inventory: the tool (Phase 5)', () => {
     old.tool = false;
     old.restore({ saveVersion: 1, slots: [] });
     expect(old.hasTool()).toBe(true);
-  });
-
-  it('gives the slots in order for the view, as copies', () => {
-    const inv = new Inventory();
-    inv.add('bio', 3);
-    const view = inv.stacks();
-    expect(view).toHaveLength(INVENTORY.slots);
-    expect(view[0]).toEqual({ id: 'bio', n: 3 });
-    view[0]!.n = 99;
-    expect(inv.count('bio')).toBe(3);
   });
 });

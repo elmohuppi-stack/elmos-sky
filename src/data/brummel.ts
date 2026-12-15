@@ -7,14 +7,29 @@ export const BRUMMEL = {
   begruessung: 'Brummel: Guten Tag. Ich bin der Bordcomputer. Der Absturz war nicht Ihre Schuld, das Triebwerk schon.',
   steuerung: 'Brummel: Mit W, A, S, D gehen Sie, mit der Maus sehen Sie sich um. Alle Tasten stehen unter Steuerung, auf dem Startbildschirm.',
   triebwerk: 'Brummel: Das Triebwerk hat Mineralien und Kristalle gern. Die Forschungsstation (I) weiß, wie man es repariert.',
-  abbau: 'Brummel: Auf ein Vorkommen zielen und B halten, bis der Strahl es abgebaut hat. Danach braucht es eine Minute.',
-  inventarVoll: 'Brummel: Das Inventar ist voll. Ich rechne nicht mit Ihrer Geduld, aber mit meinem Platz.',
+  abbau: 'Brummel: Auf ein Vorkommen zielen und B halten, bis der Strahl es abgebaut hat. Danach braucht es eine halbe Minute.',
   gebaut: 'Brummel: Gebaut. Ich habe es mir notiert, damit es nicht wieder kaputtgeht.',
   maschine: 'Brummel: Die Maschine läuft. Ob das gut ist, sagt mir niemand.',
   weg: 'Brummel: Im flachen Licht liegen helle Steine im Gras, in einer Reihe. Sie kommen von der Höhle und zeigen auf die Stelle, auf die die Adern zeigen.',
   waerme: 'Brummel: Hier steigt warme Luft aus dem Boden. Solange man darin steht, friert man nicht.',
   nichtGelandet: 'Brummel: Die Station arbeitet nur, wenn das Schiff auf dem Boden steht.',
 } as const;
+
+/**
+ * Brummel with each fragment of the signal (Plan 5.9, Frage 34): one stage per fragment found, each more willful,
+ * so the ship's computer grows its own mind as the network's pieces come in.
+ */
+export const BRUMMEL_FRAGMENTE: readonly string[] = [
+  'Brummel: Ein Bruchstück eines Signals. Ich habe es mir angehört und behalte meine Meinung. Vorerst.',
+  'Brummel: Das zweite Bruchstück. Ich habe inzwischen eine Theorie und finde sie gut. Sie finden sie vermutlich weniger gut.',
+  'Brummel: Drei. Ich weiß, was die Frequenzen sagen wollen, und ich sage es Ihnen nicht, bevor Sie fragen. Sie fragen nicht. Das fällt mir auf.',
+  'Brummel: Alle vier. Ab jetzt sage ich, was ich denke, auch ungefragt. Glas steht auf meiner Liste ganz oben.',
+];
+
+/** the line for the number of fragments known so far (at least one): the stage of Brummel's mind */
+export function fragmentLine(known: number): string {
+  return BRUMMEL_FRAGMENTE[Math.min(BRUMMEL_FRAGMENTE.length, Math.max(1, known)) - 1];
+}
 
 /**
  * Brummel's hint for a stuck player (Plan 4.10), in three steps: the place of the open question, what the player has

@@ -72,10 +72,10 @@ import { Resonance } from './systems/resonance';
 import { addressOf } from './universe/address';
 import { MIRA_WEG } from './data/weg';
 import { GLAS_WAERME } from './data/waerme';
-import { Modules, clearOf, extraSlots, flatEnough, labHere, labPowered, respawnDir, scannerCovers, sheltered, type PlacedModule } from './systems/modules';
+import { Modules, clearOf, flatEnough, labHere, labPowered, respawnDir, scannerCovers, sheltered, type PlacedModule } from './systems/modules';
 import { chord, type Dir } from './gen/vec';
 import { blueprint } from './data/research';
-import { BRUMMEL, hintText } from './data/brummel';
+import { BRUMMEL, fragmentLine, hintText } from './data/brummel';
 import { HintClock } from './systems/hints';
 import { BREATH, Breath, breathCapacity } from './systems/breath';
 import { AirGauge } from './ui/air';
@@ -685,6 +685,8 @@ function revealGated(milestone: string) {
 const audible = (b: Body) => b.finds.signals.filter((sig) => b.finds.isHidden(sig.id) && (!sig.needs || research.has(sig.needs)));
 /** the puzzles' hints, once each (Phase 6) */
 let obsHinted = false, ruinHinted = false, wegHinted = false, warmHinted = false;
+/** whether the ship stood on the ground last frame (a change shakes the ground, Plan 5.4) */
+let shipWasLanded = true;
 /** the resonance field on Glas (Phase 6, systems/resonance.ts): the order of the rings, and its hint once */
 const resonance = new Resonance(RESONANZ.reihe, RESONANZ.window);
 let fieldHinted = false;
@@ -709,9 +711,8 @@ function ringField(k: number) {
     }
   } else sound.tone('info');
 }
-/** the modules (Phase 6): the list is saved, the storage's slots follow it, and each body gets the ones on it */
+/** the modules (Phase 6): the list is saved, and each body gets the ones on it */
 function applyModules() {
-  inventory.setExtraSlots(extraSlots(modules.all));
   for (const b of [mira, pip, ...farBodies.values()]) b?.setModules(modules.on(b.planet.id));
 }
 modules.onChange = () => {
@@ -789,7 +790,7 @@ function placeModule() {
 let labHint = false;
 
 /** the inventory on screen (K) */
-const inventoryView = new InventoryView(document.body, inventory);
+const inventoryView = new InventoryView(document.body, inventory, () => codex.known.slice().reverse().map((id) => codex.title(id)));
 const stationView = new StationView(document.body, research, inventory, (id) => {
   const b = blueprint(id);
   if (!b) return;
@@ -915,7 +916,6 @@ function gain(id: ResourceId) {
   const n = DEPOSIT_YIELD[id];
   inventory.add(id, n);
   toast(`+${n} ${resource(id).name} · ${inventory.count(id)} im Inventar`, 'found');
-  if (inventory.room(id) === 0) note(BRUMMEL.inventarVoll, 'info', 4000);
 }
 /** the inventory in one line for the HUD */
 const inventoryLine = () => [inventory.hasTool() ? 'Werkzeug' : null, ...RESOURCES.map((r) => `${r.plural} ${inventory.count(r.id)}`)].filter(Boolean).join(' · ');
@@ -1067,6 +1067,7 @@ bus.on('scan:pulse', ({ origin }) => {
     const reach = station ? 500 : 400;
     let best: { name: string; d: number; x: number; y: number } | null = null;
     for (const d of body.deposits.list) {
+      if (d.locked) continue;
       const dist = d.pos.distanceTo(origin);
       if (dist <= scanner.range || dist > reach || mapKnow.knows(d.data.id) || (best && best.d < dist)) continue;
       const p = mapPointOf(d.pos);
@@ -1086,7 +1087,7 @@ bus.on('scan:ring', ({ origin, from, to }) => {
     return d >= from && d < to;
   };
   for (const d of body.deposits.list) {
-    if (!passed(d.pos)) continue;
+    if (d.locked || !passed(d.pos)) continue;
     markers.mark(d.data.id, d.pos, now);
     sound.chime([523.3], 0.35, 0.8);
     if (!viewing) mapKnow.find(d.data.id);
@@ -1106,6 +1107,10 @@ bus.on('scan:hit', ({ target, dist }) => {
 bus.on('codex:entry', ({ entry }) => {
   hints.reset(performance.now());
   note(`Neu im Codex: ${entry.name} · TAB`, 'found');
+  // a fragment of the signal: Brummel comments, a little more willfully each time (Plan 5.9)
+  if (entry.id.startsWith('signalfragment')) {
+    note(fragmentLine(codex.known.filter((id) => id.startsWith('signalfragment')).length), 'info', 6000);
+  }
   if (codexView.open) codexView.render();
 });
 bus.on('codex:insight', ({ insight }) => {
@@ -1757,6 +1762,8 @@ function frame(now: number) {
   if (running && ready) {
     scanner.update(dt);
     body.deposits.update(dt);
+    // the thief's hoard shows once its insight is drawn (Plan 5.11)
+    body.deposits.gate(codex.insights.map((i) => i.id));
     // Brummel's hints after a while without progress (Plan 4.10)
     const open = codex.openQuestions();
     const step = hints.tick(performance.now(), open.length > 0 && !viewing);
@@ -1775,7 +1782,15 @@ function frame(now: number) {
       if (!viewing) void saveMapKnow(mapKnow.snapshot());
     }
     body.reactive.onSignal = onPlantSignal;
-    body.reactive.update(dt, walker.pos);
+    // a landing or take-off shakes the ground near the ship: the frost blooms answer (Plan 5.4)
+    const landed = ship.mode === 'landed';
+    if (landed !== shipWasLanded) {
+      shipWasLanded = landed;
+      body.reactive.shake(ship.pos);
+    }
+    // the desert flowers open in Dorn's sun (Plan 5.4): the walker's ground is in the sun
+    const warmHere = !inShip && body.planet.id === HAZARDS.heat.planet && sunDir.dot(walker.pos.clone().normalize()) > HAZARDS.heat.sunFrom;
+    body.reactive.update(dt, walker.pos, warmHere);
     body.puzzles.update(dt);
     resonance.update(dt);
     // Pip in front of the sun, seen from Mira (Plan 4.1): the share of the sun it covers; the animals rest meanwhile
@@ -1811,10 +1826,10 @@ function frame(now: number) {
   if (step !== tickStep && progress > 0) sound.tick(progress);
   tickStep = step;
   // B held on a deposit the beam points at mines a unit (src/world/deposits.ts); mining needs the tool in hand,
-  // and a full inventory mines nothing. The beam runs from the tool to the deposit while B is held.
+  // the beam runs from the tool to the deposit while B is held.
   const fwdNow = fwdTmp.set(0, 0, -1).applyQuaternion(q);
   const aimedDeposit = control && !inShip && !viewing ? body.deposits.aim(cam, fwdNow) : null;
-  const mining = aimedDeposit && inventory.hasTool() && inventory.room(aimedDeposit.data.resource) > 0 ? aimedDeposit : null;
+  const mining = aimedDeposit && inventory.hasTool() ? aimedDeposit : null;
   const holdingB = input.held('abbauen');
   const mined = body.deposits.work(mining, holdingB, running ? dt : 0);
   body.deposits.beam(mining && holdingB ? toolPoint(cam, fwdNow) : null, mining?.pos ?? null);

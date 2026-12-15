@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Inventory, INVENTORY } from './inventory';
-import { clearOf, extraSlots, flatEnough, labHere, labPowered, Modules, scannerCovers, sheltered, withinRange, type PlacedModule } from './modules';
+import { clearOf, flatEnough, labHere, labPowered, Modules, scannerCovers, sheltered, type PlacedModule } from './modules';
 import type { Dir } from '../gen/vec';
 
 const R = 4000;
@@ -52,12 +51,6 @@ describe('module ranges and effects', () => {
     expect(labHere([power, lab], 'dorn', away(70), radius)).toBe(true);
     expect(labHere([lab], 'dorn', away(60), radius)).toBe(false);
   });
-
-  it('the storage adds its slots while it stands', () => {
-    expect(extraSlots([])).toBe(0);
-    expect(extraSlots([{ id: 'lager', body: 'mira', dir: up }])).toBe(60);
-    expect(withinRange([habitat], 'lager', 'mira', up, radius)).toBeUndefined();
-  });
 });
 
 describe('placing and saving modules', () => {
@@ -73,31 +66,20 @@ describe('placing and saving modules', () => {
 
   it('saves and restores the placed modules, dropping unknown ones', () => {
     const m = new Modules();
-    m.place('lager', true, 'mira', up);
+    m.place('energie', true, 'mira', up);
     const copy = new Modules();
+    // an old save with the storage (Lager, removed in Plan 5.6) drops it with the unknown ones
     copy.restore({
       saveVersion: 1,
       placed: [
-        { id: 'lager', body: 'mira', dir: up },
+        { id: 'energie', body: 'mira', dir: up },
+        { id: 'energie', body: 'mira', dir: up },
         { id: 'lager', body: 'mira', dir: up },
         { id: 'alt', body: 'mira', dir: up },
       ],
     });
-    expect(copy.all.map((x) => x.id)).toEqual(['lager']);
+    expect(copy.all.map((x) => x.id)).toEqual(['energie']);
     expect(copy.snapshot().placed[0].dir).toEqual(up);
-  });
-});
-
-describe('the storage grows the inventory', () => {
-  it('adds slots, and keeps the stacks of the slots it cannot drop', () => {
-    const inv = new Inventory();
-    inv.setExtraSlots(60);
-    expect(inv.stacks()).toHaveLength(INVENTORY.slots + 60);
-    expect(inv.free).toBe(INVENTORY.slots + 60);
-    inv.add('mineral', 1);
-    inv.setExtraSlots(0);
-    expect(inv.count('mineral')).toBe(1);
-    expect(inv.stacks().length).toBeGreaterThanOrEqual(INVENTORY.slots);
   });
 });
 

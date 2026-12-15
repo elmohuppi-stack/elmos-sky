@@ -1,6 +1,7 @@
 // The functional modules (Phase 6, GDD section 8): which ones stand on which body and where. Placement is refused
 // on steep or wet ground and for a module that is not unlocked or already stands. The effects are plain questions
-// asked by main.ts: is the walker sheltered by a habitat, is a lab powered, how many slots does the storage add.
+// asked by main.ts: is the walker sheltered by a habitat, is a lab powered, is a scanner station reaching the place.
+// The storage (Lager) is gone (Plan 5.6): the inventory has counters, not slots.
 // Changes go to onChange (main.ts saves them, src/save/store.ts). No DOM, no Three.js.
 import { module as moduleData, MODULES } from '../data/modules';
 import { chord, type Dir } from '../gen/vec';
@@ -99,11 +100,6 @@ export function sheltered(list: readonly PlacedModule[], body: string, dir: Dir,
 /** whether a powered scanner station on the body reaches the place (its range, the station needs a power plant near) */
 export function scannerCovers(list: readonly PlacedModule[], body: string, dir: Dir, radius: number): boolean {
   return list.some((m) => m.id === 'scanner' && m.body === body && labPowered(list, m, radius) && chord(m.dir, dir, radius) <= (moduleData('scanner')?.range ?? 0));
-}
-
-/** the extra inventory slots the storage adds while it stands */
-export function extraSlots(list: readonly PlacedModule[]): number {
-  return list.reduce((sum, m) => sum + (moduleData(m.id)?.extraSlots ?? 0), 0);
 }
 
 export class Modules {

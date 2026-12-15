@@ -442,6 +442,8 @@ Beschlossen am 13.12.2026 (VISION, Entscheidungen; GDD, Abschnitt 15). Kommt nac
 
 **Stand 0.1.63 (15.12.2026):** Plan 4.8 gebaut: Blasenpflanzen auf Miras Meeresgrund zeigen die tiefste Stelle nahe der Küste (Frage 22: Ja). Welle 4 ist damit vollständig, bis auf die Spieltests.
 
+**Stand 0.1.64 (15.12.2026):** Welle 5 zum Teil: Pflanzen je Körper (5.4), Inventar als drei Zähler mit Fundstückliste, Lager und Laderaum gestrichen (5.6), Brummel mit jedem Fragment (5.9), das Lager des Kristalldiebs auf Mira nach der Erkenntnis „Vermessen“ (5.11), Glas-Krebs als Variante (5.2, teilweise), Upgrades im GDD (5.5, teilweise). Offen: Scheinwerfer und Seilwinde, Codex-Frage „Dieselbe Art?“, Fernrohr, Postkarten, Begleiter von Pip, Gesang in der Tiefe (5.10), P-Taste (5.7). Die Spieltests fehlen noch, im Browser ist nichts geprüft.
+
 **Stand 0.1.62 (15.12.2026):** Plan Welle 4 bis auf 4.8: Wärmequellen auf Glas als Kette, die erst nach „Das Gerät auf Glas“ sichtbar und warm sind (4.4, 4.6). Taste Z im gelandeten Schiff: eine Minute vergeht (4.11). GDD 5, 10 angepasst (4.7, 4.12, 4.13). Im Browser geprüft: Auf Glas werden die Wärmequellen nach der Erkenntnis sichtbar. Die Kälte-Wirkung und das Z-Vorspulen habe ich nicht im Spiel gesehen, weil die Schleife nur mit Mauszeiger-Sperre läuft. Offen: 4.8 (Meer, Entscheidung zu Frage 22) und der Spieltest.
 
 **Stand 0.1.61 (15.12.2026):** Plan 4.9: Das Resonanzfeld auf Glas echot seine Reihe. Ein Scan-Puls bis 20 m vor dem Feld lässt die Kristalle nacheinander aufleuchten (`echoField`). Im Browser nicht geprüft.

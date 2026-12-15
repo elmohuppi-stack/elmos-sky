@@ -36,6 +36,14 @@ describe('the animals of Glas', () => {
     expect(r.state).toBe('wandert');
   });
 
+  it('the glass crab is the crab of Mira as a variant, and keeps away from the walker like it (Plan 5.2)', () => {
+    const glass = GLAS_CREATURES.find((c) => c.variant === 'glas');
+    expect(glass?.kind).toBe('krebs');
+    expect(glass?.body).toBe('glas');
+    const r = creatureStep('krebs', 'ruht', 2, 0.1, { ...quiet, walkerDist: CREATURE.fleeReach - 1 });
+    expect(r.state).toBe('flieht');
+  });
+
   it('every animal of Glas lies on Glas, within 30 m of the Tiefland spawn place', () => {
     expect(SITES.glas.find((s) => s.id === 'glas-tiefland')).toBeDefined();
     for (const c of GLAS_CREATURES) {
@@ -46,10 +54,10 @@ describe('the animals of Glas', () => {
 });
 
 describe('the ice bloom', () => {
-  it('opens with the scan pulse, like the desert flower, and closes again', () => {
-    const open = plantStep('frostblume', 'zu', 0, 0.1, { walkerNear: false, pinged: true });
+  it('opens when the ground is shaken by a landing, and closes again (Plan 5.4: not the scan pulse)', () => {
+    const open = plantStep('frostblume', 'zu', 0, 0.1, { walkerNear: false, pinged: false, shaken: true });
     expect(open.state).toBe('offen');
-    const closed = plantStep('frostblume', 'offen', 0.05, 0.1, { walkerNear: false, pinged: false });
+    const closed = plantStep('frostblume', 'offen', 0.05, 0.1, { walkerNear: false, pinged: false, shaken: false });
     expect(closed.state).toBe('zu');
   });
 

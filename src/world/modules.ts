@@ -57,11 +57,6 @@ export class ModuleView {
       add(dome, new Mesh(dome, mat));
       const door = new BoxGeometry(1.1, 1.8, 0.3);
       add(door, new Mesh(door, dark), [0, 0.9, 3]);
-    } else if (id === 'lager') {
-      // two crates
-      const crate = new BoxGeometry(2.2, 1.6, 1.8);
-      add(crate, new Mesh(crate, mat), [-1.4, 0.8, 0]);
-      add(crate, new Mesh(crate, mat), [1.2, 0.8, 0.3]);
     } else if (id === 'energie') {
       // a drum with a crystal on top
       const drum = new CylinderGeometry(1.6, 1.8, 2.2, 16);

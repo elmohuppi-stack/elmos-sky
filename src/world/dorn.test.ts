@@ -43,10 +43,10 @@ describe('the animals of Dorn', () => {
 });
 
 describe('the desert flower', () => {
-  it('opens with the scan pulse, like the spore fungus, and closes again', () => {
-    const open = plantStep('wuestenblume', 'zu', 0, 0.1, { walkerNear: false, pinged: true });
+  it('opens in the sun and closes when it is no longer warm (Plan 5.4: not the scan pulse)', () => {
+    const open = plantStep('wuestenblume', 'zu', 0, 0.1, { walkerNear: false, pinged: false, warm: true });
     expect(open.state).toBe('offen');
-    const closed = plantStep('wuestenblume', 'offen', 0.05, 0.1, { walkerNear: false, pinged: false });
+    const closed = plantStep('wuestenblume', 'offen', 0.05, 0.1, { walkerNear: false, pinged: false, warm: false });
     expect(closed.state).toBe('zu');
   });
 });

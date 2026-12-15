@@ -28,6 +28,22 @@ describe('reactive plants: the state machines', () => {
     expect(step('sprungpflanze', 'zu', 0, 0.1, none).state).toBe('zu');
   });
 
+  it('a desert flower opens in the sun and closes at once when it is not warm (Plan 5.4, Dorn)', () => {
+    expect(step('wuestenblume', 'zu', 0, 0.1, { ...none, warm: true }).state).toBe('offen');
+    // a scan pulse does not open it
+    expect(step('wuestenblume', 'zu', 0, 0.1, { ...none, pinged: true }).state).toBe('zu');
+    // open stays open while it is warm, however long it has been open
+    expect(step('wuestenblume', 'offen', 0.01, 0.1, { ...none, warm: true }).state).toBe('offen');
+    expect(step('wuestenblume', 'offen', 0.01, 0.1, none).state).toBe('zu');
+  });
+
+  it('a frost bloom opens when the ground is shaken and closes after its time (Plan 5.4, Glas)', () => {
+    expect(step('frostblume', 'zu', 0, 0.1, { ...none, shaken: true }).state).toBe('offen');
+    // a scan pulse does not open it
+    expect(step('frostblume', 'zu', 0, 0.1, { ...none, pinged: true }).state).toBe('zu');
+    expect(step('frostblume', 'offen', 0.05, 0.1, none).state).toBe('zu');
+  });
+
   it('a signal plant turns when pinged, and turns back after its time', () => {
     let s = step('signalpflanze', 'zu', 0, 0.1, { ...none, pinged: true });
     expect(s.state).toBe('weist');

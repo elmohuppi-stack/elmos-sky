@@ -303,6 +303,8 @@ export interface DepositData {
   /** metres east and north of the start site, in the plane of its ground */
   east: number;
   north: number;
+  /** an insight that must be drawn first: until then the deposit is not there to the player (Plan 5.11) */
+  after?: string;
 }
 
 /** a plant that reacts (Phase 5): what it does is set by its kind (src/world/reactive.ts) */
@@ -333,6 +335,8 @@ export interface CreatureData {
   id: string;
   body: string;
   kind: 'besucher' | 'dieb' | 'krebs' | 'schnecke' | 'echse' | 'skarabaeus' | 'pinguin' | 'eiskaefer' | 'robbe' | 'eisrabe';
+  /** a variant of the kind on another body (Plan 5.2, GDD 9): the same animal, changed by the network. Glas: glass */
+  variant?: 'glas';
   /** metres east and north of the start site */
   east: number;
   north: number;

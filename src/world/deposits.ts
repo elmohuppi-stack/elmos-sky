@@ -34,6 +34,8 @@ export interface Deposit {
   /** seconds until it can be mined again; 0 when it is ready */
   wait: number;
   group: Group;
+  /** an insight it waits for (data after) is not drawn yet: it is hidden and cannot be mined (Plan 5.11) */
+  locked: boolean;
 }
 
 // a lump of stone: a few faceted pieces
@@ -138,7 +140,21 @@ export class Deposits {
         if (o instanceof Mesh) o.castShadow = true;
       });
       this.group.add(g);
-      this.list.push({ data: d, pos, wait: 0, group: g });
+      g.visible = !d.after;
+      this.list.push({ data: d, pos, wait: 0, group: g, locked: !!d.after });
+    }
+  }
+
+  /**
+   * shows and unlocks the deposits whose insight is drawn (data after, Plan 5.11): known is the list of insight ids
+   * the codex has drawn. A locked deposit is hidden and cannot be aimed at.
+   */
+  gate(known: readonly string[]) {
+    for (const d of this.list) {
+      if (!d.data.after) continue;
+      const open = known.includes(d.data.after);
+      d.locked = !open;
+      d.group.visible = open;
     }
   }
 
@@ -147,7 +163,7 @@ export class Deposits {
     let best: Deposit | null = null, bestAngle = DEPOSIT.cone;
     const to = new Vector3();
     for (const d of this.list) {
-      if (d.pos.distanceTo(eye) > DEPOSIT.reach) continue;
+      if (d.locked || d.pos.distanceTo(eye) > DEPOSIT.reach) continue;
       to.subVectors(d.pos, eye);
       const len = to.length();
       const angle = len < 0.01 ? 0 : Math.acos(Math.min(1, Math.max(-1, to.dot(fwd) / len)));
