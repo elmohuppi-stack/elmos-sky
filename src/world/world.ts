@@ -14,6 +14,9 @@ import { workerSource } from '../terrain/pool';
 import { Terrain } from '../terrain/terrain';
 import { MIRA_DEPOSITS } from '../data/deposits/mira';
 import { MIRA_CAVE } from '../data/cave/mira';
+import { MIRA_FINDS } from '../data/finds/mira';
+import { MIRA_WEG } from '../data/weg';
+import { Weg, along } from './weg';
 import { MIRA_REACTIVE } from '../data/reactive/mira';
 import { DORN_REACTIVE } from '../data/reactive/dorn';
 import { GLAS_REACTIVE } from '../data/reactive/glas';
@@ -52,6 +55,8 @@ export class Body {
   private modules: ModuleView | null = null;
   /** plants and rocks; none on an airless body */
   readonly scatter: Scatter | null;
+  /** the path on Mira (Plan 3.5): from the cave to the survey point, shown in the low sun once the gate stands */
+  readonly weg: Weg | null = null;
   readonly walk: WalkWorld;
   /** the thin glowing edge seen from space, for a body with plain air (Dorn, Esse, Glas); none for Mira, which has
    * the scattering shell in the sky, and for airless Pip */
@@ -107,6 +112,12 @@ export class Body {
     // the trail (Plan 3.6): the plants near the cave's entrance, where the Cartographers' machine stands
     this.scatter = p.airless ? null : new Scatter(p, this.ground, sites, blocked, this.terrain.scan, this.cave ? this.cave.entrance.clone().normalize() : null);
     if (this.scatter) this.group.add(this.scatter.group);
+    const survey = MIRA_FINDS.find((f) => f.id === MIRA_WEG.to);
+    if (this.cave && survey && p.id === MIRA_WEG.body) {
+      const e = this.cave.entrance.clone().normalize();
+      this.weg = new Weg(this.ground.height, p.radius, along({ x: e.x, y: e.y, z: e.z }, survey.dir, MIRA_WEG.stones));
+      this.group.add(this.weg.group);
+    }
     this.rim = !p.airless && !p.sky.air ? new PlainRim(p.radius, new Color(p.sky.zenith).lerp(new Color(p.sky.horizon), 0.4).getHex()) : null;
     if (this.rim) this.group.add(this.rim.mesh);
     this.walk = { radius: p.radius, g: p.g, seaLevel: p.seaLevel, height: this.ground.height, colliders: [...this.props.colliders, ...this.finds.colliders, ...(this.cave?.colliders ?? [])], shells: this.cave?.shells ?? [] };

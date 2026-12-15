@@ -67,6 +67,7 @@ import { OBSERVATORY, RESONANZ, RUIN } from './data/puzzles';
 import { aimedAt, shadowed } from './systems/puzzles';
 import { Resonance } from './systems/resonance';
 import { addressOf } from './universe/address';
+import { MIRA_WEG } from './data/weg';
 import { Modules, clearOf, extraSlots, flatEnough, labHere, labPowered, respawnDir, scannerCovers, sheltered, type PlacedModule } from './systems/modules';
 import { chord, type Dir } from './gen/vec';
 import { blueprint } from './data/research';
@@ -657,7 +658,7 @@ function revealGated(milestone: string) {
 /** the signals the receiver can hear on this body now: hidden, and their milestone (if any) stands */
 const audible = (b: Body) => b.finds.signals.filter((sig) => b.finds.isHidden(sig.id) && (!sig.needs || research.has(sig.needs)));
 /** the puzzles' hints, once each (Phase 6) */
-let obsHinted = false, ruinHinted = false;
+let obsHinted = false, ruinHinted = false, wegHinted = false;
 /** the resonance field on Glas (Phase 6, systems/resonance.ts): the order of the rings, and its hint once */
 const resonance = new Resonance(RESONANZ.reihe, RESONANZ.window);
 let fieldHinted = false;
@@ -1718,6 +1719,11 @@ function frame(now: number) {
   if (running && ready) {
     scanner.update(dt);
     body.deposits.update(dt);
+    // the path on Mira (Plan 3.5): its stones show in the low sun once the codex has drawn the gate
+    if (body.weg && body.weg.update(sunDir, codex.insights.some((i) => i.id === MIRA_WEG.gate), MIRA_WEG.window) && !wegHinted) {
+      wegHinted = true;
+      toast(BRUMMEL.weg, 'info', 6000);
+    }
     seeAround(dt);
     if (mapSaveAt && performance.now() > mapSaveAt) {
       mapSaveAt = 0;
