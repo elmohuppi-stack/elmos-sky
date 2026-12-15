@@ -177,11 +177,11 @@ export class Deposits {
 
   /**
    * every frame: draws the tool (when it is in hand) at hand, pointing along the view towards aim, and the beam to
-   * target while it is being cut (target null: no beam)
+   * target while it is being cut (target null: no beam); over: the beam is drawn over the figure's body
    */
-  drawLaser(dt: number, have: boolean, hand: Vector3, aim: Vector3, target: Deposit | null) {
+  drawLaser(dt: number, have: boolean, hand: Vector3, aim: Vector3, target: Deposit | null, over = false) {
     const beam = target ? { to: target.pos, color: BEAM_COLOR[target.data.resource], progress: this.progress } : null;
-    this.laser.update(dt, have, hand, aim, beam);
+    this.laser.update(dt, have, hand, aim, beam, over);
   }
 
   /**

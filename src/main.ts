@@ -984,7 +984,7 @@ function toolPoint(eye: Vector3, fwd: Vector3): Vector3 {
   return new Vector3().copy(eye).addScaledVector(fwd, 0.7).addScaledVector(up, -0.25).addScaledVector(toolRight, 0.3);
 }
 /** the point the idle tool's beam-direction aims at, DEPOSIT.reach ahead of the eye */
-const aimPoint = new Vector3();
+const aimPoint = new Vector3(), mouthTmp = new Vector3();
 /** the colour of a deposit on the map, by its resource */
 const DEPOSIT_COLOR: Record<string, string> = { mineral: '#9bd3ff', bio: '#7fff9a', kristall: '#ff9af0' };
 /** the start site's frame of the body underfoot, kept while the body and its size stay the same */
@@ -1872,9 +1872,9 @@ function frame(now: number) {
   const mining = aimedDeposit && inventory.hasTool() ? aimedDeposit : null;
   const holdingB = input.held('abbauen');
   const mined = body.deposits.work(mining, holdingB, running ? dt : 0);
-  // the tool in hand (in first person) and the beam while B cuts; the tool points along the view when idle
+  // on foot the tool is in hand; it is drawn once the camera and the figure stand for this frame (below)
   const onFoot = control && !inShip && !viewing;
-  body.deposits.drawLaser(running ? dt : 0, onFoot && inventory.hasTool() && views.view === 'first', toolPoint(cam, fwdNow), aimPoint.copy(cam).addScaledVector(fwdNow, DEPOSIT.reach), mining && holdingB ? mining : null);
+  const hold = onFoot && inventory.hasTool();
   if (mined) {
     gain(mined);
     if (mining && !viewing) mapKnow.find(mining.data.id);
@@ -2055,7 +2055,7 @@ function frame(now: number) {
   else if (inShip) {
     // the pilot in the seat, bouncing and wobbling with the ship's body
     avatar.pose({ pos: shipModel.seat(tmp), q: seatQuat(ship, seatQ), vel: ship.vel, pitch: 0, speed: 0, airborne: false, sitting: true }, adt);
-  } else avatar.update(walker, speed, adt);
+  } else avatar.update(walker, speed, adt, hold && views.view !== 'first' ? (mining && holdingB ? mining.pos : aimPoint) : null);
   crosshair.classList.toggle('hidden', inShip || views.view !== 'first');
   if (boarding) {
     // glide from the old view to the new one, through a gentle rise so as not to cut through the ship
@@ -2082,6 +2082,15 @@ function frame(now: number) {
   }
   // the figure is hidden when the camera is in its head (first person, cockpit) and while the ship is wrecked
   avatar.root.visible = !(inShip && ship.mode === 'wrecked') && cam.distanceTo(tmp.copy(avatar.root.position).addScaledVector(up, 1.2)) > 1.1;
+  // the tool and its beam, with this frame's camera and figure: in the first person the tool is held before the eye, in the
+  // third and second the right hand holds it, the mouth a little ahead of the mitten towards the aim; idle, it points along the view
+  const viewFwd = fwdTmp.set(0, 0, -1).applyQuaternion(q);
+  const beamTo = mining && holdingB ? mining : null;
+  aimPoint.copy(cam).addScaledVector(viewFwd, DEPOSIT.reach);
+  const first = views.view === 'first';
+  const shown = hold && (first || avatar.root.visible);
+  const mouth = first ? toolPoint(cam, viewFwd) : avatar.mouth(beamTo ? beamTo.pos : aimPoint, mouthTmp);
+  body.deposits.drawLaser(running ? dt : 0, shown, mouth, aimPoint, beamTo, !first);
   root.position.copy(cam).negate();
   camera.quaternion.copy(q);
   // the telescope (Plan 5.10): held in the ship, the view narrows and eases in; let go, it eases back to 70 degrees

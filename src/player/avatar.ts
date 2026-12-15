@@ -32,10 +32,16 @@ export interface AvatarPose {
   crouch?: number;
   /** 0..1: waving with the right hand */
   wave?: number;
+  /** planet frame: the right arm reaches out to this point, holding the tool (absent: the arm hangs) */
+  reach?: Vector3;
 }
 
 /** where the parts sit, metres over the ground */
 const HIP = 0.44, CHEST = 0.78, SHOULDER = 0.96, HEAD = 1.44, HELMET_R = 0.36;
+/** the right shoulder, and the mitten below it (metres from the shoulder, down the arm) */
+const SHOULDER_X = 0.33, MITTEN = 0.4;
+/** how far the tool's mouth lies ahead of the mitten, towards the aim: the grip sits in the hand */
+const HAND_REACH = 0.2;
 
 export class Avatar {
   readonly root = new Group();
@@ -56,7 +62,14 @@ export class Avatar {
   private sit = 0;
   /** how much of the swimming pose is on, 0..1 (eased) */
   private swimAmt = 0;
+  /** how much of the reaching pose is on, 0..1 (eased) */
+  private reachAmt = 0;
   private time = 0;
+  private readonly chain = new Matrix4();
+  private readonly local = new Vector3();
+  private readonly dir = new Vector3();
+  private readonly inv = new Quaternion();
+  private readonly angles = { x: 0, z: 0 };
 
   constructor() {
     const suit = toon({ color: 0xe6e0d2 });
@@ -164,14 +177,28 @@ export class Avatar {
     });
   }
 
-  /** places the figure at the walker and animates it; speed along the ground in m/s */
-  update(w: Walker, speed: number, dt: number) {
+  /** places the figure at the walker and animates it; speed along the ground in m/s; reach: the point the tool is held out to */
+  update(w: Walker, speed: number, dt: number, reach?: Vector3 | null) {
     const up = w.pos.clone().normalize();
     const back = w.fwd.clone().negate();
     const right = new Vector3().crossVectors(w.fwd, up);
     const q = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(right, up, back));
     // swimming: in the water, also when walking on the bottom (then the body leans less, so it does not dip into the ground)
-    this.pose({ pos: w.pos, q, vel: w.vel, pitch: w.pitch, speed, airborne: !w.onGround, swim: w.wet ? (w.onGround ? 0.6 : 1) : 0 }, dt);
+    this.pose({ pos: w.pos, q, vel: w.vel, pitch: w.pitch, speed, airborne: !w.onGround, swim: w.wet ? (w.onGround ? 0.6 : 1) : 0, reach: reach ?? undefined }, dt);
+  }
+
+  /**
+   * the mouth of the tool held in the right hand (planet frame, as the pose last placed the figure): the mitten,
+   * a little ahead of it towards to, so that the grip sits in the hand and the tool points at to
+   */
+  mouth(to: Vector3, out: Vector3): Vector3 {
+    this.body.updateMatrix();
+    this.arms[1].updateMatrix();
+    this.chain.multiplyMatrices(this.body.matrix, this.arms[1].matrix);
+    this.local.set(0, -MITTEN, 0).applyMatrix4(this.chain);
+    out.copy(this.local).applyQuaternion(this.root.quaternion).add(this.root.position);
+    this.dir.subVectors(to, out).normalize();
+    return out.addScaledVector(this.dir, HAND_REACH);
   }
 
   /** places and animates the figure in any pose */
@@ -213,6 +240,13 @@ export class Avatar {
       this.arms[1].rotation.z += (2.5 + Math.sin(t * 13) * 0.35 - this.arms[1].rotation.z) * wave;
       this.arms[1].rotation.x *= 1 - wave;
     }
+    // holding the tool: the right arm reaches out to the aim, eased in and out
+    this.reachAmt += ((p.reach ? 1 : 0) - this.reachAmt) * Math.min(1, dt * 8);
+    if (p.reach) {
+      this.reachAngles(p.reach, p);
+      this.arms[1].rotation.x += (this.angles.x - this.arms[1].rotation.x) * this.reachAmt;
+      this.arms[1].rotation.z += (this.angles.z - this.arms[1].rotation.z) * this.reachAmt;
+    }
     // a bouncy waddle: up twice per cycle, a sway from side to side, leaning into a run
     this.body.position.y = Math.abs(Math.cos(this.phase)) * 0.07 * walk + Math.sin(t * 1.8) * 0.008 - crouch * 0.12;
     this.body.rotation.z = s * 0.07 * walk;
@@ -253,5 +287,21 @@ export class Avatar {
       }
     }
     for (const e of this.eyes) e.scale.y = 1.35 * Math.max(0.12, open);
+  }
+
+  /**
+   * the right arm's angles (x, z, Euler XYZ: the arm's down axis is turned by z, then x) that point its down axis
+   * from the shoulder at aim (planet frame), so the hand and what it holds reach out to it
+   */
+  private reachAngles(aim: Vector3, p: AvatarPose) {
+    // the aim in the figure's frame, seen from the right shoulder
+    this.dir.copy(aim).sub(p.pos).applyQuaternion(this.inv.copy(p.q).invert());
+    this.dir.x -= SHOULDER_X;
+    this.dir.y -= SHOULDER;
+    this.dir.normalize();
+    // rotating (0,−1,0) by z then x gives (sin z, −cos z·cos x, −cos z·sin x): solve for z, then x
+    const z = Math.asin(Math.max(-0.95, Math.min(0.95, this.dir.x)));
+    this.angles.z = z;
+    this.angles.x = Math.atan2(-this.dir.z, -this.dir.y);
   }
 }
