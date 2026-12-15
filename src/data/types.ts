@@ -183,6 +183,10 @@ export interface InsightData {
   question?: { text: string; place: string };
   /** insights whose questions this one answers */
   answers?: string[];
+  /** a guess (Plan 3.1): drawn only once the player has paired the two entries it needs, never by itself */
+  guess?: boolean;
+  /** insights that must be drawn first; the find that confirms a guess comes after it */
+  after?: string[];
 }
 
 /** how a find looks and sounds: a Cartographers' stele, a crystal vein, a survey point */

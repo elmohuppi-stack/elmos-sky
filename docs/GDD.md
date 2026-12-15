@@ -91,7 +91,7 @@ Ein Durchlauf soll 20–40 Minuten dauern. Jeder Durchlauf endet mit etwas, das 
 ### Codex (TAB)
 - Einträge: Name (umbenennbar), Fundort als Adresse, Eigenschaften, Foto, Datum.
 - **Erkenntnisse:** Der Codex verknüpft Einträge zu Schlüssen. Beispiel (Vorschlag, Plan 1.11): Auf Dorn öffnen sich die Blüten, wenn die Sonne sie wärmt. Der Spieler vermutet daraus: Pflanzen öffnen sich vor Wärme. Ein Fund an einer warmen Stelle auf einem anderen Körper prüft die Vermutung; bestätigt sie, schaltet der Codex den Bauplan frei.
-  **Schwachstelle (Prüfung vom 14.12.2026):** Gebaut ist, dass der Codex den Schluss selbst zieht, sobald die nötigen Einträge da sind (`src/data/insights.ts`, Feld `needs`). Damit versteht der Codex, nicht der Spieler, und Erkenntnisse werden zu einer Sammelaufgabe. Vorschlag: Der Spieler verknüpft zwei Einträge selbst zu einer Vermutung und bestätigt sie in der Welt (Frage 23). Das betrifft den Pfeiler UNDERSTAND und sollte vor weiteren Erkenntnisketten entschieden werden.
+  **Versuch (Plan 3.1 und 3.3, gebaut in 0.1.55):** Auf Mira ist die Kette „Die Linien der Stele“ eine Vermutung. Der Codex zieht sie nicht mehr selbst; der Spieler legt im Codex die Stele und die Kristallader zusammen (Abschnitt „Vermuten“). Ein falsches Paar kostet nichts. Die Vermutung stellt die Frage nach dem Ort; der Vermessungspunkt dort bestätigt sie und macht „Vermessen, nicht besiedelt“ zur Erkenntnis. Die anderen Ketten bleiben automatisch, bis der Spieltest den Versuch geprüft hat (Frage 23).
 - **Offene Fragen:** Statt Quests zeigt der Codex, was noch unverstanden ist („Wozu dient die Maschine in der Ruine?“). Keine Marker in der Welt.
 
 ### Karten und Marker (zweite Prüfung, Frage 35)

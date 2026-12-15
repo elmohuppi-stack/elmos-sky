@@ -33,7 +33,13 @@ export class CodexView {
     parent.append(this.el);
     this.card.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
-      if (t.dataset.rename) {
+      if (t.dataset.guess !== undefined) {
+        const a = this.card.querySelector<HTMLSelectElement>('select[data-pair="a"]')?.value ?? '';
+        const b = this.card.querySelector<HTMLSelectElement>('select[data-pair="b"]')?.value ?? '';
+        const r = this.codex.guess(a, b);
+        this.note = r.text;
+        this.render();
+      } else if (t.dataset.rename) {
         this.editing = t.dataset.rename;
         this.render();
         this.card.querySelector<HTMLInputElement>('input[data-name]')?.focus();
@@ -106,10 +112,17 @@ export class CodexView {
     }
     html += '<h3>Wie geht das?</h3>';
     for (const t of LOGBOOK_TIPS) html += `<div class="codex-i"><div class="title">${esc(t.title)}</div><p>${esc(t.text)}</p></div>`;
+    if (c.known.length >= 2) {
+      // Plan 3.1: the player pairs two entries; a pair that belongs together is a guess, the others cost nothing
+      const options = [...c.known].map((id) => `<option value="${esc(id)}">${esc(c.title(id))}</option>`).join('');
+      html += '<h3>Vermuten</h3><p class="dim">Zwei Einträge, die zusammengehören, als Vermutung zusammenlegen. Die Welt muss sie bestätigen.</p>';
+      html += `<p><select data-pair="a" aria-label="Erster Eintrag">${options}</select> <select data-pair="b" aria-label="Zweiter Eintrag">${options}</select> <button data-guess="1">Vermuten</button></p>`;
+    }
     if (c.insights.length) {
       html += '<h3>Erkenntnisse</h3>';
       for (const i of [...c.insights].reverse()) {
-        html += `<div class="codex-i${c.answered(i.id) ? ' done' : ''}"><div class="title">${esc(i.title)}</div><p>${esc(i.text)}</p></div>`;
+        const label = i.guess && !c.answered(i.id) ? 'Vermutung · ' : '';
+        html += `<div class="codex-i${c.answered(i.id) ? ' done' : ''}"><div class="title">${label}${esc(i.title)}</div><p>${esc(i.text)}</p></div>`;
       }
     }
     if (c.known.length) {

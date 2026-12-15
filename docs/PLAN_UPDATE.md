@@ -43,9 +43,9 @@ Kürzung: erst 2.3 vereinfachen (nur Richtung), dann 2.2 und die Plattform strei
 
 ## Welle 3 – UNDERSTAND einlösen (S1, S12, S16, S20, S22)
 
-- [ ] 3.1 Vermutung statt Automatismus: Spieler legt zwei Codex-Einträge zusammen; falsches Paar kostet nichts, Brummel kommentiert trocken
-- [ ] 3.2 Vermutung gilt erst nach Bestätigung in der Welt, dann Erkenntnis und Bauplan
-- [ ] 3.3 Nur eine Kette umstellen: Stele und Adern auf Mira (`src/data/insights.ts`, `needs`)
+- [x] 3.1 (2026-12-15, 0.1.55) Vermutung statt Automatismus: Spieler legt zwei Codex-Einträge zusammen (Abschnitt „Vermuten“); falsches Paar kostet nichts, Brummel kommentiert trocken (`Codex.guess` in `src/systems/codex.ts`)
+- [x] 3.2 (2026-12-15, 0.1.55) Vermutung gilt erst nach Bestätigung in der Welt: die Erkenntnis „Vermessen“ kommt erst mit dem Vermessungspunkt (`after`). Bauplan-Freischaltung noch nicht an Erkenntnisse gekoppelt
+- [x] 3.3 (2026-12-15, 0.1.55) Nur eine Kette umstellen: Stele und Adern auf Mira als Vermutung (`guess` in `src/data/insights.ts`)
 - [ ] 3.4 (S20) Zwei Schritte statt drei: Puls zeigt Unbekanntes, Nahaufnahme mit R trägt ein; Kamerawertung wird Teil davon oder entfällt (S9)
 - [ ] 3.5 (S22) Ein Wissens-Tor auf Mira ohne Bauplan (Licht, Tageszeit oder leuchtende Pflanze)
 - [ ] 3.6 (S16) Ein Mittel für die Wendung ohne Worte: Natur als Spur um die Höhle auf Mira (Frage 32)

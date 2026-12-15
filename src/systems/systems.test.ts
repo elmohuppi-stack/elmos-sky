@@ -45,21 +45,45 @@ describe('content', () => {
 });
 
 describe('codex', () => {
-  it('draws a conclusion once both observations are in, and the survey point answers its question', () => {
+  it('draws nothing by itself: a guess waits for the player to pair its entries, and the find confirms it', () => {
     const bus = newBus();
     const codex = new Codex(bus);
     const drawn: string[] = [];
     bus.on('codex:insight', ({ insight }) => drawn.push(insight.id));
     expect(codex.learn('stele')).toBe(true);
-    expect(drawn).toEqual([]);
     expect(codex.learn('stele')).toBe(false);
     codex.learn('kristallader');
-    expect(drawn).toEqual(['linien-der-stele']);
+    expect(drawn).toEqual([]);
+    expect(codex.openQuestions()).toEqual([]);
+    // a wrong pair costs nothing
+    expect(codex.guess('stele', 'stele').ok).toBe(false);
+    expect(codex.guess('stele', 'vermessungspunkt').ok).toBe(false);
+    expect(codex.insights).toEqual([]);
+    // the right pair makes the guess, which raises its question but no conclusion yet
+    expect(codex.guess('kristallader', 'stele').ok).toBe(true);
+    expect(codex.guess('stele', 'kristallader').ok).toBe(false);
+    expect(drawn).toEqual([]);
     expect(codex.openQuestions().map((q) => q.text)).toEqual(['Wo treffen sich die Kristalladern?']);
+    // the survey point, the place the guess names, confirms it
     codex.learn('vermessungspunkt');
-    expect(drawn).toEqual(['linien-der-stele', 'vermessen']);
+    expect(drawn).toEqual(['vermessen']);
     expect(codex.openQuestions()).toEqual([]);
     expect(codex.answered('linien-der-stele')).toBe(true);
+  });
+
+  it('keeps the guess across a save, and reads a save from before guesses as the guesses it allows', () => {
+    const bus = newBus();
+    const codex = new Codex(bus);
+    codex.learn('stele');
+    codex.learn('kristallader');
+    codex.guess('stele', 'kristallader');
+    const again = new Codex(newBus());
+    again.restore(codex.snapshot());
+    expect(again.guesses).toEqual(['linien-der-stele']);
+    expect(again.insights.map((i) => i.id)).toEqual(['linien-der-stele']);
+    const old = new Codex(newBus());
+    old.restore({ saveVersion: 2, entries: [{ id: 'stele' }, { id: 'kristallader' }] });
+    expect(old.insights.map((i) => i.id)).toEqual(['linien-der-stele']);
   });
 
   it('learns from an analysis on the bus', () => {
@@ -143,7 +167,7 @@ describe('codex restore', () => {
     const state = { saveVersion: 2, entries: [{ id, name: 'Meine Stele', place: '#/v3/mira/1.000/2.000', date: '2026-12-13', photo: 'data:x', rating: 2 }] };
     codex.restore(state);
     expect(codex.title(id)).toBe('Meine Stele');
-    expect(codex.snapshot()).toEqual({ saveVersion: 2, entries: state.entries });
+    expect(codex.snapshot()).toEqual({ saveVersion: 2, entries: state.entries, guesses: [] });
   });
 
   it('renames, keeps the best photo only, and takes the codex name back when the name is emptied', () => {

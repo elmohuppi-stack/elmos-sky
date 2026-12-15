@@ -25,6 +25,8 @@ export interface EntryRecord {
 export interface CodexState {
   saveVersion: number;
   entries: ({ id: string } & EntryRecord)[];
+  /** the guesses the player has made (insight ids); older saves are read as the guesses their entries allow */
+  guesses?: string[];
 }
 
 export class Codex {
@@ -34,6 +36,8 @@ export class Codex {
   readonly insights: InsightData[] = [];
   /** the player's additions per entry */
   readonly records = new Map<string, EntryRecord>();
+  /** the guesses the player has made, insight ids in the order made (Plan 3.1) */
+  readonly guesses: string[] = [];
   /** something new since the codex was last opened */
   unread = false;
   /** told of every change worth saving */
@@ -67,13 +71,44 @@ export class Codex {
     if (record) this.records.set(id, { ...record });
     this.unread = true;
     this.bus.emit('codex:entry', { entry });
-    for (const insight of this.all) {
-      if (this.insights.includes(insight) || !insight.needs.every((n) => this.knows(n))) continue;
-      this.insights.push(insight);
-      this.bus.emit('codex:insight', { insight });
-    }
+    this.draw(true);
     this.onChange();
     return true;
+  }
+
+  /** whether an insight has all it needs: its entries, and the insights it comes after */
+  private ready(insight: InsightData): boolean {
+    return insight.needs.every((n) => this.knows(n)) && (insight.after ?? []).every((id) => this.insights.some((i) => i.id === id));
+  }
+
+  /** draws every conclusion that now has all it needs; a guess only once the player has made it */
+  private draw(announce: boolean) {
+    let more = true;
+    while (more) {
+      more = false;
+      for (const insight of this.all) {
+        if (this.insights.includes(insight) || !this.ready(insight)) continue;
+        if (insight.guess && !this.guesses.includes(insight.id)) continue;
+        this.insights.push(insight);
+        more = true;
+        if (announce) this.bus.emit('codex:insight', { insight });
+      }
+    }
+  }
+
+  /**
+   * the player pairs two known entries (Plan 3.1). A pair that a guess needs makes the guess, which is written
+   * down as a guess and not yet as a conclusion; the find that follows confirms it. Any other pair costs nothing.
+   */
+  guess(a: string, b: string): { ok: boolean; text: string } {
+    if (a === b || !this.knows(a) || !this.knows(b)) return { ok: false, text: 'Wählen Sie zwei verschiedene Einträge.' };
+    const hit = this.all.find((i) => i.guess && i.needs.length === 2 && i.needs.includes(a) && i.needs.includes(b));
+    if (!hit) return { ok: false, text: 'Brummel: Diese beiden haben nichts miteinander zu tun, soweit ich sehe.' };
+    if (this.guesses.includes(hit.id)) return { ok: false, text: 'Brummel: Diese Vermutung steht schon.' };
+    this.guesses.push(hit.id);
+    this.draw(false);
+    this.onChange();
+    return { ok: true, text: `Vermutung notiert: ${hit.title}. Gehen Sie dem Hinweis nach, ob die Welt sie bestätigt.` };
   }
 
   /** the player names an entry; an empty name takes the codex's name back */
@@ -118,6 +153,7 @@ export class Codex {
     return {
       saveVersion: 2,
       entries: this.known.map((id) => ({ id, ...(this.records.get(id) ?? {}) })),
+      guesses: [...this.guesses],
     };
   }
 
@@ -125,6 +161,7 @@ export class Codex {
   reset() {
     this.known.length = 0;
     this.insights.length = 0;
+    this.guesses.length = 0;
     this.records.clear();
     this.unread = false;
   }
@@ -140,10 +177,11 @@ export class Codex {
       this.known.push(id);
       if (Object.keys(rec).length) this.records.set(id, rec);
     }
-    for (const insight of this.all) {
-      if (this.insights.includes(insight) || !insight.needs.every((n) => this.knows(n))) continue;
-      this.insights.push(insight);
-    }
+    // saves before the guesses (Plan 3.1) drew them by themselves: those stay drawn
+    const saved = 'guesses' in state && Array.isArray(state.guesses) ? state.guesses : null;
+    const guesses = saved ?? this.all.filter((i) => i.guess && i.needs.every((n) => this.knows(n))).map((i) => i.id);
+    this.guesses.push(...guesses.filter((id) => this.all.some((i) => i.id === id && i.guess) && !this.guesses.includes(id)));
+    this.draw(false);
     this.unread = false;
   }
 }
