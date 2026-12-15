@@ -1,7 +1,6 @@
 // The codex on screen (TAB): open questions first, as they say where to go on, then the insights and the entries.
 // Each entry can be named by the player, shows where it was found (a link to that place), when, and its photo.
-// Export and import save the codex as a file. A plain panel over the game; while it is open the game takes no
-// keys but TAB (main.ts).
+// Export and import save the codex as a file. It is the codex tab of the menu (ui/menu.ts); main.ts fills it.
 import { postcardFile, postcardLines } from '../systems/postcard';
 import { CATEGORY_LABEL } from '../data/codex';
 import { LOGBOOK_TIPS } from '../data/logbook';
@@ -56,16 +55,11 @@ export class CodexView {
   }
 
   private note = '';
-  open = false;
 
-  constructor(parent: HTMLElement, private codex: Codex, private files: CodexFiles) {
+  constructor(private codex: Codex, private files: CodexFiles) {
     this.el = document.createElement('div');
     this.el.id = 'codex';
-    this.el.className = 'hidden';
-    this.card = document.createElement('div');
-    this.card.className = 'codex-card';
-    this.el.append(this.card);
-    parent.append(this.el);
+    this.card = this.el;
     this.card.addEventListener('click', (e) => {
       const t = e.target as HTMLElement;
       if (t.dataset.guess !== undefined) {
@@ -113,25 +107,11 @@ export class CodexView {
     });
   }
 
-  toggle(on = !this.open) {
-    this.open = on;
-    this.el.classList.toggle('hidden', !on);
-    if (on) {
-      this.render();
-      this.codex.unread = false;
-    }
-  }
-
-  /** the mouse wheel while the pointer is locked: scroll the panel */
-  scroll(dy: number) {
-    this.card.scrollTop += dy;
-  }
-
   render() {
     const c = this.codex;
     const questions = c.openQuestions();
     const here = location.href.split('#')[0];
-    let html = '<h2>Logbuch und Codex</h2>';
+    let html = '';
     if (!c.known.length) {
       html += '<p class="dim">Noch leer. F sendet einen Scan-Puls; was er trifft, wird markiert. Aus der Nähe anvisieren und E halten analysiert es.</p>';
     }
@@ -181,7 +161,7 @@ export class CodexView {
     html += '<h3>Datei</h3><p class="dim">Der Codex als Datei sichern oder einen Codex einlesen (ersetzt den jetzigen).</p>';
     html += '<p><button data-export="1">Exportieren</button> <label class="button">Importieren <input type="file" accept="application/json,.json" data-import="1" hidden></label></p>';
     if (this.note) html += `<p class="dim">${esc(this.note)}</p>`;
-    html += '<p class="dim foot">Mausrad blättern · R Foto · TAB schließen</p>';
+    html += '<p class="dim foot">Mausrad blättern · TAB oder Esc schließt</p>';
     this.card.innerHTML = html;
     const input = this.card.querySelector<HTMLInputElement>('input[data-name]');
     if (input && this.editing) {

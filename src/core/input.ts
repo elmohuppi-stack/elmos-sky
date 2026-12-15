@@ -14,8 +14,9 @@ export class Input {
     addEventListener('keydown', (e) => {
       // keys with a default action in the browser are kept from it while playing; Cmd combinations never
       if (e.metaKey) return;
-      // (arrow keys would scroll the page)
-      if (e.code === 'Tab' || e.code === 'Space' || e.code === 'F2' || e.code.startsWith('Arrow')) e.preventDefault();
+      // (arrow keys would scroll the page; a text field of the menu, a renamed entry, keeps its keys)
+      const field = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+      if (!field && (e.code === 'Tab' || e.code === 'Space' || e.code === 'F2' || e.code.startsWith('Arrow'))) e.preventDefault();
       if (!e.repeat) this.hits.add(e.code);
       this.down.add(e.code);
     });

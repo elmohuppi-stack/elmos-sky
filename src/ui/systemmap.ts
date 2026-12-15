@@ -1,8 +1,7 @@
-// The system map (M): the home system from above, the sun in the middle, the planets on their circles, and
-// beside it Mira's neighbourhood with Pip, where the whole system's scale would show nothing. The ship is a
-// small arrowhead. The mouse moves a pointer over the map (the pointer stays locked to the game), a click or
-// T picks the body under it as the target; the arrow keys step through the list. While the map is open the
-// game takes no other keys (main.ts), the ship flies on.
+// The system map (M in space, O from anywhere): the home system from above, the sun in the middle, the planets on
+// their circles, and beside it Mira's neighbourhood with Pip, where the whole system's scale would show nothing. The
+// ship is a small arrowhead. It is the system tab of the menu (ui/menu.ts): the menu's cursor aims at the body under
+// it, a click or T picks the body as the target; the arrow keys step through the list. The ship flies on meanwhile.
 import { Vector3 } from 'three';
 import type { OrbitFrame } from '../universe/orbits';
 import { fmtDistance, fmtDuration } from '../universe/nav';
@@ -43,58 +42,36 @@ const css = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 const where = (b: MapBody) => (b.here ? 'hier' : fmtDistance(b.dist));
 
 export class SystemMap {
+  /** the page: the map and, beside it, the list of the bodies */
   readonly el: HTMLDivElement;
-  private canvas: HTMLCanvasElement;
+  readonly canvas: HTMLCanvasElement;
   private list: HTMLDivElement;
-  open = false;
-  /** the pointer on the canvas, CSS pixels */
-  private cx = 0;
-  private cy = 0;
   /** what is under the pointer (or stepped to with the arrow keys) */
   hover: string | null = null;
   /** where each body was drawn last, for the pointer */
   private spots: { id: string; x: number; y: number }[] = [];
   private order: string[] = [];
 
-  constructor(parent: HTMLElement, private frame: OrbitFrame) {
+  constructor(private frame: OrbitFrame) {
     this.el = document.createElement('div');
     this.el.id = 'sysmap';
-    this.el.className = 'hidden';
-    const card = document.createElement('div');
-    card.className = 'sysmap-card';
     this.canvas = document.createElement('canvas');
     this.list = document.createElement('div');
     this.list.className = 'sysmap-list';
-    card.append(this.canvas, this.list);
-    this.el.append(card);
-    parent.append(this.el);
+    this.el.append(this.canvas, this.list);
   }
 
-  toggle(on = !this.open) {
-    this.open = on;
-    this.el.classList.toggle('hidden', !on);
-    if (on) {
-      const r = this.canvas.getBoundingClientRect();
-      this.cx = r.width / 2;
-      this.cy = r.height / 2;
-      this.hover = null;
-    }
-  }
-
-  /** mouse movement while the map is open, pixels */
-  move(dx: number, dy: number) {
-    const r = this.canvas.getBoundingClientRect();
-    this.cx = Math.max(0, Math.min(r.width, this.cx + dx));
-    this.cy = Math.max(0, Math.min(r.height, this.cy + dy));
+  /** the pointer at (x, y), in the canvas's CSS pixels: the body within reach under it is the hover */
+  aim(x: number, y: number) {
     let best: string | null = null, bestD = 28;
     for (const s of this.spots) {
-      const d = Math.hypot(s.x - this.cx, s.y - this.cy);
+      const d = Math.hypot(s.x - x, s.y - y);
       if (d < bestD) {
         bestD = d;
         best = s.id;
       }
     }
-    if (dx || dy) this.hover = best;
+    this.hover = best;
   }
 
   /** the arrow keys: the next or previous body in the list */
@@ -227,20 +204,10 @@ export class SystemMap {
     }
     if (shipFromHome < ireach) this.ship(g, inPt(st.ship), flat(st.heading));
 
-    // the pointer
-    g.strokeStyle = 'rgba(234, 242, 250, 0.85)';
-    g.lineWidth = 1.2;
-    g.beginPath();
-    g.moveTo(this.cx - 8, this.cy);
-    g.lineTo(this.cx + 8, this.cy);
-    g.moveTo(this.cx, this.cy - 8);
-    g.lineTo(this.cx, this.cy + 8);
-    g.stroke();
-
     // --- the list: every body, distance and time, the picked one marked
     this.order = [...st.bodies].sort((a, b) => a.dist - b.dist).map((b) => b.id);
     if (st.platform) this.order.push(PLATFORM_ID);
-    let html = '<h2>Systemkarte</h2><table>';
+    let html = '<table>';
     for (const id of this.order) {
       if (id === PLATFORM_ID) {
         const cls = PLATFORM_ID === this.hover ? 'hov' : '';
@@ -252,7 +219,7 @@ export class SystemMap {
       html += `<tr class="${cls}"><td><i style="background:${css(b.color)}"></i>${b.name}</td><td>${where(b)}</td>`
         + `<td>${b.eta === null ? '' : fmtDuration(b.eta)}</td><td class="dim">${b.landable ? 'landbar' : 'noch nicht landbar'}</td></tr>`;
     }
-    html += '</table><p class="dim foot">Maus zeigen · Klick oder T: als Ziel wählen · ↑ ↓ durch die Liste · M schließen<br>Landeplattform: mit ↑ ↓ wählen, dann T: man fliegt sofort hin<br>Mit Ziel im All: Shift halten fliegt mit dem Pulsantrieb hin</p>';
+    html += '</table><p class="dim foot">Maus zeigen · Klick oder T: als Ziel wählen · ↑ ↓ durch die Liste<br>Landeplattform: mit ↑ ↓ wählen, dann T: man fliegt sofort hin<br>Mit Ziel im All: Shift halten fliegt mit dem Pulsantrieb hin</p>';
     this.list.innerHTML = html;
   }
 

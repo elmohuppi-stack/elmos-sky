@@ -2,9 +2,9 @@
 // in metres from the start site. Land shows its height in colours and shadows, the sea its depth. Fog lies over
 // the ground the player has not seen (Plan 2.1, systems/mapknow.ts); marks show only what is known: the start
 // site, the sites and the cave once seen, the deposits once the scan pulse found them, the finds the codex knows,
-// and the player with the way it looks. The wheel or + and − zoom in on the player. The map is drawn from the
+// and the player with the way it looks. The wheel or + and − zoom in on the player (the planet tab of the menu). The map is drawn from the
 // ground once per planet and kept; marks are drawn on each frame it is open. Plane frame: up, east, north of the start site (world/place.ts), so the metres of the content
-// are the map's own. No DOM beyond the card; the maths is pure (see planetmap.test.ts).
+// are the map's own. No DOM beyond its page; the maths is pure (see planetmap.test.ts).
 import { Vector3 } from 'three';
 
 /** the start site's frame: its up and the east and north axes on the sphere */
@@ -102,6 +102,7 @@ function colourAt(h: number, seaLevel: number, shade: number): [number, number, 
 }
 
 export class PlanetMap {
+  /** the page: the map and, beside it, the list of the marks */
   readonly el: HTMLDivElement;
   private canvas: HTMLCanvasElement;
   private side: HTMLDivElement;
@@ -109,41 +110,31 @@ export class PlanetMap {
   private fogCanvas = document.createElement('canvas');
   /** the zoom step (ZOOMS) */
   private zoomStep = 0;
-  open = false;
+  /** the wheel's steps add up: a trackpad's many small steps make one zoom step */
+  private wheelAcc = 0;
 
-  constructor(parent: HTMLElement) {
+  constructor() {
     this.el = document.createElement('div');
     this.el.id = 'planetmap';
-    this.el.className = 'hidden';
-    const card = document.createElement('div');
-    card.className = 'planetmap-card';
     this.canvas = document.createElement('canvas');
     this.canvas.width = 800;
     this.canvas.height = 800;
     this.side = document.createElement('div');
     this.side.className = 'planetmap-side';
-    card.append(this.canvas, this.side);
-    this.el.append(card);
-    parent.append(this.el);
-    // the wheel zooms while the map is open: up is in; a trackpad's many small steps add up to one
-    let acc = 0;
-    addEventListener('wheel', (e) => {
-      if (!this.open) return;
-      acc += e.deltaY;
-      if (Math.abs(acc) < 40) return;
-      this.zoomBy(-Math.sign(acc));
-      acc = 0;
-    }, { passive: true });
-  }
-
-  toggle(on = !this.open) {
-    this.open = on;
-    this.el.classList.toggle('hidden', !on);
+    this.el.append(this.canvas, this.side);
   }
 
   /** zooms by one step: in (+1) or out (−1) */
   zoomBy(dir: number) {
     this.zoomStep = Math.max(0, Math.min(ZOOMS.length - 1, this.zoomStep + Math.sign(dir)));
+  }
+
+  /** the mouse wheel while the map is shown: up is in */
+  wheel(dy: number) {
+    this.wheelAcc += dy;
+    if (Math.abs(this.wheelAcc) < 40) return;
+    this.zoomBy(-Math.sign(this.wheelAcc));
+    this.wheelAcc = 0;
   }
 
   /** the ground drawn once per planet: N×N cells, shaded by the slope */
@@ -279,8 +270,7 @@ export class PlanetMap {
       .sort((a, b) => a.d - b.d);
     const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
     const dist = (d: number) => (d < 1000 ? `${Math.round(d)} m` : `${(d / 1000).toFixed(1)} km`);
-    let html = '<h2>Planetenkarte</h2>';
-    html += `<p class="dim">Du: ${Math.round(v.player.at.x)} m östlich, ${Math.round(v.player.at.y)} m nördlich des Startplatzes. Zoom ${zoom}×, Ausschnitt ${Math.round(2 * vh)} m.</p>`;
+    let html = `<p class="dim">Du: ${Math.round(v.player.at.x)} m östlich, ${Math.round(v.player.at.y)} m nördlich des Startplatzes. Zoom ${zoom}×, Ausschnitt ${Math.round(2 * vh)} m.</p>`;
     if (rows.every((r) => r.m.kind === 'start')) html += '<p class="dim">Noch nichts entdeckt. Der Scan-Puls (F) findet Vorkommen, Tiere und Pflanzen; was du gesehen hast, lichtet den Nebel.</p>';
     html += '<table>';
     for (const { m, d } of rows) {

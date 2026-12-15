@@ -59,6 +59,7 @@ import { KeySettings } from './ui/keysettings';
 import { clearSave, loadCodex, loadDeposits, loadInventory, saveCodex, saveDeposits, saveInventory, SAVE_VERSION, type CodexSave } from './save/store';
 import { Inventory } from './systems/inventory';
 import { InventoryView } from './ui/inventory';
+import { Menu, MENU_TABS, type MenuTab } from './ui/menu';
 import { Research } from './systems/research';
 import { StationView } from './ui/station';
 import { DEPOSIT, DEPOSIT_YIELD } from './world/deposits';
@@ -623,7 +624,7 @@ void loadInventory().then((d) => d && inventory.restore(d));
 inventory.onChange = () => {
   if (!viewing) void saveInventory(inventory.snapshot());
   if (stationView.open) stationView.render();
-  if (inventoryView.open) inventoryView.render();
+  if (menu.open && menu.tab === 'inventar') inventoryView.render();
 };
 // the empty deposits (Phase 5): saved when one is mined out, and counted down by the wall clock, so they regrow
 // while the game is closed. Set again whenever Mira is made anew (its size changes).
@@ -749,7 +750,7 @@ let fastTripping = false;
 async function fastTravel() {
   const m = modules.all.find((x) => x.id === 'landeplattform');
   if (!m || fastTripping || rescuing) return;
-  sysMap.toggle(false);
+  menu.close();
   fastTripping = true;
   ready = false;
   viewing = null;
@@ -795,7 +796,7 @@ function placeModule() {
 let labHint = false;
 
 /** the inventory on screen (K) */
-const inventoryView = new InventoryView(document.body, inventory, () => codex.known.slice().reverse().map((id) => codex.title(id)));
+const inventoryView = new InventoryView(inventory, () => codex.known.slice().reverse().map((id) => codex.title(id)));
 const stationView = new StationView(document.body, research, inventory, (id) => {
   const b = blueprint(id);
   if (!b) return;
@@ -929,7 +930,7 @@ const tankLine = () => {
   const n = Math.round((walker.fuel / WALK.jetFuel) * 5);
   return `${'▮'.repeat(n)}${'▯'.repeat(5 - n)}`;
 };
-const codexView = new CodexView(document.body, codex, {
+const codexView = new CodexView(codex, {
   export: () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(codex.snapshot(), null, 2)], { type: 'application/json' }));
     const a = document.createElement('a');
@@ -954,11 +955,19 @@ const codexView = new CodexView(document.body, codex, {
 const markers = new ScanMarkers(document.body);
 // the target on screen (T) and the system map (M)
 const navMarkers = new NavMarkers(document.body);
-const sysMap = new SystemMap(document.body, orbits);
+const sysMap = new SystemMap(orbits);
 /** the planet map (M on a planet, ui/planetmap.ts) */
-const planetMap = new PlanetMap(document.body);
-/** a map is open: the game takes no keys but the map's own */
-const mapOpen = () => sysMap.open || planetMap.open;
+const planetMap = new PlanetMap();
+/** the menu (TAB, K, M, O): its tabs are the codex, the planet map, the system map and the inventory (ui/menu.ts).
+ * While it is open the game takes no keys but the menu's own */
+const menu = new Menu(document.body, { codex: codexView.el, planet: planetMap.el, system: sysMap.el, inventar: inventoryView.el });
+menu.available = (t) => t !== 'planet' || planetFrame() !== null;
+menu.onShow = (t) => {
+  if (t === 'codex') {
+    codex.unread = false;
+    codexView.render();
+  } else if (t === 'inventar') inventoryView.render();
+};
 /** the start site's frame of the body underfoot, or null when the body has no start site */
 function planetFrame(): PlaneFrame | null {
   const f = frameOf(body.planet, SITES[body.planet.id] ?? []);
@@ -1118,14 +1127,14 @@ bus.on('codex:entry', ({ entry }) => {
   if (entry.id.startsWith('signalfragment')) {
     note(fragmentLine(codex.known.filter((id) => id.startsWith('signalfragment')).length), 'info', 6000);
   }
-  if (codexView.open) codexView.render();
+  if (menu.open && menu.tab === 'codex') codexView.render();
 });
 bus.on('codex:insight', ({ insight }) => {
   hints.reset(performance.now());
   note(`Erkenntnis: ${insight.title} · TAB`, 'insight', 4500);
   // the veins light up in a wave towards where they lead
   body.finds.celebrate();
-  if (codexView.open) codexView.render();
+  if (menu.open && menu.tab === 'codex') codexView.render();
 });
 const settings = loadSettings();
 // automated checks always run on the size from the GDD, whatever was chosen in this browser
@@ -1335,11 +1344,7 @@ document.addEventListener('pointerlockchange', () => {
     (document.activeElement as HTMLElement | null)?.blur?.();
   }
   sound.setPaused(!running);
-  if (!running) {
-    codexView.toggle(false);
-    sysMap.toggle(false);
-    planetMap.toggle(false);
-  }
+  if (!running) menu.close();
   startEl.classList.toggle('hidden', running);
   // back to the start screen's main view the next time it shows
   if (running) {
@@ -1454,6 +1459,7 @@ Object.assign(window, {
     set target(id: string | null) { navTarget = id; },
     sysMap,
     planetMap,
+    menu,
     set drive(f: typeof drive) { drive = f; },
     /** shader programs built after the warm-up: each one may stall a frame (scripts/messung.mjs counts them) */
     newPrograms,
@@ -1730,55 +1736,55 @@ function frame(now: number) {
       toast(RESCUE_ASK);
     }
   }
-  // TAB: the codex; while it is open the game takes no other keys and no mouse (the physics runs on)
-  if (running && started && input.hit('kodex') && !inventoryView.open) {
-    codexView.toggle();
-    sysMap.toggle(false);
-    planetMap.toggle(false);
+  // the menu: TAB the codex, K the inventory, M the planet map (in space the system map), O the system map from anywhere.
+  // A key shows its tab, the key of the open tab closes the menu, another key switches the tab. ← → (A D) and 1 to 4
+  // switch the tab inside, Esc closes; while a text field has the keys (renaming an entry), the menu keeps out of the way
+  if (running && started && !menu.typing()) {
+    const canOpen = ready && !boarding && !stationView.open;
+    const show = (t: MenuTab) => {
+      if (menu.open || canOpen) menu.toggle(t);
+    };
+    if (input.hit('kodex')) show('codex');
+    if (input.hit('inventar')) show('inventar');
+    if (input.hit('karte')) {
+      if (menu.open && (menu.tab === 'planet' || menu.tab === 'system')) menu.close();
+      else if (menu.open || canOpen) menu.show(planetFrame() ? 'planet' : 'system');
+    }
+    if (input.hit('system')) show('system');
+    if (menu.open) {
+      if (input.hit('links')) menu.step(-1);
+      if (input.hit('rechts')) menu.step(1);
+      MENU_TABS.forEach((t, i) => {
+        if (input.hitKey(`Digit${i + 1}`)) menu.show(t.id);
+      });
+      if (input.hitKey('Escape')) menu.close();
+    }
   }
   // I: the research station, in the ship when it is landed; I or Esc closes it
-  if (running && started && (stationView.open ? input.hit('station') || input.hitKey('Escape') : ready && !boarding && !codexView.open && !mapOpen() && !inventoryView.open && input.hit('station') && inShip)) {
+  if (running && started && (stationView.open ? input.hit('station') || input.hitKey('Escape') : ready && !boarding && !menu.open && input.hit('station') && inShip)) {
     if (stationView.open) stationView.toggle(false);
     else if (ship.mode === 'landed' && !boarding) stationView.toggle(true);
     else toast(BRUMMEL.nichtGelandet);
   }
-  // K: the inventory, on foot or in the ship; K or Esc closes it
-  if (running && started && (inventoryView.open ? input.hit('inventar') || input.hitKey('Escape') : ready && !boarding && !codexView.open && !mapOpen() && !stationView.open && input.hit('inventar'))) {
-    inventoryView.toggle(!inventoryView.open);
-  }
-  // M: the system map; like the codex, the game takes no other keys meanwhile, the mouse moves its pointer
-  if (running && started && ready && !inventoryView.open && input.hit('karte')) {
-    if (planetMap.open) planetMap.toggle(false);
-    else if (sysMap.open) sysMap.toggle(false);
-    else if (planetFrame()) {
-      planetMap.toggle(true);
-      codexView.toggle(false);
-    } else {
-      sysMap.toggle(true);
-      codexView.toggle(false);
-    }
-  }
-  // O: the system map, from anywhere
-  if (running && started && ready && !inventoryView.open && input.hit('system')) {
-    if (sysMap.open) sysMap.toggle(false);
-    else {
-      planetMap.toggle(false);
-      sysMap.toggle(true);
-      codexView.toggle(false);
-    }
-  }
-  const control = running && ready && !boarding && !codexView.open && !mapOpen() && !stationView.open && !inventoryView.open;
+  const control = running && ready && !boarding && !menu.open && !stationView.open;
   const m = input.mouse();
-  if (sysMap.open) {
-    sysMap.move(m.dx, m.dy);
-    if (input.hit('zurueck')) sysMap.step(1);
-    if (input.hit('vor')) sysMap.step(-1);
-    if (input.hit('ziel') && sysMap.hover) {
+  if (menu.open) {
+    // the mouse moves the menu's cursor; on the system map the cursor aims at the body under it
+    menu.move(m.dx, m.dy);
+    if (menu.tab === 'system' && (m.dx || m.dy)) {
+      const p = menu.pointIn(sysMap.canvas);
+      sysMap.aim(p.x, p.y);
+    }
+    if (menu.tab === 'system' && input.hit('zurueck')) sysMap.step(1);
+    if (menu.tab === 'system' && input.hit('vor')) sysMap.step(-1);
+    // a click on a tab or a button of the page is that; else on the system map a click (or T) picks the body
+    const pressed = input.hitKey('Mouse0') ? menu.press() : null;
+    if (menu.tab === 'system' && !pressed && input.hit('ziel') && sysMap.hover) {
       if (sysMap.hover === PLATFORM_ID) void fastTravel();
       else pickTarget(sysMap.hover);
     }
   }
-  if (codexView.open || mapOpen() || stationView.open || inventoryView.open) m.dx = m.dy = 0;
+  if (menu.open || stationView.open) m.dx = m.dy = 0;
   // T: aim at the body in front of the view; again, or with none in front, the next one (nearest first), then none
   if (control && input.hit('ziel')) {
     const all = navTargets(), view = fwdTmp.set(0, 0, -1).applyQuaternion(q);
@@ -1849,7 +1855,7 @@ function frame(now: number) {
     if (body.cave && body.cave.on !== research.has('maschine')) body.cave.setOn(research.has('maschine'));
   }
   // R: a photo of the known find in view; it is taken with the frame (below), where the view is final
-  if (control && running && started && ready && !viewing && !codexView.open && !mapOpen() && input.hit('foto')) snapRequest = true;
+  if (control && running && started && ready && !viewing && !menu.open && input.hit('foto')) snapRequest = true;
   // a shared place from the address: shown once the ground stands
   if (pendingView && running && started && ready && !rescuing) {
     const a = pendingView;
@@ -1878,13 +1884,13 @@ function frame(now: number) {
     if (mining && !viewing) mapKnow.find(mining.data.id);
   }
   const near = !inShip && shipPoint(ship, 0, CENTRE_Y, 0, tmp).distanceTo(walker.pos) < BOARD_REACH;
-  if (codexView.open) codexView.scroll(input.wheel());
-  else if (planetMap.open) {
-    // + / − zoom the planet map; the wheel the map hears itself (the pointer is free while it is open)
-    input.wheel();
+  // the wheel: the planet map zooms (+ and − too), the codex and the inventory scroll, else the camera
+  if (menu.open && menu.tab === 'planet') {
+    planetMap.wheel(input.wheel());
     if (['Equal', 'BracketRight', 'NumpadAdd'].some((k) => input.hitKey(k))) planetMap.zoomBy(1);
     if (['Minus', 'Slash', 'NumpadSubtract'].some((k) => input.hitKey(k))) planetMap.zoomBy(-1);
-  } else if (inShip) shipCam.zoom(input.wheel());
+  } else if (menu.open && menu.tab !== 'system') menu.scroll(input.wheel());
+  else if (inShip) shipCam.zoom(input.wheel());
   else views.zoom(input.wheel());
   // P: places the next built module on the flat ground ahead (on foot)
   if (control && input.hit('modul')) placeModule();
@@ -2210,7 +2216,7 @@ function frame(now: number) {
   }
   // the signal receiver in the ship (Phase 6): [ and ] tune the dial; a hidden source that holds its level locks:
   // it is found, and the codex learns it (GDD, section 7)
-  const listening = running && ready && inShip && !boarding && !codexView.open && !mapOpen() && !stationView.open && !inventoryView.open;
+  const listening = running && ready && inShip && !boarding && !menu.open && !stationView.open;
   const hidden = audible(body);
   if (listening && hidden.length) {
     receiver.tune(adt, (input.held('abstimmen-rauf') ? 1 : 0) - (input.held('abstimmen-runter') ? 1 : 0));
@@ -2392,13 +2398,13 @@ function frame(now: number) {
   // the target on screen; in space the other bodies carry their names. The body one stands on or flies low
   // over has no mark: it would sit under one's feet
   const nav = navTargets();
-  if (mapOpen()) navMarkers.clear();
+  if (menu.open) navMarkers.clear();
   else navMarkers.update(camera, cam, q, nav, navTarget, atm < 0.3 && started, (t) => surfaceDistance(t, cam) < t.radius * 0.5);
-  if (sysMap.open) sysMap.draw(mapState(nav));
-  if (planetMap.open) {
+  if (menu.open && menu.tab === 'system') sysMap.draw(mapState(nav));
+  if (menu.open && menu.tab === 'planet') {
     const frame = planetFrame();
     if (frame) planetMap.draw(planetView(frame));
-    else planetMap.toggle(false);
+    else menu.close();
   }
   if (mining) {
     const left = mining.wait > 0 ? `leer, wächst in ${Math.ceil(mining.wait)} s nach` : `B halten: ${resource(mining.data.resource).name} abbauen`;
@@ -2418,7 +2424,7 @@ function frame(now: number) {
     toastUntil = 0;
   }
 
-  const showHorizon = inShip && settings.horizon && ship.mode !== 'wrecked' && started && !mapOpen();
+  const showHorizon = inShip && settings.horizon && ship.mode !== 'wrecked' && started && !menu.open;
   horizon.visible = showHorizon;
   if (showHorizon) {
     // speed and climb against the body nearest to its surface (at Dorn, not against Mira)

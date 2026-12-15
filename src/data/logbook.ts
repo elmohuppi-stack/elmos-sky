@@ -11,7 +11,7 @@ export const LOGBOOK_TIPS: Tip[] = [
   { title: 'Analysieren', text: 'Aus der Nähe auf das Ziel schauen und E halten, etwa drei Sekunden. Danach steht es im Codex.' },
   { title: 'Foto', text: 'R macht ein Foto des bekannten Fundes im Bild. Am besten aus 4 bis 25 m und mit dem Fund in der Mitte. Unter 5 m analysiert R einen unbekannten Fund zugleich.' },
   { title: 'Sammeln', text: 'Mit dem Werkzeug in der Hand auf ein Vorkommen zielen, bis zu 30 m weit, und B halten: Der Strahl baut es in etwa zwei Sekunden ab und gibt Mineralien und Bioproben zu zweit, einen Energiekristall einzeln. Danach wächst es nach einer halben Minute wieder nach.' },
-  { title: 'Inventar', text: 'K öffnet das Inventar: drei Zähler für Mineralien, Bioproben und Energiekristalle, dazu die Fundstücke aus dem Codex.' },
+  { title: 'Inventar', text: 'K öffnet das Inventar im Menü: drei Zähler für Mineralien, Bioproben und Energiekristalle, dazu die Fundstücke aus dem Codex.' },
   { title: 'Fernrohr', text: 'Im Schiff hält man Y: Das Bild zoomt auf die Ferne, bis man es loslässt.' },
   { title: 'Postkarte', text: 'Hat ein Fund im Codex ein Foto, speichert „Postkarte speichern“ es mit Ortsadresse und Datum als Bild.' },
   { title: 'Triebwerk', text: 'Das Schiff startet erst mit dem Triebwerk. Es kostet 6 Mineralien und 2 Energiekristalle. Die Forschungsstation (I) im gelandeten Schiff baut es.' },

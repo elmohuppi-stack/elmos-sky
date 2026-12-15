@@ -110,9 +110,17 @@
       #prompt .bar i { display: block; height: 100%; background: var(--accent); }
       .scan-mark { position: fixed; transform: translate(-50%, -130%); padding: 0.12rem 0.45rem; background: rgba(10, 25, 35, 0.6); border: 1px solid rgba(143, 240, 255, 0.55); border-radius: 6px; color: var(--accent); font-size: 0.75rem; white-space: nowrap; pointer-events: none; }
       .scan-mark.known { color: var(--text); border-color: var(--line); }
-      #codex { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(5, 10, 18, 0.5); pointer-events: none; }
-      #codex .codex-card { pointer-events: auto; width: min(44rem, calc(100vw - 2rem)); max-height: 82vh; box-sizing: border-box; overflow: auto; padding: 1.4rem 1.8rem; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; font-size: 0.9rem; line-height: 1.45; }
-      #codex h2 { margin: 0 0 0.6rem; letter-spacing: 0.08em; }
+      #menu { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(5, 10, 18, 0.55); pointer-events: none; }
+      #menu .menu-card { pointer-events: auto; width: min(68rem, calc(100vw - 2rem)); height: min(46rem, calc(100vh - 2rem)); box-sizing: border-box; display: flex; flex-direction: column; padding: 0.9rem 1.2rem 0.7rem; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+      #menu .menu-tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; border-bottom: 1px solid var(--line); padding-bottom: 0.5rem; }
+      #menu .menu-tab { font: inherit; font-size: 0.9rem; color: var(--dim); background: none; border: 1px solid transparent; border-radius: 6px; padding: 0.3rem 0.8rem; cursor: pointer; }
+      #menu .menu-tab[aria-selected='true'] { color: var(--accent); border-color: var(--accent); }
+      #menu .menu-tab.aim, #menu .menu-tab:hover, #menu .menu-body button.aim, #menu .menu-body label.button.aim { border-color: var(--accent); }
+      #menu [hidden] { display: none !important; }
+      #menu .menu-body { position: relative; flex: 1 1 auto; min-height: 0; overflow: auto; margin-top: 0.8rem; }
+      #menu .menu-foot { margin: 0.6rem 0 0; color: var(--dim); font-size: 0.78rem; }
+      #menu .menu-cursor { position: fixed; left: 0; top: 0; pointer-events: none; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.7)); }
+      #codex { max-width: 44rem; margin: 0 auto; font-size: 0.9rem; line-height: 1.45; }
       #codex h3 { margin: 1.1rem 0 0.4rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); }
       #codex p { margin: 0.2rem 0 0; }
       #codex .dim { color: var(--dim); font-weight: 400; }
@@ -130,6 +138,11 @@
       #codex button, #codex .button { font: inherit; color: var(--accent); background: none; border: 1px solid var(--line); border-radius: 6px; padding: 0.15rem 0.6rem; cursor: pointer; }
       #codex button.link { border: none; padding: 0; margin-left: 0.4rem; text-decoration: underline; font-size: 0.8rem; }
       #codex input[data-name] { font: inherit; color: var(--text); background: var(--bg, #0a111c); border: 1px solid var(--accent); border-radius: 4px; padding: 0.1rem 0.4rem; }
+      #inventory { max-width: 34rem; margin: 0 auto; font-size: 0.9rem; line-height: 1.45; }
+      #inventory h3 { margin: 0.9rem 0 0.3rem; font-size: 0.85rem; letter-spacing: 0.06em; }
+      #inventory .dim { color: var(--dim); }
+      #inventory .row { display: flex; justify-content: space-between; gap: 1rem; padding: 0.3rem 0.6rem; border-bottom: 1px solid var(--line); }
+      #inventory ul { margin: 0; padding-left: 1.1rem; }
       #hud .target { color: var(--accent); }
       /* compass: north on the ring (the game's north, the day's), a marker for the crash site, the distance to it */
       /* on foot only, at the place of the artificial horizon (which shows the compass itself in the ship) */
@@ -149,10 +162,9 @@
       .nav-arrow { position: fixed; transform: translate(-50%, -50%); pointer-events: none; text-align: center; font-size: 0.75rem; color: var(--accent); font-weight: 600; text-shadow: 0 0 3px #000; white-space: nowrap; }
       .nav-arrow .tip { display: inline-block; font-size: 1.4rem; }
       .nav-arrow .label { display: block; }
-      #sysmap { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(5, 10, 18, 0.6); pointer-events: none; }
-      #sysmap .sysmap-card { width: min(78rem, calc(100vw - 2rem)); height: min(44rem, calc(100vh - 3rem)); box-sizing: border-box; display: grid; grid-template-columns: 1fr 20rem; gap: 1rem; padding: 1rem 1.2rem; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
-      #sysmap canvas { width: 100%; height: 100%; }
-      #sysmap h2 { margin: 0 0 0.6rem; letter-spacing: 0.08em; font-size: 1.1rem; }
+      #sysmap { height: 100%; display: grid; grid-template-columns: 1fr 20rem; gap: 1rem; }
+      #sysmap canvas { width: 100%; height: 100%; min-height: 0; }
+      #sysmap .sysmap-list { overflow: auto; min-height: 0; }
       #sysmap table { border-collapse: collapse; font-size: 0.85rem; width: 100%; }
       #sysmap td { padding: 0.25rem 0.4rem 0.25rem 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
       #sysmap td.dim { white-space: normal; }
@@ -161,18 +173,16 @@
       #sysmap tr.hov td { background: rgba(234, 242, 250, 0.08); }
       #sysmap tr.sel td:first-child { color: var(--accent); font-weight: 600; }
       #sysmap .foot { margin-top: 1rem; line-height: 1.5; }
-      #planetmap { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(5, 10, 18, 0.6); pointer-events: none; }
-      #planetmap .planetmap-card { width: min(60rem, calc(100vw - 2rem)); height: min(44rem, calc(100vh - 3rem)); box-sizing: border-box; display: grid; grid-template-columns: 1fr 20rem; gap: 1rem; padding: 1rem; background: var(--panel); border-radius: 12px; }
-      #planetmap canvas { width: 100%; height: 100%; border-radius: 8px; }
-      #planetmap .planetmap-side { font-size: 0.9rem; overflow: auto; }
-      #planetmap h2 { margin: 0 0 0.5rem; letter-spacing: 0.08em; font-size: 1.1rem; }
+      #planetmap { height: 100%; display: grid; grid-template-columns: 1fr 20rem; gap: 1rem; }
+      #planetmap canvas { width: 100%; height: 100%; min-height: 0; border-radius: 8px; }
+      #planetmap .planetmap-side { font-size: 0.9rem; overflow: auto; min-height: 0; }
       #planetmap table { border-collapse: collapse; width: 100%; font-size: 0.82rem; }
       #planetmap td { padding: 0.25rem 0.3rem; border-bottom: 1px solid var(--line); }
       #planetmap .num { text-align: right; white-space: nowrap; }
       #planetmap .dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; }
       #planetmap .dim { color: var(--dim); }
       #planetmap .foot { margin-top: 0.6rem; font-size: 0.8rem; }
-      @media (max-width: 47rem) { #sysmap .sysmap-card { grid-template-columns: 1fr; } #sysmap .sysmap-list { display: none; } }
+      @media (max-width: 47rem) { #sysmap { grid-template-columns: 1fr; } #sysmap .sysmap-list { display: none; } }
       #fps { position: fixed; left: 0.8rem; top: 0.6rem; padding: 0.2rem 0.5rem; background: var(--panel); border-radius: 6px; font: 12px ui-monospace, monospace; pointer-events: none; }
       #version { position: fixed; right: 0.6rem; bottom: 0.4rem; color: rgba(255, 255, 255, 0.55); font: 11px ui-monospace, monospace; pointer-events: none; }
 
@@ -207,7 +217,7 @@
             <button type="button" class="tab" role="tab" data-tab="zu-fuss" aria-selected="true">Zu Fuß</button>
             <button type="button" class="tab" role="tab" data-tab="schiff" aria-selected="false">Schiff</button>
             <button type="button" class="tab" role="tab" data-tab="all" aria-selected="false">Im All</button>
-            <button type="button" class="tab" role="tab" data-tab="scan" aria-selected="false">Scan &amp; Codex</button>
+            <button type="button" class="tab" role="tab" data-tab="scan" aria-selected="false">Scan &amp; Menü</button>
             <button type="button" class="tab" role="tab" data-tab="einst" aria-selected="false">Einstellungen</button>
           </div>
           <section class="panel" data-panel="zu-fuss">
@@ -257,8 +267,7 @@
             <tr><td data-keys="scan">F</td><td>Scan-Puls: ein Ring läuft 60 m weit, was er trifft, antwortet</td></tr>
             <tr><td data-keys="analysieren">E</td><td>gehalten: aus der Nähe anvisiertes Objekt analysieren (zu Fuß)</td></tr>
             <tr><td data-keys="foto">R</td><td>Foto vom bekannten Fund im Bild, bewertet 0 bis 2</td></tr>
-            <tr><td data-keys="inventar">K</td><td>Inventar: das Werkzeug und was du trägst (Esc schließt)</td></tr>
-            <tr><td data-keys="kodex">TAB</td><td>Codex: Einträge, Namen, Fotos, Erkenntnisse, offene Fragen; Export und Import</td></tr>
+            <tr><td data-keys="kodex,karte,system,inventar">TAB / M / O / K</td><td>das Menü: Codex, Planeten- oder Systemkarte, Inventar. Die Reiter wechseln mit ← → oder 1 bis 4 und mit der Maus; Esc schließt</td></tr>
             </table>
             <p class="note">Ein Foto gibt zusätzliches Wissen, wenn es gut gelungen ist; für den Fortschritt ist es nie nötig.</p>
           </section>

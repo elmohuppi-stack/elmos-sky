@@ -14,7 +14,7 @@ Punkte mit **[Spike]** sind Annahmen, die der Tech-Spike (Phase 0–2 der [Roadm
 | Physik | Keine Engine; eigene Kollision gegen die Höhenfunktion | Kein Rapier (bestätigt 13.12.2026): Innenräume bekommen eigene einfache Kollisionsformen |
 | Modelle | Aus Grundformen im Code, keine Modelldateien | Schiff, Figur, Pflanzen; Tiere, Maschinen und Höhleneingänge ebenso |
 | Ton | Web Audio API direkt | Kein Framework |
-| UI | HTML/CSS über dem Canvas, ohne Framework | Codex und Inventar sind normale DOM-Elemente |
+| UI | HTML/CSS über dem Canvas, ohne Framework | Codex, Karten und Inventar sind Reiter eines DOM-Menüs (`ui/menu.ts`) |
 | Speicher | IndexedDB | Nicht localStorage (Größenlimit, synchron) |
 | Tests | Vitest | Vor allem für Generator und Spielstand |
 | Backend (nach v1) | Laravel, PostgreSQL, REST | Spiel bleibt ohne Server lauffähig |

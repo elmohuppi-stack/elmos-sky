@@ -89,6 +89,7 @@ Ein Durchlauf soll 20–40 Minuten dauern. Jeder Durchlauf endet mit etwas, das 
 - **Schwachstelle:** Was das „zusätzliche Wissen“ ist, steht nirgends; die Wertung von 0 bis 2 Punkten hat keine Folge. Entweder bekommt sie einen Zweck (etwa Fotorätsel unter Freunden, Frage 40), oder sie fällt weg (sie ist laut Roadmap die erste Kürzung). **Entscheidung offen bis Welle 3 des Plans:** Die Wertung bleibt, bekommt aber keine neue Arbeit. Ein Foto soll künftig Teil der Nahaufnahme mit R werden (Welle 3, Schritt 4).
 
 ### Codex (TAB)
+Codex, Planetenkarte, Systemkarte und Inventar sind die Reiter eines Menüs (`src/ui/menu.ts`): TAB, M, O und K öffnen den Reiter, die gleiche Taste schließt ihn, eine andere wechselt. ← → (oder A D) und 1 bis 4 wechseln den Reiter, eine Maus zeigt mit einem eigenen Zeiger auf die Reiter und klickt sie an. Esc schließt.
 - Einträge: Name (umbenennbar), Fundort als Adresse, Eigenschaften, Foto, Datum.
 - **Erkenntnisse:** Der Codex verknüpft Einträge zu Schlüssen. Beispiel (Vorschlag, Plan 1.11): Auf Dorn öffnen sich die Blüten, wenn die Sonne sie wärmt. Der Spieler vermutet daraus: Pflanzen öffnen sich vor Wärme. Ein Fund an einer warmen Stelle auf einem anderen Körper prüft die Vermutung; bestätigt sie, schaltet der Codex den Bauplan frei.
   **Versuch (Plan 3.1 und 3.3, gebaut in 0.1.55):** Auf Mira ist die Kette „Die Linien der Stele“ eine Vermutung. Der Codex zieht sie nicht mehr selbst; der Spieler legt im Codex die Stele und die Kristallader zusammen (Abschnitt „Vermuten“). Ein falsches Paar kostet nichts. Die Vermutung stellt die Frage nach dem Ort; der Vermessungspunkt dort bestätigt sie und macht „Vermessen, nicht besiedelt“ zur Erkenntnis. Die anderen Ketten bleiben automatisch, bis der Spieltest den Versuch geprüft hat (Frage 23).
@@ -266,12 +267,12 @@ Die Tasten lassen sich im Startbildschirm ändern, mit Konfliktprüfung. Die Tab
 | R | Kamera |
 | B (halten) | Werkzeug (Abbau) |
 | P | Modul aufstellen |
-| TAB | Codex |
-| K | Inventar |
+| TAB | Menü: Codex (wieder TAB schließt) |
+| K | Menü: Inventar |
 | Y | Fernrohr im Schiff, halten (Plan 5.10) |
 | I | Forschungsstation (im gelandeten Schiff) |
-| M | Planetenkarte auf einem Planeten, sonst Systemkarte |
-| O | Systemkarte von überall |
+| M | Menü: Planetenkarte auf einem Planeten, sonst Systemkarte |
+| O | Menü: Systemkarte von überall |
 | T | Ziel wählen |
 | N, zweimal | Notruf: Schiff und Spieler zurück zum Startplatz |
 | ESC | Pause |
