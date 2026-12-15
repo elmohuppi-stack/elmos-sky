@@ -76,6 +76,7 @@ import { Modules, clearOf, flatEnough, labHere, labPowered, respawnDir, scannerC
 import { chord, type Dir } from './gen/vec';
 import { blueprint } from './data/research';
 import { BRUMMEL, fragmentLine, hintText } from './data/brummel';
+import { Singing } from './systems/singing';
 import { HintClock } from './systems/hints';
 import { BREATH, Breath, breathCapacity } from './systems/breath';
 import { AirGauge } from './ui/air';
@@ -685,6 +686,10 @@ function revealGated(milestone: string) {
 const audible = (b: Body) => b.finds.signals.filter((sig) => b.finds.isHidden(sig.id) && (!sig.needs || research.has(sig.needs)));
 /** the puzzles' hints, once each (Phase 6) */
 let obsHinted = false, ruinHinted = false, wegHinted = false, warmHinted = false;
+/** the telescope in the ship (Plan 5.10): the view narrows to this field of view while its key is held */
+const FERNROHR = { fov: 12 };
+/** the singing in the deep (Plan 5.10, systems/singing.ts) */
+const singing = new Singing();
 /** whether the ship stood on the ground last frame (a change shakes the ground, Plan 5.4) */
 let shipWasLanded = true;
 /** the resonance field on Glas (Phase 6, systems/resonance.ts): the order of the rings, and its hint once */
@@ -1802,6 +1807,10 @@ function frame(now: number) {
     body.creatures.update(dt, walker.pos, ship.pos, ship.mode === 'landed', eclipseNow);
     breath.max = breathCapacity((id) => research.has(id));
     const under = !inShip && headUnder(walker.pos);
+    // the sea sings from a depth of 8 m (Plan 5.10): a chord now and then, from the walker's own depth
+    const depthHere = under && body.walk.seaLevel !== null ? body.walk.radius + body.walk.seaLevel - walker.pos.length() : 0;
+    const chord = singing.due(now / 1000, depthHere);
+    if (chord) sound.chime(chord, 0.5, 3.5);
     breath.update(dt, under);
     // the air is gone: the swimmer comes up at the nearest shore (no damage, nothing is lost)
     const tick = airGauge.update(under && !rescuing, breath.air, breath.max);
@@ -2044,6 +2053,13 @@ function frame(now: number) {
   avatar.root.visible = !(inShip && ship.mode === 'wrecked') && cam.distanceTo(tmp.copy(avatar.root.position).addScaledVector(up, 1.2)) > 1.1;
   root.position.copy(cam).negate();
   camera.quaternion.copy(q);
+  // the telescope (Plan 5.10): held in the ship, the view narrows and eases in; let go, it eases back to 70 degrees
+  const fernTarget = inShip && !viewing && input.held('fernrohr') ? FERNROHR.fov : 70;
+  const fernNext = camera.fov + (fernTarget - camera.fov) * Math.min(1, dt * 8);
+  if (Math.abs(fernNext - camera.fov) > 1e-3) {
+    camera.fov = fernNext;
+    camera.updateProjectionMatrix();
+  }
   manageFar();
   placeBodies();
   for (const b of allBodies()) b.placeWater();

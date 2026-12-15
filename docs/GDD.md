@@ -268,6 +268,7 @@ Die Tasten lassen sich im Startbildschirm ändern, mit Konfliktprüfung. Die Tab
 | P | Modul aufstellen |
 | TAB | Codex |
 | K | Inventar |
+| Y | Fernrohr im Schiff, halten (Plan 5.10) |
 | I | Forschungsstation (im gelandeten Schiff) |
 | M | Planetenkarte auf einem Planeten, sonst Systemkarte |
 | O | Systemkarte von überall |

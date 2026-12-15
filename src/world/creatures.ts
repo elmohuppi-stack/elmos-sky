@@ -4,13 +4,13 @@
 // comes close. The snail and the sand beetle (skarabaeus) only wander, the snail slowly. The rules are pure (step),
 // the walking is here. Positions are unit directions on the planet, walked over the
 // ground with the planet's height (no Math.random: a seeded generator keeps every visit the same).
-import { BoxGeometry, CapsuleGeometry, ConeGeometry, Group, Matrix4, Mesh, SphereGeometry, Vector3 } from 'three';
+import { BoxGeometry, CapsuleGeometry, ConeGeometry, Group, Matrix4, Mesh, SphereGeometry, TorusGeometry, Vector3 } from 'three';
 import type { CreatureData, PlanetData, SiteData } from '../data/types';
 import type { Ground } from '../gen/height';
 import { toon } from '../render/toon';
 import { frameOf, spotAt, type Spot } from './place';
 
-export type CreatureState = 'ruht' | 'wandert' | 'besucht' | 'geht' | 'flieht';
+export type CreatureState = 'ruht' | 'wandert' | 'besucht' | 'geht' | 'flieht' | 'folgt';
 
 export const CREATURE = {
   /** the snail walks at this share of the walking speed (it wanders, it does not run) */
@@ -22,6 +22,10 @@ export const CREATURE = {
   /** the thief runs when the walker comes within this distance (m), for this long (s) */
   fleeReach: 8,
   fleeTime: 6,
+  /** the companion on Pip (Plan 5.10) follows the walker when it is farther than followStop (m) but within followReach (m), and keeps followDist (m) away */
+  followReach: 40,
+  followStop: 8,
+  followDist: 6,
   /** walking speeds (m/s) */
   walk: 1.6,
   run: 4.5,
@@ -53,6 +57,14 @@ export function step(kind: CreatureData['kind'], state: CreatureState, timer: nu
     if (state === 'besucht' && t <= 0) return { state: 'geht', timer: CREATURE.restTime };
     if (state === 'geht' && t <= 0) return { state: 'wandert', timer: CREATURE.restTime };
     if (state === 'ruht' && t <= 0) return { state: 'wandert', timer: CREATURE.restTime };
+    if (state === 'wandert' && t <= 0) return { state: 'ruht', timer: CREATURE.restTime };
+    return { state, timer: t };
+  }
+  // the companion of Pip (Plan 5.10): it comes along when the walker goes off, and stays a few metres away
+  if (kind === 'begleiter') {
+    if (state === 'folgt') return c.walkerDist <= CREATURE.followStop ? { state: 'ruht', timer: CREATURE.restTime } : { state, timer: t };
+    if (c.walkerDist <= CREATURE.followReach && c.walkerDist > CREATURE.followStop) return { state: 'folgt', timer: 0 };
+    if (state === 'ruht' && t <= 0) return { state: 'wandert', timer: CREATURE.restTime * 2 };
     if (state === 'wandert' && t <= 0) return { state: 'ruht', timer: CREATURE.restTime };
     return { state, timer: t };
   }
@@ -138,6 +150,7 @@ export class Creatures {
       if (next.state !== c.state) this.choose(c, next.state, walker, ship);
       c.state = next.state;
       c.timer = next.timer;
+      if (c.state === 'folgt') this.follow(c, walker);
       this.walk(c, dt);
       this.place(c);
       this.animate(c, dt);
@@ -161,10 +174,17 @@ export class Creatures {
     }
   }
 
+  /** the companion keeps followDist metres from the walker, on the walker's side it stands on */
+  private follow(c: Creature, walker: Vector3) {
+    const off = c.pos.clone().sub(walker);
+    if (off.lengthSq() < 1e-4) return;
+    c.goal = walker.clone().add(off.normalize().multiplyScalar(CREATURE.followDist));
+  }
+
   /** towards the goal over the ground, at walking or running speed */
   private walk(c: Creature, dt: number) {
     if (c.state === 'ruht' || c.state === 'besucht') return;
-    const speed = c.state === 'flieht' ? CREATURE.run : c.data.kind === 'schnecke' ? CREATURE.walk * CREATURE.snail : CREATURE.walk;
+    const speed = c.state === 'flieht' ? CREATURE.run : c.state === 'folgt' ? CREATURE.run * 0.8 : c.data.kind === 'schnecke' ? CREATURE.walk * CREATURE.snail : CREATURE.walk;
     const to = c.goal.clone().sub(c.pos);
     const d = to.length();
     if (d < 1e-3) return;
@@ -179,7 +199,7 @@ export class Creatures {
    * hang still. Each pivot's phase is in Creature.legs order: front left, front right, back left, back right.
    */
   private animate(c: Creature, dt: number) {
-    const moving = c.state === 'wandert' || c.state === 'geht' || c.state === 'flieht';
+    const moving = c.state === 'wandert' || c.state === 'geht' || c.state === 'flieht' || c.state === 'folgt';
     if (moving) c.phase += dt * (c.state === 'flieht' ? 16 : 9);
     const amp = moving ? (c.state === 'flieht' ? 0.6 : 0.4) : 0;
     const offset = [0, Math.PI, Math.PI, 0];
@@ -220,6 +240,7 @@ export class Creatures {
  */
 function build(g: Group, kind: CreatureData['kind'], variant?: CreatureData['variant']): Group[] {
   if (kind === 'krebs') return buildKrebs(g, variant === 'glas');
+  if (kind === 'begleiter') return buildBegleiter(g);
   if (kind === 'schnecke') return buildSchnecke(g);
   if (kind === 'echse') return buildEchse(g);
   if (kind === 'skarabaeus') return buildSkarabaeus(g);
@@ -267,6 +288,22 @@ function legPivot(g: Group, x: number, z: number, h: number, mat: ReturnType<typ
   pivot.add(leg);
   g.add(pivot);
   return pivot;
+}
+
+/** the companion of Pip (Plan 5.10): a small pale orb with a glowing ring, hovering just over the ground, no legs */
+function buildBegleiter(g: Group): Group[] {
+  const shell = toon({ color: 0xdfe6f0 });
+  const ring = toon({ color: 0x8ff0ff });
+  const orb = new Mesh(new SphereGeometry(0.3, 12, 8), shell);
+  orb.position.y = 0.6;
+  g.add(orb);
+  const halo = new Mesh(new TorusGeometry(0.42, 0.04, 6, 16), ring);
+  halo.position.y = 0.6;
+  g.add(halo);
+  g.traverse((o) => {
+    if (o instanceof Mesh) o.castShadow = true;
+  });
+  return [];
 }
 
 /** a seal on the ice: a grey-white body lying low, a dark head and two flippers that swing as it moves */

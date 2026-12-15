@@ -12,6 +12,7 @@ export const CREATURE_NAMES: Record<CreatureData['kind'], string> = {
   eiskaefer: 'Eiskäfer',
   robbe: 'Robbe',
   eisrabe: 'Eisrabe',
+  begleiter: 'Begleiter',
 };
 
 export const PLANT_NAMES: Record<ReactivePlantData['kind'], string> = {

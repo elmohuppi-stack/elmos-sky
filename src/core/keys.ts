@@ -55,6 +55,7 @@ export const ACTIONS: ActionData[] = [
   { id: 'rollen-links', label: 'Rollen links', group: 'schiff', where: ['flug'], key: 'KeyQ' },
   { id: 'rollen-rechts', label: 'Rollen rechts', group: 'schiff', where: ['flug'], key: 'KeyE' },
   { id: 'bremsen', label: 'Bremsen bis zum Stillstand', group: 'schiff', where: SHIP, key: 'KeyX' },
+  { id: 'fernrohr', label: 'Fernrohr im Schiff (halten)', group: 'schiff', where: ['schiff', 'flug'], key: 'KeyY' },
   { id: 'landen', label: 'Starten, landen', group: 'schiff', where: ['schiff'], key: 'KeyG' },
   { id: 'automatik', label: 'Landeautomatik', group: 'schiff', where: ['schiff'], key: 'KeyL' },
   { id: 'horizont', label: 'Künstlicher Horizont', group: 'schiff', where: SHIP, key: 'KeyH' },

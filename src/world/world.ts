@@ -26,6 +26,7 @@ import { DORN_REACTIVE } from '../data/reactive/dorn';
 import { GLAS_REACTIVE } from '../data/reactive/glas';
 import { MIRA_CREATURES } from '../data/creatures/mira';
 import { DORN_CREATURES } from '../data/creatures/dorn';
+import { PIP_CREATURES } from '../data/creatures/pip';
 import { GLAS_CREATURES } from '../data/creatures/glas';
 import { GLAS_DEPOSITS } from '../data/deposits/glas';
 import { Cave } from './cave';
@@ -125,7 +126,7 @@ export class Body {
     const entrance = this.cave?.entrance;
     this.reactive = new ReactivePlants(p, this.ground, [...MIRA_REACTIVE, ...DORN_REACTIVE, ...GLAS_REACTIVE], sites, entrance ? { pos: entrance, dir: entrance.clone().normalize() } : null);
     this.group.add(this.reactive.group);
-    this.creatures = new Creatures(p, this.ground, [...MIRA_CREATURES, ...DORN_CREATURES, ...GLAS_CREATURES], sites);
+    this.creatures = new Creatures(p, this.ground, [...MIRA_CREATURES, ...DORN_CREATURES, ...GLAS_CREATURES, ...PIP_CREATURES], sites);
     this.group.add(this.creatures.group);
     const blocked = (d: Dir) => this.finds.blocks(d);
     this.props = buildProps(p, this.ground, sites, blocked);

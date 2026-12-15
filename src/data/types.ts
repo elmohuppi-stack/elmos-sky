@@ -334,7 +334,7 @@ export interface CaveData {
 export interface CreatureData {
   id: string;
   body: string;
-  kind: 'besucher' | 'dieb' | 'krebs' | 'schnecke' | 'echse' | 'skarabaeus' | 'pinguin' | 'eiskaefer' | 'robbe' | 'eisrabe';
+  kind: 'besucher' | 'dieb' | 'krebs' | 'schnecke' | 'echse' | 'skarabaeus' | 'pinguin' | 'eiskaefer' | 'robbe' | 'eisrabe' | 'begleiter';
   /** a variant of the kind on another body (Plan 5.2, GDD 9): the same animal, changed by the network. Glas: glass */
   variant?: 'glas';
   /** metres east and north of the start site */

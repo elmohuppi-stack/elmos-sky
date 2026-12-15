@@ -2,6 +2,7 @@
 // Each entry can be named by the player, shows where it was found (a link to that place), when, and its photo.
 // Export and import save the codex as a file. A plain panel over the game; while it is open the game takes no
 // keys but TAB (main.ts).
+import { postcardFile, postcardLines } from '../systems/postcard';
 import { CATEGORY_LABEL } from '../data/codex';
 import { LOGBOOK_TIPS } from '../data/logbook';
 import type { Codex } from '../systems/codex';
@@ -20,6 +21,40 @@ export class CodexView {
   readonly el: HTMLDivElement;
   private card: HTMLDivElement;
   private editing: string | null = null;
+  /** the postcard (Plan 5.10): the photo with the address and date under it, saved as a picture */
+  private postcard(id: string) {
+    const r = this.codex.records.get(id);
+    if (!r?.photo) return;
+    const img = new Image();
+    img.onload = () => {
+      const W = 1200, H = 820, photoH = 600;
+      const c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      const g = c.getContext('2d');
+      if (!g) return;
+      g.fillStyle = '#f4efe3';
+      g.fillRect(0, 0, W, H);
+      const k = Math.min((W - 80) / img.width, (photoH - 40) / img.height);
+      const w = img.width * k, h = img.height * k;
+      g.drawImage(img, (W - w) / 2, 40, w, h);
+      const [title, place, date] = postcardLines(this.codex.title(id), r.place, r.date);
+      g.fillStyle = '#1d2433';
+      g.font = '40px sans-serif';
+      g.fillText(title, 40, photoH + 90);
+      g.font = '30px sans-serif';
+      g.fillText(place, 40, photoH + 145);
+      g.fillText(date, 40, photoH + 190);
+      const a = document.createElement('a');
+      a.href = c.toDataURL('image/png');
+      a.download = postcardFile(id);
+      a.click();
+      this.note = `Postkarte gespeichert: ${postcardFile(id)}`;
+      this.render();
+    };
+    img.src = r.photo;
+  }
+
   private note = '';
   open = false;
 
@@ -45,6 +80,8 @@ export class CodexView {
         this.card.querySelector<HTMLInputElement>('input[data-name]')?.focus();
       } else if (t.dataset.export !== undefined) {
         this.files.export();
+      } else if (t.dataset.postcard) {
+        this.postcard(t.dataset.postcard);
       }
     });
     this.card.addEventListener('keydown', (e) => {
@@ -135,7 +172,7 @@ export class CodexView {
           : `${esc(c.title(id))} <span class="dim">· ${CATEGORY_LABEL[e.category]}</span> <button class="link" data-rename="${esc(id)}">umbenennen</button>`;
         html += `<div class="codex-e"><div class="title">${title}</div>`;
         if (r.place) html += `<div class="dim">Gefunden am <a href="${esc(here + r.place)}" target="_blank" rel="noopener">${esc(r.place)}</a>${r.date ? ` · ${esc(r.date)}` : ''}</div>`;
-        if (r.photo) html += `<img class="photo" alt="Foto von ${esc(c.title(id))}" src="${r.photo}"><div class="dim">Foto: ${WORDS[r.rating ?? 0]}</div>`;
+        if (r.photo) html += `<img class="photo" alt="Foto von ${esc(c.title(id))}" src="${r.photo}"><div class="dim">Foto: ${WORDS[r.rating ?? 0]} · <button class="link" data-postcard="${esc(id)}">Postkarte speichern</button></div>`;
         html += `<p>${esc(e.text)}</p>`;
         if ((r.rating ?? 0) === 2 && e.photoText) html += `<p class="extra">${esc(e.photoText)}</p>`;
         html += '</div>';
