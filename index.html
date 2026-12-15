@@ -152,6 +152,12 @@
       #hilfe .dim { color: var(--dim); }
       #hilfe .help-tip { margin: 0.45rem 0; }
       #hilfe .help-tip .title { font-weight: 600; }
+      #hilfe .help-tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.6rem; }
+      #hilfe .help-tab { font: inherit; font-size: 0.85rem; color: var(--dim); background: none; border: 1px solid transparent; border-radius: 6px; padding: 0.2rem 0.6rem; cursor: pointer; }
+      #hilfe .help-tab:hover { border-color: var(--accent); }
+      #hilfe .help-tab[aria-selected='true'] { color: var(--accent); border-color: var(--accent); }
+      #hilfe .help-keys-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--line); }
+      #hilfe .key { display: inline-block; border: 1px solid var(--line); border-radius: 4px; padding: 0 0.4rem; font-size: 0.82rem; white-space: nowrap; }
       #inventory { max-width: 34rem; margin: 0 auto; font-size: 0.9rem; line-height: 1.45; }
       #inventory h3 { margin: 0.9rem 0 0.3rem; font-size: 0.85rem; letter-spacing: 0.06em; }
       #inventory .dim { color: var(--dim); }

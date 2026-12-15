@@ -940,7 +940,7 @@ const sysMap = new SystemMap(orbits);
 const planetMap = new PlanetMap();
 /** the menu (TAB, K, M, O): its tabs are the codex, the planet map, the system map and the inventory (ui/menu.ts).
  * While it is open the game takes no keys but the menu's own */
-const helpView = new HelpView();
+const helpView = new HelpView(() => keymap);
 const menu = new Menu(document.body, { codex: codexView.el, planet: planetMap.el, system: sysMap.el, inventar: inventoryView.el, hilfe: helpView.el });
 menu.available = (t) => t !== 'planet' || planetFrame() !== null;
 menu.onShow = (t) => {
@@ -948,6 +948,7 @@ menu.onShow = (t) => {
     codex.unread = false;
     codexView.render();
   } else if (t === 'inventar') inventoryView.render();
+  else if (t === 'hilfe') helpView.refresh();
 };
 // the menu gives the mouse back: the lock goes while it is open, and the game takes it again when it closes
 menu.onOpenChange = (open) => {
