@@ -83,7 +83,7 @@ Faire Rätsel (S6, S27, S28):
 
 - [x] 5.1 (S8, 2026-12-15) Gebaute Arten gezählt: 10 Tierarten (Dorn 2: Echse, Skarabäus; Glas 4: Pinguin, Eiskäfer, Robbe, Eisrabe; Mira 4: Besucher, Dieb, Krebs, Schnecke) und 5 reaktive Pflanzenarten (Dorn 1: Wüstenblume; Glas 1: Frostblume; Mira 3: Sporenpilz, Sprungpflanze, Signalpflanze). Zusammen 15 Arten, nur aus den Datendateien gezählt, nicht im Browser geprüft
 - [ ] 5.2 (S8) Je Körper eine neue Tierart, Rest Varianten (Krebs gläsern auf Glas, Kristalldieb glühend auf Esse); Codex-Frage „Dieselbe Art?“ (nach Welle 3)
-- [ ] 5.3 (S26) Regel im GDD 9: jede Art verrät etwas; gebaute Arten ergänzen oder zu Varianten machen
+- [x] 5.3 (S26, 2026-12-15) Regel im GDD 9 als „Jede Art verrät etwas“: neue Art nur mit Hinweis; gebaute Arten ohne Hinweis bekommen einen oder werden Variante (Dokument, kein Code)
 - [ ] 5.4 (S26) Pflanzen reagieren je Körper anders (Berührung, Wärme, Erschütterung)
 - [ ] 5.5 (S3) Laderaum und Steuerung ersetzen durch Scheinwerfer und Seilwinde; Satz im GDD: „Ein Bauplan ist erst gut, wenn er einen Ort öffnet“
 - [ ] 5.6 (S23) Inventar zu drei Zählern plus Fundstückliste; Lager und Laderaum entfallen (Spielstand umrechnen)

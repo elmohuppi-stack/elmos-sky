@@ -203,7 +203,7 @@ Kein Stromnetz mit Leitungen: Eine Energieanlage versorgt alles im Umkreis von 5
 - **Umfang:** 3–4 Tierarten und 5–6 Pflanzenarten pro Planet, auf Pip und Esse weniger.
 - **Schwachstelle:** Über alle Körper und das Meer sind das rund 60 Arten, bei 5 Stunden pro Woche zu viel. Vorschlag: **veränderte Arten statt neuer Arten.** Dieselbe Grundart lebt auf mehreren Körpern, verändert durch das Netz der Kartografen: der Krebs von Mira auf Glas gläsern, der Kristalldieb auf Esse glühend. Die Varianten sind Daten (Farbe, Größe, Leuchten, ein Zustand mehr), und der Codex fragt: „Dieselbe Art? Was hat sie verändert?“ So erzählt der Bestand die Wendung (Frage 37, ergänzt Frage 32).
 - **Mira, Pflanzen:** Schirmbaum (Savanne, Wiese), Stufenbaum (feuchter Wald), Kugelbusch, Federpalme (Strand), Leuchtkolben (Waldrand, leuchtet nachts und beim Scan-Puls), Grasbüschel. Bewusst keine Kegel- oder Kugelbäume wie in Benweltall.
-- **Tiere als Hinweis:** Auf jedem Planeten zeigt ein Tierverhalten etwas Nützliches (z. B. graben Dorn-Kriecher nach Wasseradern, die zu einer Ruine führen).
+- **Jede Art verrät etwas:** Auf jedem Planeten zeigt ein Tierverhalten oder eine Pflanzenreaktion etwas Nützliches (z. B. graben Dorn-Kriecher nach Wasseradern, die zu einer Ruine führen). Eine neue Art wird nur gebaut, wenn sie einen Hinweis trägt. Gebaute Arten, die bisher nichts verraten, bekommen einen Hinweis oder werden zu Varianten einer anderen Art.
 - Keine feindlichen Tiere in v1.
 
 ## 10. Rätsel und besondere Orte
