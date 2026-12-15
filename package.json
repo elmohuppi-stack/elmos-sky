@@ -10,8 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "preview": "vite preview",
-    "messung": "node scripts/messung.mjs",
-    "to-games": "bash scripts/to-games.sh"
+    "messung": "node scripts/messung.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"

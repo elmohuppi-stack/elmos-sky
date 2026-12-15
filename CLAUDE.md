@@ -14,7 +14,7 @@ npm run build      # Typprüfung und Build nach dist/
 npm run messung    # Leistung im Chrome messen, Ergebnis in messungen/<version>.json, Vergleich mit der vorigen Version
                    # (mit der Abnahme von Phase 2: Mira → Pip → Mira; nur sie: node scripts/messung.mjs --nur abnahme)
                    # --schonend: mit 60-Hz-Bremse, wenig Last; findet Hänger und nachgebaute Programme (neue_programme)
-npm run to-games   # Build in die Spielesammlung kopieren (../games/games/elmos-sky), danach dort committen und deployen
+# Ausrollen: Push auf main (Server baut selbst, GitHub Actions `deploy`); kein to-games mehr
 node scripts/stil.mjs  # Bildschirmfotos aus dem Stil-Mockup (stil.html) nach docs/stil/, kurzer Lauf ohne Fenster
 node scripts/pflanzen.mjs  # Bildschirmfotos aus dem Pflanzen-Mockup (pflanzen.html) nach docs/pflanzen/
 node scripts/schiff.mjs    # Bildschirmfotos aus dem Schiffs-Mockup (schiff.html) nach docs/schiff/

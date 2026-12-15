@@ -29,13 +29,7 @@ Die vollständige Steuerung steht im Startbildschirm und im [GDD](docs/GDD.md), 
 
 ## Spielesammlung
 
-Das Spiel läuft auch in der Spielesammlung unter `games/elmos-sky/`. Dort liegt nur der fertige Build, mit relativen Pfaden. Aktualisieren:
-
-```bash
-npm run to-games   # baut und ersetzt ../games/games/elmos-sky/ komplett
-```
-
-Danach im Repo `games` committen (in der Nachricht den Commit von hier nennen) und dort deployen.
+Das Spiel läuft unter `https://games.elmarhepp.de/games/elmos-sky/` (Spielesammlung, Adresse unverändert, damit die Spielstände im Browser bleiben). Es wird auf dem Server in einem eigenen Container gebaut: ein Push auf `main` rollt aus (GitHub Actions, Workflow `deploy`), zurück geht es über *Actions → deploy → Run workflow* mit einem älteren Commit. Kein Kopieren in `../games` mehr. Dockerfile, Compose und Workflow liegen in diesem Repo; die Plattform steht in `platform/AUSBAU-NACH-UMZUG.md`, Abschnitt 3a. Das Spiel nutzt relative Pfade (`base: './'`), das muss so bleiben.
 
 Three.js (MIT License). Teile des Terrain-Codes stammen aus dem Schwesterprojekt [Oliversum](https://github.com/elmohuppi-stack/oliversum).
 
