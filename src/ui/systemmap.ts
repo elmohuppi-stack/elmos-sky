@@ -1,7 +1,7 @@
 // The system map (M in space, O from anywhere): the home system from above, the sun in the middle, the planets on
 // their circles, and beside it Mira's neighbourhood with Pip, where the whole system's scale would show nothing. The
-// ship is a small arrowhead. It is the system tab of the menu (ui/menu.ts): the menu's cursor aims at the body under
-// it, a click or T picks the body as the target; the arrow keys step through the list. The ship flies on meanwhile.
+// ship is a small arrowhead. It is the system tab of the menu (ui/menu.ts): the mouse over the map aims at the body
+// under it, a click or T picks the body as the target; the arrow keys step through the list. The ship flies on meanwhile.
 import { Vector3 } from 'three';
 import type { OrbitFrame } from '../universe/orbits';
 import { fmtDistance, fmtDuration } from '../universe/nav';

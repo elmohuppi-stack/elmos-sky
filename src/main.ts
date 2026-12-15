@@ -949,6 +949,27 @@ menu.onShow = (t) => {
     codexView.render();
   } else if (t === 'inventar') inventoryView.render();
 };
+// the menu gives the mouse back: the lock goes while it is open, and the game takes it again when it closes
+menu.onOpenChange = (open) => {
+  if (open) {
+    if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
+  } else if (running && !document.pointerLockElement) {
+    renderer.domElement.requestPointerLock()?.catch?.(() => undefined);
+  }
+};
+// on the pages the mouse is a pointer: the planet map zooms with the wheel, the system map picks with a click
+planetMap.el.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  planetMap.wheel(e.deltaY);
+}, { passive: false });
+sysMap.canvas.addEventListener('mousemove', (e) => sysMap.aim(e.offsetX, e.offsetY));
+sysMap.canvas.addEventListener('click', () => pickHovered());
+/** the body under the system map's pointer (or the platform) becomes the target */
+function pickHovered() {
+  if (!sysMap.hover) return;
+  if (sysMap.hover === PLATFORM_ID) void fastTravel();
+  else pickTarget(sysMap.hover);
+}
 /** the start site's frame of the body underfoot, or null when the body has no start site */
 function planetFrame(): PlaneFrame | null {
   const f = frameOf(body.planet, SITES[body.planet.id] ?? []);
@@ -1312,12 +1333,13 @@ document.getElementById('new-game')!.addEventListener('click', async (e) => {
 });
 renderer.domElement.addEventListener('click', () => {
   sound.init();
-  if (!document.pointerLockElement) renderer.domElement.requestPointerLock()?.catch?.(() => undefined);
+  if (!document.pointerLockElement && !menu.open) renderer.domElement.requestPointerLock()?.catch?.(() => undefined);
 });
 // Esc always ends the pointer lock and cannot be caught, so the pause follows the lock
-document.addEventListener('pointerlockchange', () => {
+/** the lock came, went or was refused: the game runs while it is held, or while the menu is open (the mouse is free there) */
+const lockChanged = () => {
   const locked = document.pointerLockElement === renderer.domElement;
-  running = locked || AUTOSTART;
+  running = locked || AUTOSTART || menu.open;
   if (locked) {
     if (!started) startSequence();
     started = true;
@@ -1337,7 +1359,10 @@ document.addEventListener('pointerlockchange', () => {
   // the same button starts and resumes; the line above it says that the game is paused
   document.getElementById('start-go')!.textContent = started ? 'Pausiert' : '';
   document.getElementById('start-game')!.textContent = started ? 'Weiter' : 'Start';
-});
+};
+document.addEventListener('pointerlockchange', lockChanged);
+// a request the browser refuses (closing the menu with Esc has no click behind it): the game pauses, the start screen shows
+document.addEventListener('pointerlockerror', lockChanged);
 
 // ---------- debug panel ----------
 const debug = new DebugPanel(document.body);
@@ -1750,20 +1775,9 @@ function frame(now: number) {
   const control = running && ready && !boarding && !menu.open && !stationView.open;
   const m = input.mouse();
   if (menu.open) {
-    // the mouse moves the menu's cursor; on the system map the cursor aims at the body under it
-    menu.move(m.dx, m.dy);
-    if (menu.tab === 'system' && (m.dx || m.dy)) {
-      const p = menu.pointIn(sysMap.canvas);
-      sysMap.aim(p.x, p.y);
-    }
     if (menu.tab === 'system' && input.hit('zurueck')) sysMap.step(1);
     if (menu.tab === 'system' && input.hit('vor')) sysMap.step(-1);
-    // a click on a tab or a button of the page is that; else on the system map a click (or T) picks the body
-    const pressed = input.hitKey('Mouse0') ? menu.press() : null;
-    if (menu.tab === 'system' && !pressed && input.hit('ziel') && sysMap.hover) {
-      if (sysMap.hover === PLATFORM_ID) void fastTravel();
-      else pickTarget(sysMap.hover);
-    }
+    if (menu.tab === 'system' && input.hit('ziel')) pickHovered();
   }
   if (menu.open || stationView.open) m.dx = m.dy = 0;
   // T: aim at the body in front of the view; again, or with none in front, the next one (nearest first), then none
@@ -1865,13 +1879,11 @@ function frame(now: number) {
     if (mining && !viewing) mapKnow.find(mining.data.id);
   }
   const near = !inShip && shipPoint(ship, 0, CENTRE_Y, 0, tmp).distanceTo(walker.pos) < BOARD_REACH;
-  // the wheel: the planet map zooms (+ and − too), the codex and the inventory scroll, else the camera
+  // the wheel is the camera's (the menu's pages take their own wheel); + and − zoom the planet map
   if (menu.open && menu.tab === 'planet') {
-    planetMap.wheel(input.wheel());
     if (['Equal', 'BracketRight', 'NumpadAdd'].some((k) => input.hitKey(k))) planetMap.zoomBy(1);
     if (['Minus', 'Slash', 'NumpadSubtract'].some((k) => input.hitKey(k))) planetMap.zoomBy(-1);
-  } else if (menu.open && menu.tab !== 'system') menu.scroll(input.wheel());
-  else if (inShip) shipCam.zoom(input.wheel());
+  } else if (inShip) shipCam.zoom(input.wheel());
   else views.zoom(input.wheel());
   // P: places the next built module on the flat ground ahead (on foot)
   if (control && input.hit('modul')) placeModule();

@@ -149,7 +149,7 @@ Regeln:
 
 ## 8. Browser-Besonderheiten
 
-- **Pointer Lock:** ESC beendet ihn immer und lässt sich nicht abfangen. Das Pausenmenü öffnet sich deshalb beim Ereignis `pointerlockchange`.
+- **Pointer Lock:** ESC beendet ihn immer und lässt sich nicht abfangen. Das Pausenmenü öffnet sich deshalb beim Ereignis `pointerlockchange`. Das Menü (`ui/menu.ts`) gibt die Maus frei, solange es offen ist (`exitPointerLock`), damit der Systemzeiger erscheint und Klicks und Mausrad die Seiten erreichen. Beim Schließen fängt das Spiel die Maus wieder; lehnt der Browser das ab (Esc hat keinen Klick dahinter), pausiert das Spiel mit dem Startbildschirm.
 - **TAB** und andere Tasten mit Standardverhalten werden im Spiel unterdrückt; Cmd-Kombinationen werden nie belegt.
 - **Ton** startet erst nach der ersten Nutzereingabe (Startbildschirm mit dem Knopf „Start“).
 - **Tab im Hintergrund:** Die Schleife pausiert; Zeitsprünge werden auf 100 ms begrenzt.

@@ -115,11 +115,10 @@
       #menu .menu-tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; border-bottom: 1px solid var(--line); padding-bottom: 0.5rem; }
       #menu .menu-tab { font: inherit; font-size: 0.9rem; color: var(--dim); background: none; border: 1px solid transparent; border-radius: 6px; padding: 0.3rem 0.8rem; cursor: pointer; }
       #menu .menu-tab[aria-selected='true'] { color: var(--accent); border-color: var(--accent); }
-      #menu .menu-tab.aim, #menu .menu-tab:hover, #menu .menu-body button.aim, #menu .menu-body label.button.aim { border-color: var(--accent); }
+      #menu .menu-tab:hover, #menu .menu-body button:hover, #menu .menu-body label.button:hover { border-color: var(--accent); }
       #menu [hidden] { display: none !important; }
       #menu .menu-body { position: relative; flex: 1 1 auto; min-height: 0; overflow: auto; margin-top: 0.8rem; }
       #menu .menu-foot { margin: 0.6rem 0 0; color: var(--dim); font-size: 0.78rem; }
-      #menu .menu-cursor { position: fixed; left: 0; top: 0; pointer-events: none; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.7)); }
       #codex { max-width: 44rem; margin: 0 auto; font-size: 0.9rem; line-height: 1.45; }
       #codex h3 { margin: 1.1rem 0 0.4rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); }
       #codex p { margin: 0.2rem 0 0; }
@@ -136,7 +135,7 @@
       #codex summary::-webkit-details-marker { display: none; }
       #codex summary::before { content: '▸'; display: inline-block; width: 1.1rem; color: var(--dim); }
       #codex details[open] > summary::before { content: '▾'; }
-      #codex summary:hover, #codex summary.aim { color: var(--accent); }
+      #codex summary:hover { color: var(--accent); }
       #codex details.codex-e > :not(summary) { padding: 0.4rem 0 0.3rem 1.1rem; }
       #codex details.codex-guess > :not(summary), #codex details.codex-more > .codex-q { margin-left: 1.1rem; }
       #codex details.codex-more > .codex-q { margin-top: 0.4rem; }
