@@ -14,11 +14,12 @@ Vorbereitet (2026-12-15): Bogen mit Ablauf und Notierpunkten in [SPIELTEST_1.md]
 - [ ] 0.2 Zählpunkte notieren: eigene Vermutung vor dem Codex? (S1) · Karte oder Maschine statt Suchen? (S2) · Module gebraucht? (S3) · Abbau nervig? (S7) · Resonanzfeld durch Überlegen oder Probieren? (S6) · vergessene Tasten (S10) · Stillstand über 2 Minuten · „Aha“-Momente
 - [ ] 0.3 Vier Fragen danach: Was verstanden? Was war Arbeit? Was als Nächstes? Was fehlte?
 - [ ] 0.4 Ergebnis als „Spieltest 1“ in die Roadmap; Reihenfolge der Wellen 2 bis 5 hier bestätigen oder ändern
+- [ ] 0.5 (Frage 30) Tasten zusammenlegen, nach der Auswertung von 0.2 (Zahl und vergessene Tasten)
 
 ## Welle 1 – Entscheidungen und Texte (nur Dokumente, plus 1.11)
 
 - [x] 1.1 (S11, 2026-12-15) Regel 6 umformulieren: Ort deterministisch, Zeitabhängiges folgt aus Uhr und Bahn; als Architekturregel führen
-- [ ] 1.2 (S3, S24) Frage 17 entscheiden: Weg 2 (Anlagen der Kartografen wieder anschalten, empfohlen) oder Weg 1 (nur Habitat bleibt); endgültig nach Welle 0
+- [x] 1.2 (2026-12-15, Frage 17: Ja) Gebäude bleiben: Habitat, Lager und Labor sind im Spiel, nicht nur Upgrades. Gelesen als: alle sechs Module bleiben, Weg 1 entfällt (Umbau in 5.7)
 - [ ] 1.3 (S25) Automatik führt nur zu Bekanntem; künstlicher Horizont (H) als Kürzungskandidat, nach Welle 0 entscheiden
 - [x] 1.4 (2026-12-15) (S9) Kamerawertung: im GDD „Entscheidung offen bis Welle 3“, keine neue Arbeit daran
 - [x] 1.5 (2026-12-15) (S10) Tasten zählen, die man zu Fuß braucht; Liste und Zahl ins GDD (Zusammenlegen erst nach Welle 0)
@@ -29,12 +30,12 @@ Vorbereitet (2026-12-15): Bogen mit Ablauf und Notierpunkten in [SPIELTEST_1.md]
 - [x] 1.10 (2026-12-15) (S19) GDD bereinigen: Versionsangaben in die Roadmap, im GDD nur Marken „gebaut“ oder „Vorschlag“
 - [x] 1.11 (2026-12-15) (S21, S1) Regel 1 schärfen (Navigation zu Bekanntem erlaubt); GDD 3 Schritt 3 („Der Spieler zieht einen Schluss, der Codex hält ihn fest“) und Beispiel in GDD 4 ersetzen
 - [x] 1.12 (2026-12-15) (S29) Alter Link zeigt Hinweis „Ort aus einer älteren Welt“ statt falschem Ort; Höhenänderungen bündeln (im Browser prüfen)
-- [x] 1.13 (2026-12-15) (S31) Annahmen der Fragen 25 bis 41 auf „Nein, bis der Plan sie aufruft“; GDD 16 streichen
+- [x] 1.13 (2026-12-15) (S31) Annahmen der Fragen 25 bis 41 auf „Nein, bis der Plan sie aufruft“; GDD 16 streichen. Überholt durch die Entscheidungen zu 14 bis 40 (siehe OPEN_QUESTIONS): dort steht jetzt das Ja, mit Plan-Nummer
 
 ## Welle 2 – Marker-Drift stoppen (S2)
 
 - [x] 2.1 (2026-12-15, 0.1.51) Planetenkarte mit Nebel: nur Gesehenes, Gescanntes und eigene Wege (Spielstand-Version erhöhen, alte Stände lesbar)
-- [ ] 2.2 Landeplattform setzt Landepunkt mit Leitstrahl statt Schnellreise (zurückgestellt: Kürzung, Schnellreise bleibt vorerst)
+- [ ] 2.2 Landeplattform setzt Landepunkt mit Leitstrahl statt Schnellreise. Frage 35: Ja. Zurückgestellt bis Welle 6, Schnellreise bleibt bis dahin
 - [x] 2.3 (2026-12-15, 0.1.54) Scannerstation und Maschine nennen Art und grobe Richtung, keinen Ort; Station markiert nicht mehr dauerhaft (`src/main.ts`, Scan-Puls; `scannerCovers` unverändert, getestet)
 - [x] 2.4 (2026-12-15, 0.1.54) Geprüft: Alle drei offenen Fragen in `src/data/insights.ts` nennen Region oder Orientierung (Südwesten der Stele, Schelf und Flachen, Tiefland auf Glas); keine Lücke gefunden, keine Änderung nötig
 - [ ] **Abnahme:** Testperson findet ein Vorkommen ohne verratende Karte; `npm test` und `npm run typecheck` grün
@@ -51,7 +52,7 @@ Kürzung: erst 2.3 vereinfachen (nur Richtung), dann 2.2 und die Plattform strei
 - [x] 3.6 (S16, 2026-12-15, 0.1.56) Natur als Spur um die Höhle auf Mira: Pflanzen werden bis 220 m um den Eingang violett, leuchtende Pflanzen heller (`Scatter` in `src/world/scatter.ts`). Form-Änderung und Erinnerungen (Frage 41) offen
 - [x] 3.7 (S12, 2026-12-15) Versuch Lissajous-Schrift im Empfänger, nur prüfen. Ergebnis aus dem Code gelesen, nicht gehört und nicht gezeichnet: machbar mit zwei Oszillatoren, einem `ChannelMerger` und je einem `AnalyserNode` pro Kanal (Zeitdaten als X und Y, Linie auf Canvas). Aufwand: ein Tag, wie im Plan. Bauen erst nach der Entscheidung in Frage 31
 - [ ] 3.8 Spieltest zum Versuch: eigener Schluss oder Raten? Wie oft falsche Paare?
-- [ ] **Abnahme:** Entscheidung (ausdehnen, Zwischenform mit drei Sätzen, oder Automatismus ehrlich benennen) in Frage 23 unter „Entschieden“; GDD 4 angepasst
+- [ ] **Abnahme:** Frage 23 ist entschieden (Vorschlag übernommen, unter „Entschieden“). Abnahme nach dem Spieltest 3.8: eigener Schluss statt Raten, und die Vermutung trägt ohne falsche Paare, die man für richtig hält
 
 ## Welle 4 – Jeder Körper anders zu spielen (S4, S5, S6, S22, S27, S28, S30)
 
@@ -86,10 +87,27 @@ Faire Rätsel (S6, S27, S28):
 - [ ] 5.4 (S26) Pflanzen reagieren je Körper anders (Berührung, Wärme, Erschütterung)
 - [ ] 5.5 (S3) Laderaum und Steuerung ersetzen durch Scheinwerfer und Seilwinde; Satz im GDD: „Ein Bauplan ist erst gut, wenn er einen Ort öffnet“
 - [ ] 5.6 (S23) Inventar zu drei Zählern plus Fundstückliste; Lager und Laderaum entfallen (Spielstand umrechnen)
-- [ ] 5.7 (S24) Module nach Entscheidung 1.2 umbauen (Weg 2: Anlagen an festen Orten, Taste P entfällt; Weg 1: nur Habitat)
+- [ ] 5.7 (Frage 17) Module bleiben alle sechs; prüfen, ob die Taste P (Anlagen) nach dem Spieltest bleibt. Kein Umbau nach Weg 1 nötig
 - [ ] 5.8 (S7, Teil 0.1.52: Abbau 2 s, zwei Stück je Mineral, Nachwachsen 30 s) Abbau von etwa 4 s auf etwa 2 s; ein Fund größerer Kristallmengen je Körper durch Verstehen
 - [ ] 5.9 (S13) Brummel wird mit jedem Fragment eigenwilliger; Anlass im GDD 1: das Netz hat den Absturz ausgelöst
+- [ ] 5.10 (Frage 33) Einzeln, je mit eigener Abnahme: Fernrohr im Schiff, Postkarten mit Foto und Ortsadresse, Begleiter von Pip, Gesang in der Tiefe
+- [ ] 5.11 (Frage 26) Energiekristalle in größerer Menge nur nach Verstehen: Lager des Kristalldiebs, Kristalle, die nach einem Ausbruch freiliegen. Gewöhnliche Mineralien bleiben zum Abbauen
 - [ ] **Abnahme:** Artenzahl im GDD deutlich unter 60; Spieler nennt zwei hilfreiche Tiere und weiß nach dem Pulsantrieb in einem Satz, warum er weitermacht
+
+## Welle 6 – Entschieden, aber nach Phase 7 und 8 (Fragen 14 bis 40)
+
+Diese Punkte haben eine Ja-Entscheidung, aber keinen Bau vor den Phasen 7 und 8. Sie ruhen, bis Welle 0 bis 3 abgehakt sind.
+
+- [ ] 6.1 (Frage 19) Echo: die Welt mit schwebenden Felsen als neuer Körper (Phase 8)
+- [ ] 6.2 (Frage 28) Das Netz am Himmel als Zwischenfinale: Lichtlinien im All und nachts vom Boden, die erste zu Esse nach dem Resonanzfeld. Lesart des Ja gegen den Standard „Nein“ bitte bestätigen
+- [ ] 6.3 (Frage 31) Lissajous-Figuren für die Fragmente ab Esse, Figuren der bestehenden Fragmente nachträglich (3.7 ist nur geprüft)
+- [ ] 6.4 (Frage 40) Fotorätsel: Foto mit verschlüsselter Ortsadresse im Link, Freund findet den Ort ohne Server. Lesart des Ja gegen den Standard „Nein“ bitte bestätigen
+- [ ] 6.5 (Frage 39) Brummels Zusammenfassung beim Start nach mehr als einem Tag Pause, aus Codex und offenen Fragen
+- [ ] 6.6 (Frage 27) Zeit vorspulen im Habitat (im Schiff gebaut, 4.11)
+- [ ] 6.7 (Frage 25) Esse: Ausbrüche an Tieren ablesen, die vorher fliehen
+- [ ] 6.8 (Frage 32) Natur als Spur auch um die Anlagen auf Glas und Esse (auf Mira gebaut, 3.6)
+- [ ] 6.9 (Frage 36) Mini-Orbit: Ja gesagt, aber 4.3 hat ihn gestrichen (1885 m Umfang, etwa 150 bis 200 m Sprungweite). Entscheidung nötig: stärkerer Schub als Versuch, oder die Streichung bleibt
+- [ ] 6.10 (Frage 35) Landeplattform als Leitstrahl (2.2), siehe dort
 
 ## Pflege
 

@@ -181,7 +181,7 @@ Dazu die Schutzsysteme als Schlüssel zu den Toren (Abschnitt 5). Die Forschungs
 
 Module werden als fertige Gebäude platziert (P, sechs Meter vor der Figur) und richten sich an der Oberfläche aus. Voraussetzung: genug flacher Boden.
 
-**Stand:** Alle sechs Module sind gebaut, obwohl offen war, ob es in v1 Gebäude geben soll (OPEN_QUESTIONS, Frage 17). Sie bleiben, bis der Spieltest von Kapitel 1 zeigt, ob sie gebraucht werden. Laut Roadmap gehören Labor und Scannerstation zu den ersten Kürzungen.
+**Stand:** Alle sechs Module sind gebaut und bleiben: Gebäude gehören zu v1 (Entscheidung zu Frage 17). Ob Labor und Scannerstation gebraucht werden, zeigt der Spieltest von Kapitel 1. Laut Roadmap gehören sie zu den ersten Kürzungen.
 
 | Modul | Funktion | Verfügbar ab |
 | --- | --- | --- |
@@ -207,6 +207,8 @@ Kein Stromnetz mit Leitungen: Eine Energieanlage versorgt alles im Umkreis von 5
 - Keine feindlichen Tiere in v1.
 
 ## 10. Rätsel und besondere Orte
+
+Geplant nach den Entscheidungen zu den offenen Fragen (Plan Welle 6): das Echo als eigener Körper (Frage 19), das Netz am Himmel als Zwischenfinale (28), Lissajous-Figuren für die Fragmente ab Esse (31) und das Fotorätsel (40).
 
 Ein Haupträtsel pro Körper, jedes nutzt die Regel des Planeten. Jedes Haupträtsel verbindet zwei Beobachtungen an verschiedenen Stellen (Plan 4.12). Jedes Rätsel hat ein sichtbares Gegenstück zu jedem Ton, und es ist ohne Ton lösbar (Plan 4.13): das Resonanzfeld echot seine Reihe, das Observatorium leuchtet, das Schattenzeichen ist im Schatten zu lesen. Jedes Haupträtsel vor Esse gibt ein Signal-Fragment, zusammen **fünf**: das erste Echo (Mira), Dorns Signal (gefunden über das Observatorium auf Pip), die wandernden Schatten (Dorn), das Resonanzfeld (Glas) und die Pilzhöhle (Mycelia). Das Rätsel in Miras Tiefe gibt einen Hinweis, kein Fragment. Gebaut sind die ersten vier (Roadmap, Phase 6).
 

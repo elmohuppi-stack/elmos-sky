@@ -1,6 +1,6 @@
 # Offene Fragen
 
-Stand: 2026-12-15 (Entscheidungen von Elmar zu 14 bis 40 eingetragen; offen bleiben 12 und 41) (Fragen 23 bis 33 aus der kritischen Prüfung des GDD, 34 bis 41 aus der zweiten Prüfung; davor Antworten zu Lizenz, Ende, Gebäuden und Mycelia, Neuausrichtung, siehe [VISION.md](VISION.md))
+Stand: 2026-12-15 (Entscheidungen zu 14 bis 40 eingetragen, Wortlaut nach dem Vorschlag der Frage; offen bleiben 12 und 41) (Fragen 23 bis 33 aus der kritischen Prüfung des GDD, 34 bis 41 aus der zweiten Prüfung; davor Antworten zu Lizenz, Ende, Gebäuden und Mycelia, Neuausrichtung, siehe [VISION.md](VISION.md))
 
 Die Dokumente treffen an diesen Stellen eine Annahme. Jede Annahme lässt sich ändern, solange die genannte Phase noch nicht begonnen hat.
 
@@ -17,13 +17,9 @@ Die Dokumente treffen an diesen Stellen eine Annahme. Jede Annahme lässt sich �
 | Frage | Entscheidung | Datum |
 | --- | --- | --- |
 | 12, 29 | Relais: beide Wahlen haben einen Preis und einen Gewinn; das prozedurale Universum ist nach beiden erreichbar, nicht als Lohn einer Wahl (Plan 1.6, GDD 1) | 2026-12-15 |
-| 34 | Das Netz erwacht durch einen wieder angeschlossenen Kontakt auf Esse (Erosion), erzählt als Fragment (Plan 1.7, GDD 1) | 2026-12-15 |
 | – | Kapitel 1 endet mit der Erkenntnis „Das Gerät auf Glas“; das Resonanzfeld auf Glas gehört nicht zur Abnahme (Plan 1.8, GDD 1, VISION, Roadmap) | 2026-12-15 |
-| 25 | Glas: Kälte mit Wärme zum Mitnehmen; Mycelia: leise gehen, Sporen bleiben still; das Tor zu Esse braucht keine Mycelia-Proben (Plan 1.9, GDD 2, 5) | 2026-12-15 |
 | – | Regel 1 geschärft: Navigation zu Bekanntem ist erlaubt, kein Marker auf Ungefundenes; GDD 3 und 4 angepasst (Plan 1.11, VISION) | 2026-12-15 |
 | – | Regel 6 als Architekturregel geführt; Designregel 6 heißt „Dieselbe Welt für alle“ (Plan 1.1, VISION, Architektur) | 2026-12-15 |
-| 30 | Zu Fuß braucht man zwölf Tasten, sieben sind Komfort oder Sonderfall; Zusammenlegen erst nach Welle 0 (Plan 1.5, GDD 12) | 2026-12-15 |
-| 40 | Die Wertung der Fotos bleibt ohne neue Arbeit bis Welle 3 (Plan 1.4, GDD 4) | 2026-12-15 |
 | 25–41 | Annahmen der Fragen 28, 33, 40, 41 auf „Nein, bis der Plan sie aufruft“; GDD 16 entfernt, Liste steht nur hier (Plan 1.13) | 2026-12-15 |
 | Lizenz? (früher Frage 4) | **GNU GPL-3.0-or-later** (Datei `LICENSE`, Feld `license` in `package.json`, Abschnitt in der README). Three.js (MIT) ist kompatibel. Code aus Oliversum: Oliversum hat noch keine Lizenz. Der Code aus Oliversum im Spiel steht damit unter GPL; ob Oliversum selbst eine bekommt, ist eine eigene Entscheidung | 2026-12-13 |
 | Gestaffelte Veröffentlichung (v1.0 = Mira, Pip, Dorn; Glas und Esse später)? | **Ja** | 2026-12-13 |
@@ -52,28 +48,32 @@ Die Dokumente treffen an diesen Stellen eine Annahme. Jede Annahme lässt sich �
 | Code aus Oliversum übernehmen oder neu schreiben? | Teile kopieren und vereinfachen (siehe [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md), Abschnitt 11), kein gemeinsames Paket | 2026-12-07 |
 | WebGL oder WebGPU? (früher Frage 5) | **WebGL bis mindestens v1.0**, mit `WebGLRenderer` und Shadern in GLSL. Geomorphing, Himmel und Atmosphärenrand lassen sich so fast unverändert aus Oliversum übernehmen; mit `WebGPURenderer` und TSL müsste jedes dieser Teile neu geschrieben werden. Neu prüfen erst, wenn eine Messung zeigt, dass WebGL nicht reicht | 2026-12-08 |
 | Treibstoff und Bahnmechanik wie in Oliversum? | Nein. Sie dienen dem Können beim Fliegen, nicht dem Verstehen, und widersprächen der Regel „kein Grind“ | 2026-12-07 |
-| 14 | Ja: die Wendung ist eigen genug (Standard bestätigt; nach Spieltest weiter prüfen) (zur Frage: **Eigenständigkeit gegenüber Outer Wilds:** Ist die Wendung mit den zurückgezogenen Kartografen eigen genug, oder erinnert sie zu sehr an Outer …) | 2026-12-15 |
-| 17 | Ja: auch Gebäude (Habitat, Lager, Labor) bleiben im Spiel, nicht nur Upgrades (zur Frage: **Gebäude (Basenbau):** Sollen Gebäude wie Habitat, Lager und Labor aufgestellt werden, oder reichen Upgrades am Schiff? Empfehlung: nur Upgrades in v1, …) | 2026-12-15 |
-| 19 | Ja: das Echo mit schwebenden Felsen kommt (Phase 8; neuer Körper, siehe Hinweis im Plan) (zur Frage: **Echo:** Die geheimnisvolle Welt mit schwebenden Felsen (Mycelia ist entschieden). Ja oder …) | 2026-12-15 |
-| 22 | Ja: die Tiefe lohnt sich; Tauchen bleibt (Plan 4.8 gebaut, 0.1.63) (zur Frage: **Lohnt sich die Tiefe?** Bleibt es beim Flachwasser, wenn sich Tauchen nicht gut …) | 2026-12-15 |
-| 23 | Ja: Vorschlag übernommen (Vermutung statt Automatismus, Bestätigung in der Welt) (zur Frage: **Wer versteht: der Codex oder der Spieler?** **Versuch gebaut (0.1.55, Plan 3.1/3.3): auf Mira ist „Die Linien der Stele“ eine Vermutung, die der Spieler im …) | 2026-12-15 |
-| 24 | Ja: Mycelia vor Esse (zur Frage: **Mycelia vor Esse?** Esse trägt das Relais und das Ende; Mycelia stand dahinter. Das GDD setzt Mycelia seit 14.12.2026 vor Esse. Die Bauphase 8b darf trotzdem …) | 2026-12-15 |
-| 25 | Ja: Vorschlag übernommen (Dorn von Schatten zu Schatten, Glas mit Wärme) (zur Frage: **Jede Gefahr anders spielen?** Hitze, Kälte, Atemluft, Sporen und Asche sind derselbe Balken. Vorschlag: Dorn = von Schatten zu Schatten (gebaut), Glas = …) | 2026-12-15 |
-| 26 | Ja: Vorschlag übernommen (Energiekristalle in größerer Menge nur nach Verstehen) (zur Frage: **Seltene Ressourcen durch Verstehen?** Wissen und Material sperren doppelt. Vorschlag: Gewöhnliche Mineralien bleiben zum Abbauen; Energiekristalle in …) | 2026-12-15 |
-| 27 | Ja: Vorschlag übernommen (Zeit vorspulen im Schiff und im Habitat) (zur Frage: **Zeit vorspulen?** Tag von 20 Minuten, Schattenfenster von 70 s, Ausbrüche alle 15 Minuten. Vorschlag: Im gelandeten Schiff oder im Habitat eine Uhrzeit …) | 2026-12-15 |
-| 28 | Ja: Vorschlag übernommen (Netz am Himmel als Zwischenfinale; Phase 7) (zur Frage: **Das Netz am Himmel als Zwischenfinale von Kapitel 1?** Jede eingeschaltete Anlage der Kartografen zieht eine schwache Lichtlinie zu den anderen Körpern, …) | 2026-12-15 |
-| 29 | Ja: Vorschlag übernommen (weiterspielen nach dem Ende ohne neue Rätsel) (zur Frage: **Nach dem Ende weiterspielen?** Die Wahl am Relais ändert globale Werte der Welt (Farbsättigung, Pflanzendichte, neue Arten nahe den Anlagen, Himmel, …) | 2026-12-15 |
-| 30 | Ja: Vorschlag übernommen (Tastenbelegung wird zusammengelegt) (zur Frage: **Weniger Tasten?** Über zwanzig Tasten; E hat drei Aufgaben. Vorschläge: Foto mit R macht zugleich die Analyse, wenn man nahe genug ist; M allein reicht als …) | 2026-12-15 |
-| 31 | Ja: Vorschlag übernommen (Lissajous-Schrift; Phase 7) (zur Frage: **Die Schrift der Kartografen als Lissajous-Figuren?** Jedes Signal ist ein Ton aus zwei Frequenzen; der Empfänger zeichnet ihn als Figur (Web Audio, …) | 2026-12-15 |
-| 32 | Ja: Vorschlag übernommen (Natur als Spur zum Netz) (zur Frage: **Natur als Spur zum Netz?** Je näher eine Anlage der Kartografen, desto stärker verändert sind Pflanzen und Tiere (Farbe, Form, Leuchten; ein Wert nach …) | 2026-12-15 |
-| 33 | Ja: Vorschlag übernommen (kleine Ideen, einzeln nach Welle 5) (zur Frage: **Kleine Ideen:** Ein **Fernrohr** im Schiff zeigt andere Körper vorab (Ausbrüche auf Esse, Polarlicht auf Glas), Neugier ohne Marker. **Postkarten**: das Foto …) | 2026-12-15 |
-| 34 | Ja: Vorschlag übernommen (Brummels Texte je Fragment) (zur Frage: **Warum geht den Spieler das Signal etwas an?** Nach dem Pulsantrieb fehlt ein persönlicher Anlass. Vorschlag ohne Zeitdruck: Das erwachende Netz hat den …) | 2026-12-15 |
-| 35 | Ja: Vorschlag übernommen (Karte mit Nebel, Landeplattform als Leitstrahl) (zur Frage: **Drift zu Markern stoppen?** Maschine (Vorkommen durch den Boden), Scannerstation (alles in 500 m), Planetenkarte (alles ohne Nebel) und Landeplattform …) | 2026-12-15 |
-| 36 | Ja: Gezeiten auf Mira; Mini-Orbit als Versuch (siehe Hinweis im Plan) (zur Frage: **Eigene Regeln für Mira und Pip?** Aus den vorhandenen Bahnen: **Gezeiten** auf Mira durch Pip (Wasserspiegel als Funktion der Zeit; bei Ebbe liegen Watt, …) | 2026-12-15 |
-| 37 | Ja: Vorschlag übernommen (veränderte Grundarten statt neuer Arten) (zur Frage: **Veränderte Arten statt neuer Arten?** Rund 60 Arten sind bei 5 Stunden pro Woche zu viel. Vorschlag: Grundarten wandern über die Körper und sind dort durch …) | 2026-12-15 |
-| 38 | Ja: Vorschlag übernommen (Laderaum und Steuerung ersetzen) (zur Frage: **Laderaum und Steuerung ersetzen?** Der Laderaum lohnt ohne Gewichte kaum, die Steuerung belohnt Fliegen als Können (Oliversum). Vorschlag: Scheinwerfer …) | 2026-12-15 |
-| 39 | Ja: Vorschlag übernommen (Brummels Hinweise in drei Stufen) (zur Frage: **Hinweisstufen und Wiedereinstieg?** Brummel hilft in drei Stufen am Ort eines Rätsels, jede nach einigen Minuten ohne Fortschritt: Richtung, Beobachtung, …) | 2026-12-15 |
-| 40 | Ja: Vorschlag übernommen (Fotorätsel; siehe Hinweis im Plan) (zur Frage: **Wozu die Wertung der Fotos?** Vorschlag Fotorätsel: Ein Foto trägt die Ortsadresse verschlüsselt im Link. Ein Freund sieht nur das Bild und muss den Ort im …) | 2026-12-15 |
+| 34 (Plan 1.7) | Das Netz erwacht durch einen wieder angeschlossenen Kontakt auf Esse (Erosion), erzählt als Fragment (GDD 1) | 2026-12-15 |
+| 25 (Plan 1.9) | Glas: Kälte mit Wärme zum Mitnehmen; Mycelia: leise gehen, Sporen bleiben still; das Tor zu Esse braucht keine Mycelia-Proben (GDD 2, 5) | 2026-12-15 |
+| 30 (Plan 1.5) | Zu Fuß braucht man zwölf Tasten, sieben sind Komfort oder Sonderfall; Zusammenlegen erst nach Welle 0 (GDD 12) | 2026-12-15 |
+| 40 (Plan 1.4) | Die Wertung der Fotos bleibt ohne neue Arbeit bis Welle 3 (GDD 4) | 2026-12-15 |
+| 14 | Ja: die Wendung mit den zurückgezogenen Kartografen ist eigen genug. Nach dem Spieltest (Welle 0) weiter prüfen | 2026-12-15 |
+| 17 | Ja, auch Gebäude (Habitat, Lager, Labor) bleiben im Spiel. Lesart: alle sechs Module bleiben (Plan 1.2, 5.7) | 2026-12-15 |
+| 19 | Ja: das Echo mit den schwebenden Felsen kommt, als neue Welt in Phase 8 (Plan 6.1) | 2026-12-15 |
+| 22 | Ja: die Tiefe lohnt sich, Tauchen bleibt. Gebaut als Plan 4.8 (0.1.63) | 2026-12-15 |
+| 23 | Ja, Vorschlag übernommen: der Codex sammelt Beobachtungen, der Spieler legt zwei Einträge zusammen (Vermutung), die Welt bestätigt. Auf Mira gebaut (3.1 bis 3.3); Ausweitung nach dem Spieltest 3.8 | 2026-12-15 |
+| 24 | Ja: Mycelia vor Esse in der Reihenfolge des Spiels. Die Bauphase 8b darf nach Esse kommen, das Relais wird dann zuletzt fertig | 2026-12-15 |
+| 25 | Ja: Dorn von Schatten zu Schatten (gebaut), Glas mit Wärme zum Mitnehmen oder Wärmequellen (4.4 gebaut), Esse Ausbrüche an fliehenden Tieren ablesen (Plan 6.7), Mycelia leise gehen (1.9). Glas und Esse ab den Phasen 7 und 8 | 2026-12-15 |
+| 26 | Ja, Vorschlag übernommen: gewöhnliche Mineralien bleiben zum Abbauen, Energiekristalle in größerer Menge nur nach Verstehen (Plan 5.11) | 2026-12-15 |
+| 27 | Ja, Vorschlag übernommen: im gelandeten Schiff eine Uhrzeit wählen. Schiff gebaut (Plan 4.11, Taste Z). Habitat offen (Plan 6.6) | 2026-12-15 |
+| 28 | Ja: das Netz am Himmel als Zwischenfinale von Kapitel 1, jede Anlage zieht eine Lichtlinie zu den anderen Körpern. Lesart: das ist das Gegenteil des Standards „Nein, bis der Plan sie aufruft“, bitte prüfen (Plan 6.2) | 2026-12-15 |
+| 29 | Ja: nach beiden Wahlen am Relais erreichbar, die Welt bleibt ohne neue Rätsel erkundbar (Plan 1.6, Umsetzung Phase 8) | 2026-12-15 |
+| 30 | Ja, Vorschlag übernommen: Foto mit R macht zugleich die Analyse (3.4 gebaut); M allein als Karte, die Systemkarte als Reiter darin. Zusammenlegen nach Welle 0 (Plan 0.5) | 2026-12-15 |
+| 31 | Ja: die Schrift der Kartografen als Lissajous-Figuren, für die Fragmente ab Esse prüfen; bestehende Fragmente bekommen ihre Figur nachträglich. Bisher nur aus dem Code geprüft (3.7), Umsetzung Plan 6.3 | 2026-12-15 |
+| 32 | Ja, Vorschlag übernommen: Natur als Spur zum Netz, zuerst um die Höhle auf Mira (3.6 gebaut) | 2026-12-15 |
+| 33 | Ja: Fernrohr, Postkarten, Begleiter von Pip und Gesang in der Tiefe, je einzeln nach Welle 5 (Plan 5.10). Zu jedem Tonrätsel gehört ein sichtbares Gegenstück (4.13 gebaut) | 2026-12-15 |
+| 34 | Ja, Vorschlag übernommen: das Netz hat den Absturz ausgelöst, Brummel wird mit jedem Fragment eigenwilliger, seine Texte in src/data/brummel.ts bekommen je Fragment eine Stufe (Plan 1.7, 5.9) | 2026-12-15 |
+| 35 | Ja: Karte zeigt nur Gesehenes (2.1 gebaut), Scanner und Station zeigen Eigenschaften statt Lage (2.3 gebaut), die Landeplattform wird ein Leitstrahl (Plan 2.2, zurückgestellt, wieder offen) | 2026-12-15 |
+| 36 | Ja: Gezeiten auf Mira (4.2 gebaut), Finsternisse durch Pip (4.1 gebaut). Der Mini-Orbit ist als Versuch angenommen, widerspricht aber der Rechnung in 4.3 (gestrichen). Offen: Plan 6.9 | 2026-12-15 |
+| 37 | Ja, Vorschlag übernommen: Grundarten wandern über die Körper und sind dort durch das Netz verändert, ab Glas. Robbe und Eisrabe bleiben eigene Arten (Plan 5.2) | 2026-12-15 |
+| 38 | Ja, Vorschlag übernommen: Laderaum und Steuerung ersetzen durch Scheinwerfer und Seilwinde (Plan 5.5) | 2026-12-15 |
+| 39 | Ja, Vorschlag übernommen: Brummel hilft in drei Stufen, nach 4 Minuten ohne Fortschritt, dann alle 3 Minuten (4.10 gebaut). Die Zusammenfassung nach einem Tag Pause ist offen (Plan 6.5) | 2026-12-15 |
+| 40 | Ja: Fotorätsel, ein Foto trägt die Ortsadresse verschlüsselt im Link, ein Freund findet den Ort im eigenen Spiel, ohne Server. Lesart: das ist das Gegenteil des Standards „Nein“, bitte prüfen (Plan 6.4) | 2026-12-15 |
 
 ## Bewusst vertagt
 
