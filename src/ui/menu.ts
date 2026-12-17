@@ -1,11 +1,11 @@
-// The menu on screen: one card with six tabs, the codex (TAB), the planet map (M on a planet), the system map (M in
-// space, O from anywhere), the inventory (K), the research station (I, landed in the ship) and the help (1 to 6). A key shows its tab, the key of the open tab closes the menu, another
+// The menu on screen: one card with seven tabs, the codex (TAB), the planet map (M on a planet), the system map (M in
+// space, O from anywhere), the inventory (K), the research station (I, landed in the ship) the help and the game (pause, settings; 1 to 7). A key shows its tab, the key of the open tab closes the menu, another
 // key switches the tab. The tabs also switch with ← → (or A D) and 1 to 4, and with a click. While the menu is open the
 // game lets go of the mouse (main.ts), so the system cursor shows and the pages get clicks and wheel like any page. Esc closes the menu.
 // The pages are plain DOM elements (ui/codex.ts, planetmap.ts, systemmap.ts, inventory.ts); main.ts fills them. While
 // the menu is open the game takes no keys but its own, and the ship flies on.
 
-export type MenuTab = 'codex' | 'planet' | 'system' | 'inventar' | 'forschung' | 'hilfe';
+export type MenuTab = 'codex' | 'planet' | 'system' | 'inventar' | 'forschung' | 'hilfe' | 'spiel';
 
 /** the tabs in their order, with their names */
 export const MENU_TABS: { id: MenuTab; label: string }[] = [
@@ -15,6 +15,7 @@ export const MENU_TABS: { id: MenuTab; label: string }[] = [
   { id: 'inventar', label: 'Inventar' },
   { id: 'forschung', label: 'Forschung' },
   { id: 'hilfe', label: 'Hilfe' },
+  { id: 'spiel', label: 'Spiel' },
 ];
 
 /** the tab dir steps from `current` (−1 left, +1 right) among the available ones; the ends wrap round */
@@ -69,7 +70,7 @@ export class Menu {
     }
     const foot = document.createElement('p');
     foot.className = 'menu-foot';
-    foot.textContent = '← → oder A D wechseln den Reiter · 1 bis 6 · Mit der Maus auf einen Reiter klicken · Esc schließt';
+    foot.textContent = '← → oder A D wechseln den Reiter · 1 bis 7 · Mit der Maus auf einen Reiter klicken · Esc schließt';
     card.append(bar, this.body, foot);
     this.el.append(card);
     parent.append(this.el);

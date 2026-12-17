@@ -54,7 +54,7 @@ import { Caustics } from './render/caustics';
 import { DISC_FROM, Sky, type LocalSky } from './render/sky';
 import { FishSchool, findSchoolSpot } from './world/fish';
 import { Codex } from './systems/codex';
-import { closeGuide, initGuide, labelKeys } from './ui/guide';
+import { closeGuide, initGuide } from './ui/guide';
 import { KeySettings } from './ui/keysettings';
 import { clearSave, loadCodex, loadDeposits, loadInventory, saveCodex, saveDeposits, saveInventory } from './save/store';
 import { Inventory } from './systems/inventory';
@@ -941,7 +941,15 @@ const planetMap = new PlanetMap();
 /** the menu (TAB, K, M, O): its tabs are the codex, the planet map, the system map and the inventory (ui/menu.ts).
  * While it is open the game takes no keys but the menu's own */
 const helpView = new HelpView(() => keymap);
-const menu = new Menu(document.body, { codex: codexView.el, planet: planetMap.el, system: sysMap.el, inventar: inventoryView.el, forschung: stationView.el, hilfe: helpView.el });
+/** the game tab (pause): Weiter, Neu beginnen, the start place, the settings and the keys. The settings and the start
+ * place are the start screen's own elements; they move here once the game has started (mountGamePage) */
+const gamePage = document.createElement('div');
+gamePage.id = 'spiel';
+gamePage.innerHTML = `<div data-home><h2>Spiel pausiert</h2>
+  <div class="btns"><button type="button" class="btn primary" id="spiel-weiter">Weiter</button><button type="button" class="btn" id="spiel-neu">Neu beginnen</button></div>
+  <div id="spiel-slot"></div>
+  <p class="note">F2 öffnet das Debug-Panel. Esc pausiert das Spiel und öffnet diesen Reiter.</p></div>`;
+const menu = new Menu(document.body, { codex: codexView.el, planet: planetMap.el, system: sysMap.el, inventar: inventoryView.el, forschung: stationView.el, hilfe: helpView.el, spiel: gamePage });
 menu.available = (t) => (t !== 'planet' || planetFrame() !== null) && (t !== 'forschung' || stationUsable());
 menu.onShow = (t) => {
   if (t === 'codex') {
@@ -950,6 +958,8 @@ menu.onShow = (t) => {
   } else if (t === 'inventar') inventoryView.render();
   else if (t === 'forschung') stationView.render();
   else if (t === 'hilfe') helpView.refresh();
+  // the game tab pauses the game (the world stands still, no sound); every other tab lets it run
+  syncRunning();
 };
 // the menu gives the mouse back: the lock goes while it is open, and the game takes it again when it closes
 menu.onOpenChange = (open) => {
@@ -1236,9 +1246,7 @@ initGuide();
 new KeySettings(el('keys'), keymap, () => {
   settings.keys = keymap.changed();
   saveSettings(settings);
-  labelKeys(keymap);
 });
-labelKeys(keymap);
 
 // the links on the start screen (back to the game collection, legal notice) must not start the game
 for (const a of startEl.querySelectorAll('a')) a.addEventListener('click', (e) => e.stopPropagation());
@@ -1247,15 +1255,19 @@ for (const a of startEl.querySelectorAll('a')) a.addEventListener('click', (e) =
 // takes one there at once and brings the main view back; the call for help brings one back to the place picked last
 const bodyNames = new Map(Object.values(PLANETS).map((p) => [p.id, p.name] as const));
 const spotsEl = el<HTMLDivElement>('spots'), whereEl = el<HTMLElement>('start-where');
-const mainEl = el<HTMLDivElement>('start-main'), placesEl = el<HTMLDivElement>('orte');
+const placesEl = el<HTMLDivElement>('orte');
 /** the page of the places replaces the main view of the start screen */
 function openPlaces() {
-  mainEl.hidden = true;
+  homeOfPlaces().hidden = true;
   placesEl.hidden = false;
 }
 function closePlaces() {
   placesEl.hidden = true;
-  mainEl.hidden = false;
+  homeOfPlaces().hidden = false;
+}
+/** the main view the page of the places replaces: the game tab's once the places are there, else the start screen's */
+function homeOfPlaces(): HTMLElement {
+  return document.querySelector<HTMLElement>(gamePage.contains(placesEl) ? '#spiel [data-home]' : '#start-main')!;
 }
 el<HTMLButtonElement>('open-orte').addEventListener('click', (e) => {
   e.stopPropagation();
@@ -1326,8 +1338,7 @@ function startSequence() {
   note(BRUMMEL.steuerung, 'info', 7000);
 }
 /** Neu beginnen (Hauptmenü): the save game is deleted after a question, and the page starts again */
-document.getElementById('new-game')!.addEventListener('click', async (e) => {
-  e.stopPropagation();
+async function newGame() {
   if (!confirm('Den Spielstand löschen und neu beginnen? Codex, Inventar und Forschung gehen verloren.')) return;
   await clearSave();
   try {
@@ -1336,36 +1347,67 @@ document.getElementById('new-game')!.addEventListener('click', async (e) => {
     // nothing to remove
   }
   location.reload();
+}
+document.getElementById('new-game')!.addEventListener('click', (e) => {
+  e.stopPropagation();
+  void newGame();
 });
 renderer.domElement.addEventListener('click', () => {
   sound.init();
   if (!document.pointerLockElement && !menu.open) renderer.domElement.requestPointerLock()?.catch?.(() => undefined);
 });
 // Esc always ends the pointer lock and cannot be caught, so the pause follows the lock
-/** the lock came, went or was refused: the game runs while it is held, or while the menu is open (the mouse is free there) */
+/** whether the game runs: while the mouse is locked, or while a tab of the menu but the game tab is open (the mouse is free there) */
+function syncRunning() {
+  const locked = document.pointerLockElement === renderer.domElement;
+  running = locked || AUTOSTART || (menu.open && menu.tab !== 'spiel');
+  sound.setPaused(!running);
+  // the start screen shows only before the first start; the pause is the menu's game tab
+  startEl.classList.toggle('hidden', running || started);
+  hud.classList.toggle('hidden', !running);
+}
+/** the settings and the start place move from the start screen into the game tab, once */
+let gameMounted = false;
+function mountGamePage() {
+  if (gameMounted) return;
+  gameMounted = true;
+  const slot = document.getElementById('spiel-slot')!;
+  const where = startEl.querySelector('.where')!;
+  slot.append(where, el('settings'), startEl.querySelector('.set-keys')!);
+  gamePage.append(el('orte'));
+  // the places replace the main view of the tab, as they replaced the start screen's
+  closePlaces();
+}
+/** the lock came, went or was refused: the game runs while it is held, or while a tab but the game tab is open; with
+ * no lock after the first start (Esc, a refused request) the game tab opens: that is the pause */
 const lockChanged = () => {
   const locked = document.pointerLockElement === renderer.domElement;
-  running = locked || AUTOSTART || menu.open;
   if (locked) {
     if (!started) startSequence();
     started = true;
+    mountGamePage();
     // a control on the start screen keeps the focus otherwise, and the game's keys would change it
     (document.activeElement as HTMLElement | null)?.blur?.();
+    if (menu.open && menu.tab === 'spiel') menu.close();
   }
-  sound.setPaused(!running);
-  if (!running) menu.close();
-  startEl.classList.toggle('hidden', running);
+  syncRunning();
+  if (!locked && started && !menu.open) {
+    menu.show('spiel');
+    return;
+  }
   // back to the start screen's main view the next time it shows
   if (running) {
     closeGuide();
     closePlaces();
   }
-  // the start screen (also the pause screen) has the room; the info box would sit over its text
-  hud.classList.toggle('hidden', !running);
-  // the same button starts and resumes; the line above it says that the game is paused
-  document.getElementById('start-go')!.textContent = started ? 'Pausiert' : '';
-  document.getElementById('start-game')!.textContent = started ? 'Weiter' : 'Start';
 };
+if (started) mountGamePage(); // ?autostart skips the start screen
+document.getElementById('spiel-weiter')!.addEventListener('click', () => {
+  sound.init();
+  menu.close();
+  renderer.domElement.requestPointerLock()?.catch?.(() => undefined);
+});
+document.getElementById('spiel-neu')!.addEventListener('click', () => void newGame());
 document.addEventListener('pointerlockchange', lockChanged);
 // a request the browser refuses (closing the menu with Esc has no click behind it): the game pauses, the start screen shows
 document.addEventListener('pointerlockerror', lockChanged);
@@ -1751,7 +1793,7 @@ function frame(now: number) {
   // the menu: TAB the codex, K the inventory, M the planet map (in space the system map), O the system map from anywhere.
   // A key shows its tab, the key of the open tab closes the menu, another key switches the tab. ← → (A D) and 1 to 4
   // switch the tab inside, Esc closes; while a text field has the keys (renaming an entry), the menu keeps out of the way
-  if (running && started && !menu.typing()) {
+  if ((running || menu.open) && started && !menu.typing()) {
     const canOpen = ready && !boarding;
     const show = (t: MenuTab) => {
       if (menu.open || canOpen) menu.toggle(t);
@@ -1774,7 +1816,8 @@ function frame(now: number) {
       MENU_TABS.forEach((t, i) => {
         if (input.hitKey(`Digit${i + 1}`)) menu.show(t.id);
       });
-      if (input.hitKey('Escape')) menu.close();
+      // Esc closes the menu; on the game tab (the pause) it does nothing: the browser takes the mouse lock back only on a click (Weiter)
+      if (input.hitKey('Escape') && menu.tab !== 'spiel') menu.close();
     }
   }
   const control = running && ready && !boarding && !menu.open;

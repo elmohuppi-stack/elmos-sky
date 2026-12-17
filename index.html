@@ -45,21 +45,21 @@
       #start .sub { color: var(--dim); margin: 0.2rem 0 1.2rem; }
       #start .go { margin-top: 0.8rem; color: var(--dim); font-size: 0.9rem; }
       #start .go:empty { display: none; }
-      #start .where { margin-top: 0.9rem; color: var(--dim); font-size: 0.95rem; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
-      #start .where b { color: var(--text); font-weight: 600; }
-      #start .sub-head { margin: 0.2rem 0 0.8rem; color: var(--dim); }
-      #start .spots { margin-top: 0.8rem; }
-      #start .spots h3 { margin: 0.7rem 0 0.3rem; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
-      #start .spots .row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-      #start .spot { font-size: 0.88rem; }
-      #start .spot.on { border-color: var(--accent); color: var(--accent); }
+      #start .where, #spiel .where { margin-top: 0.9rem; color: var(--dim); font-size: 0.95rem; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+      #start .where b, #spiel .where b { color: var(--text); font-weight: 600; }
+      #start .sub-head, #spiel .sub-head { margin: 0.2rem 0 0.8rem; color: var(--dim); }
+      #start .spots, #spiel .spots { margin-top: 0.8rem; }
+      #start .spots h3, #spiel .spots h3 { margin: 0.7rem 0 0.3rem; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+      #start .spots .row, #spiel .spots .row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+      #start .spot, #spiel .spot { font-size: 0.88rem; }
+      #start .spot.on, #spiel .spot.on { border-color: var(--accent); color: var(--accent); }
       #start .version { margin-top: 1rem; color: var(--dim); font-size: 0.8rem; }
       #start .btns { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.6rem; }
-      #start .btn, #guide .btn { font: inherit; color: var(--text); background: rgba(10, 18, 28, 0.6); border: 1px solid var(--line); border-radius: 8px; padding: 0.4rem 0.9rem; cursor: pointer; }
-      #start .btn:hover, #guide .btn:hover, #guide .tab:hover { border-color: var(--accent); }
-      #start .btn.primary { color: var(--accent); border-color: var(--accent); font-weight: 600; min-width: 7.5rem; }
-      #start .btn.primary:hover { background: rgba(20, 60, 70, 0.6); }
-      #start .btn.small { font-size: 0.85rem; padding: 0.2rem 0.6rem; }
+      #start .btn, #spiel .btn, #guide .btn { font: inherit; color: var(--text); background: rgba(10, 18, 28, 0.6); border: 1px solid var(--line); border-radius: 8px; padding: 0.4rem 0.9rem; cursor: pointer; }
+      #start .btn:hover, #spiel .btn:hover, #guide .btn:hover, #guide .tab:hover { border-color: var(--accent); }
+      #start .btn.primary, #spiel .btn.primary { color: var(--accent); border-color: var(--accent); font-weight: 600; min-width: 7.5rem; }
+      #start .btn.primary:hover, #spiel .btn.primary:hover { background: rgba(20, 60, 70, 0.6); }
+      #start .btn.small, #spiel .btn.small { font-size: 0.85rem; padding: 0.2rem 0.6rem; }
       #guide .guide-head, #orte .guide-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
       #guide .guide-head h2, #orte .guide-head h2 { margin: 0; font-size: 1.1rem; letter-spacing: 0.08em; }
       #guide .tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.9rem 0 0.6rem; border-bottom: 1px solid var(--line); padding-bottom: 0.5rem; }
@@ -203,6 +203,10 @@
       #planetmap .dim { color: var(--dim); }
       #planetmap .foot { margin-top: 0.6rem; font-size: 0.8rem; }
       @media (max-width: 47rem) { #sysmap { grid-template-columns: 1fr; } #sysmap .sysmap-list { display: none; } }
+      #spiel { max-width: 40rem; font-size: 0.92rem; }
+      #spiel [data-home] > h2 { margin: 0 0 0.6rem; letter-spacing: 0.08em; }
+      #spiel .btns { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.4rem 0 0.8rem; }
+      #spiel .note { color: var(--dim); font-size: 0.8rem; margin: 0.8rem 0 0; }
       #fps { position: fixed; left: 0.8rem; top: 0.6rem; padding: 0.2rem 0.5rem; background: var(--panel); border-radius: 6px; font: 12px ui-monospace, monospace; pointer-events: none; }
       #version { position: fixed; right: 0.6rem; bottom: 0.4rem; color: rgba(255, 255, 255, 0.55); font: 11px ui-monospace, monospace; pointer-events: none; }
 
@@ -219,11 +223,11 @@
   <body>
     <div id="start">
       <div class="card">
-        <div id="start-main">
+        <div id="start-main" data-home>
           <h1>FRONTIER</h1>
           <div class="where">Startort: <b id="start-where"></b> <button type="button" class="btn small" id="open-orte">Ändern</button></div>
           <div class="go" id="start-go"></div>
-          <div class="btns"><button type="button" class="btn primary" id="start-game">Start</button><button type="button" class="btn" id="open-guide">Steuerung</button><button type="button" class="btn" id="new-game">Neu beginnen</button></div>
+          <div class="btns"><button type="button" class="btn primary" id="start-game">Start</button><button type="button" class="btn" id="open-guide">Einstellungen</button><button type="button" class="btn" id="new-game">Neu beginnen</button></div>
           <div class="version" id="start-version"></div>
         </div>
         <div id="orte" hidden>
@@ -232,66 +236,8 @@
           <div class="spots" id="spots"></div>
         </div>
         <div id="guide" hidden>
-          <div class="guide-head"><h2>Steuerung</h2><button type="button" class="btn" id="close-guide">Zurück</button></div>
-          <div class="tabs" role="tablist">
-            <button type="button" class="tab" role="tab" data-tab="zu-fuss" aria-selected="true">Zu Fuß</button>
-            <button type="button" class="tab" role="tab" data-tab="schiff" aria-selected="false">Schiff</button>
-            <button type="button" class="tab" role="tab" data-tab="all" aria-selected="false">Im All</button>
-            <button type="button" class="tab" role="tab" data-tab="scan" aria-selected="false">Scan &amp; Menü</button>
-            <button type="button" class="tab" role="tab" data-tab="einst" aria-selected="false">Einstellungen</button>
-          </div>
-          <section class="panel" data-panel="zu-fuss">
-            <table class="keys">
-            <tr><td data-keys="vor,zurueck">W / S</td><td>gehen, vor und zurück</td></tr>
-            <tr><td data-keys="links,rechts">A / D · ← / →</td><td>drehen, links und rechts</td></tr>
-            <tr><td>Maus</td><td>umsehen</td></tr>
-            <tr><td data-keys="rennen">Shift</td><td>rennen</td></tr>
-            <tr><td data-keys="hoch">Leertaste</td><td>springen; im Wasser auftauchen</td></tr>
-            <tr><td data-keys="runter">C</td><td>im Wasser tauchen; mit der Blickrichtung schwimmst du nach oben oder unten</td></tr>
-            <tr><td data-keys="einsteigen">E</td><td>einsteigen, wenn du nah am Schiff bist; gelandet aussteigen</td></tr>
-            <tr><td>Mausrad</td><td>Abstand der Kamera</td></tr>
-            <tr><td data-keys="ansicht">V</td><td>Ansicht: 3. / 1. / 2. Person</td></tr>
-            <tr><td data-keys="modul">P</td><td>ein gebautes Modul auf flachem Boden aufstellen, sechs Meter vor dir</td></tr>
-            <tr><td data-keys="notruf">N, zweimal</td><td>Notruf: Schiff und du zurück zur Absturzstelle</td></tr>
-            </table>
-          </section>
-          <section class="panel" data-panel="schiff" hidden>
-            <table class="keys">
-            <tr><td data-keys="abstimmen-runter,abstimmen-rauf">[ und ]</td><td>Empfänger abstimmen; liegt ein Signal in der Nähe, zeigt die Anzeige es mit Frequenz und Stärke</td></tr>
-            <tr><td data-keys="landen">G</td><td>starten, landen; ist es zu steil, landet es am nächsten passenden Platz</td></tr>
-            <tr><td data-keys="vor,zurueck">W / S</td><td>Schub: langsam schweben, schneller fliegen</td></tr>
-            <tr><td>Maus</td><td>Richtung</td></tr>
-            <tr><td data-keys="hoch,runter">Leertaste / C</td><td>steigen / sinken</td></tr>
-            <tr><td data-keys="links,rechts|rollen-links,rollen-rechts">A / D · Q / E</td><td>seitwärts · rollen</td></tr>
-            <tr><td data-keys="boost|bremsen">Shift · X</td><td>Boost · bremsen bis zum Stillstand</td></tr>
-            <tr><td data-keys="automatik">L</td><td>Landeautomatik: sucht einen Platz und landet</td></tr>
-            <tr><td data-keys="ansicht">V</td><td>Cockpit an / aus</td></tr>
-            <tr><td data-keys="horizont">H</td><td>künstlicher Horizont an / aus</td></tr>
-            </table>
-            <p class="note">Im Schweben zeigt ein Ring am Boden, ob das Schiff hier landen kann: grün ja, rot nein. Zu hart aufschlagen zerstört das Schiff; ein neues wartet an der Absturzstelle.</p>
-          </section>
-          <section class="panel" data-panel="all" hidden>
-            <table class="keys">
-            <tr><td>Maus</td><td>lenken</td></tr>
-            <tr><td data-keys="vor,zurueck">W / S</td><td>Schub</td></tr>
-            <tr><td data-keys="rollen-links,rollen-rechts">Q / E</td><td>rollen</td></tr>
-            <tr><td data-keys="bremsen">X</td><td>Stillstand</td></tr>
-            <tr><td data-keys="ziel">T</td><td>Ziel wählen: was vor dir ist, sonst der Reihe nach</td></tr>
-            <tr><td data-keys="boost">Shift halten</td><td>Pulsantrieb zum Ziel; ohne Ziel zu dem Körper vor der Nase</td></tr>
-            <tr><td data-keys="karte">M</td><td>Systemkarte: Planeten, Pip und Schiff; Klick wählt das Ziel</td></tr>
-            </table>
-            <p class="note">Mit Shift und T zu einem fernen Planeten fliegen. Unterwegs bremst das Schiff vor dem Ziel selbst ab.</p>
-          </section>
-          <section class="panel" data-panel="scan" hidden>
-            <table class="keys">
-            <tr><td data-keys="scan">F</td><td>Scan-Puls: ein Ring läuft 60 m weit, was er trifft, antwortet</td></tr>
-            <tr><td data-keys="analysieren">E</td><td>gehalten: aus der Nähe anvisiertes Objekt analysieren (zu Fuß)</td></tr>
-            <tr><td data-keys="foto">R</td><td>Foto vom bekannten Fund im Bild, bewertet 0 bis 2</td></tr>
-            <tr><td data-keys="kodex,karte,system,inventar">TAB / M / O / K</td><td>das Menü: Codex, Planeten- oder Systemkarte, Inventar. Die Reiter wechseln mit ← → oder 1 bis 5 und mit der Maus; Esc schließt</td></tr>
-            </table>
-            <p class="note">Ein Foto gibt zusätzliches Wissen, wenn es gut gelungen ist; für den Fortschritt ist es nie nötig.</p>
-          </section>
-          <section class="panel" data-panel="einst" hidden>
+          <div class="guide-head"><h2>Einstellungen</h2><button type="button" class="btn" id="close-guide">Zurück</button></div>
+          <section class="panel" data-panel="einst">
           <div id="settings">
             <p class="sub" style="margin-top: 0">Einstellungen</p>
             <div class="set-row">
@@ -325,7 +271,6 @@
             <p class="note" style="margin-top: 0">Klick auf eine Taste, dann die neue drücken. Die Pfeiltasten wirken immer zusätzlich zu W A S D. Hat eine andere Handlung in demselben Bereich schon die Taste, bietet die Liste das Tauschen an.</p>
             <div id="keys"></div>
           </div>
-          <p class="note">F2 öffnet das Debug-Panel, Esc pausiert das Spiel.</p>
           </section>
         </div>
         <div class="links"><a href="../../index.html">← Alle Spiele</a><span><a href="https://elmarhepp.de/impressum">Impressum</a> · <a href="../../datenschutz.html">Datenschutz</a></span></div>

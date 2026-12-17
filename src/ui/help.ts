@@ -1,6 +1,5 @@
 // The help on screen: the menu's help tab. Its topics are tabs of their own: one per group of tips (data/logbook.ts),
-// and one with every key of the game as it is set now (the key map, which the player may change on the start screen
-// under Steuerung). The tips are the same for every game; the keys are drawn again each time the tab is shown
+// and one with every key of the game as it is set now (the key map, which the player may change in the menu's game tab). The tips are the same for every game; the keys are drawn again each time the tab is shown
 // (refresh). It is the help tab of the menu (ui/menu.ts).
 import { LOGBOOK_GROUPS } from '../data/logbook';
 import { ACTIONS, GROUPS, keyName, type Keymap } from '../core/keys';
@@ -38,7 +37,7 @@ export class HelpView {
   /** the keys as they are set now: the page of the keys is drawn again */
   refresh() {
     const km = this.keymap();
-    let html = '<p class="dim">Alle Tasten. Ändern lassen sie sich auf dem Startbildschirm unter Steuerung.</p>';
+    let html = '<p class="dim">Alle Tasten. Ändern lassen sie sich im Reiter Spiel.</p>';
     for (const g of GROUPS) {
       const rows = ACTIONS.filter((a) => a.group === g.id).map((a) => {
         // the same name twice (Shift on both sides) is shown once
