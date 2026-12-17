@@ -624,7 +624,7 @@ const inventory = new Inventory();
 void loadInventory().then((d) => d && inventory.restore(d));
 inventory.onChange = () => {
   if (!viewing) void saveInventory(inventory.snapshot());
-  if (stationView.open) stationView.render();
+  if (menu.open && menu.tab === 'forschung') stationView.render();
   if (menu.open && menu.tab === 'inventar') inventoryView.render();
 };
 // the empty deposits (Phase 5): saved when one is mined out, and counted down by the wall clock, so they regrow
@@ -798,7 +798,7 @@ let labHint = false;
 
 /** the inventory on screen (K) */
 const inventoryView = new InventoryView(inventory, () => codex.known.slice().reverse().map((id) => codex.title(id)));
-const stationView = new StationView(document.body, research, inventory, (id) => {
+const stationView = new StationView(research, inventory, (id) => {
   const b = blueprint(id);
   if (!b) return;
   if (research.build(id, inventory)) {
@@ -941,13 +941,14 @@ const planetMap = new PlanetMap();
 /** the menu (TAB, K, M, O): its tabs are the codex, the planet map, the system map and the inventory (ui/menu.ts).
  * While it is open the game takes no keys but the menu's own */
 const helpView = new HelpView(() => keymap);
-const menu = new Menu(document.body, { codex: codexView.el, planet: planetMap.el, system: sysMap.el, inventar: inventoryView.el, hilfe: helpView.el });
-menu.available = (t) => t !== 'planet' || planetFrame() !== null;
+const menu = new Menu(document.body, { codex: codexView.el, planet: planetMap.el, system: sysMap.el, inventar: inventoryView.el, forschung: stationView.el, hilfe: helpView.el });
+menu.available = (t) => (t !== 'planet' || planetFrame() !== null) && (t !== 'forschung' || stationUsable());
 menu.onShow = (t) => {
   if (t === 'codex') {
     codex.unread = false;
     codexView.render();
   } else if (t === 'inventar') inventoryView.render();
+  else if (t === 'forschung') stationView.render();
   else if (t === 'hilfe') helpView.refresh();
 };
 // the menu gives the mouse back: the lock goes while it is open, and the game takes it again when it closes
@@ -972,6 +973,10 @@ function pickHovered() {
   else pickTarget(sysMap.hover);
 }
 /** the start site's frame of the body underfoot, or null when the body has no start site */
+/** the research station answers only in the ship, when it is landed (its tab in the menu) */
+function stationUsable(): boolean {
+  return inShip && ship.mode === 'landed' && !boarding;
+}
 function planetFrame(): PlaneFrame | null {
   const f = frameOf(body.planet, SITES[body.planet.id] ?? []);
   return f ? { up: f.up, east: f.east, north: f.north } : null;
@@ -1747,7 +1752,7 @@ function frame(now: number) {
   // A key shows its tab, the key of the open tab closes the menu, another key switches the tab. ← → (A D) and 1 to 4
   // switch the tab inside, Esc closes; while a text field has the keys (renaming an entry), the menu keeps out of the way
   if (running && started && !menu.typing()) {
-    const canOpen = ready && !boarding && !stationView.open;
+    const canOpen = ready && !boarding;
     const show = (t: MenuTab) => {
       if (menu.open || canOpen) menu.toggle(t);
     };
@@ -1758,6 +1763,11 @@ function frame(now: number) {
       else if (menu.open || canOpen) menu.show(planetFrame() ? 'planet' : 'system');
     }
     if (input.hit('system')) show('system');
+    // I: the research station, a tab of the menu; it is in the ship and works when the ship is landed
+    if (input.hit('station') && (menu.open || (canOpen && inShip))) {
+      if (stationUsable() || (menu.open && menu.tab === 'forschung')) menu.toggle('forschung');
+      else toast(BRUMMEL.nichtGelandet);
+    }
     if (menu.open) {
       if (input.hit('links')) menu.step(-1);
       if (input.hit('rechts')) menu.step(1);
@@ -1767,20 +1777,14 @@ function frame(now: number) {
       if (input.hitKey('Escape')) menu.close();
     }
   }
-  // I: the research station, in the ship when it is landed; I or Esc closes it
-  if (running && started && (stationView.open ? input.hit('station') || input.hitKey('Escape') : ready && !boarding && !menu.open && input.hit('station') && inShip)) {
-    if (stationView.open) stationView.toggle(false);
-    else if (ship.mode === 'landed' && !boarding) stationView.toggle(true);
-    else toast(BRUMMEL.nichtGelandet);
-  }
-  const control = running && ready && !boarding && !menu.open && !stationView.open;
+  const control = running && ready && !boarding && !menu.open;
   const m = input.mouse();
   if (menu.open) {
     if (menu.tab === 'system' && input.hit('zurueck')) sysMap.step(1);
     if (menu.tab === 'system' && input.hit('vor')) sysMap.step(-1);
     if (menu.tab === 'system' && input.hit('ziel')) pickHovered();
   }
-  if (menu.open || stationView.open) m.dx = m.dy = 0;
+  if (menu.open) m.dx = m.dy = 0;
   // T: aim at the body in front of the view; again, or with none in front, the next one (nearest first), then none
   if (control && input.hit('ziel')) {
     const all = navTargets(), view = fwdTmp.set(0, 0, -1).applyQuaternion(q);
@@ -2219,7 +2223,7 @@ function frame(now: number) {
   }
   // the signal receiver in the ship (Phase 6): [ and ] tune the dial; a hidden source that holds its level locks:
   // it is found, and the codex learns it (GDD, section 7)
-  const listening = running && ready && inShip && !boarding && !menu.open && !stationView.open;
+  const listening = running && ready && inShip && !boarding && !menu.open;
   const hidden = audible(body);
   if (listening && hidden.length) {
     receiver.tune(adt, (input.held('abstimmen-rauf') ? 1 : 0) - (input.held('abstimmen-runter') ? 1 : 0));
