@@ -964,8 +964,9 @@ menu.onShow = (t) => {
 // the menu gives the mouse back: the lock goes while it is open, and the game takes it again when it closes
 menu.onOpenChange = (open) => {
   if (open) {
+    resumed = false;
     if (document.pointerLockElement === renderer.domElement) document.exitPointerLock();
-  } else if (running && !document.pointerLockElement) {
+  } else if (running && !document.pointerLockElement && !resumed) {
     renderer.domElement.requestPointerLock()?.catch?.(() => undefined);
   }
 };
@@ -1176,6 +1177,8 @@ const look = { sensitivity: 0.0022 };
 
 let running = AUTOSTART;
 let started = AUTOSTART;
+/** the game runs without the mouse lock, after Esc closed the menu (see resumeGame) */
+let resumed = false;
 startEl.classList.toggle('hidden', running);
 hud.classList.toggle('hidden', !running);
 
@@ -1356,11 +1359,18 @@ renderer.domElement.addEventListener('click', () => {
   sound.init();
   if (!document.pointerLockElement && !menu.open) renderer.domElement.requestPointerLock()?.catch?.(() => undefined);
 });
+/** Esc closes the menu on any tab; the game runs on without the mouse lock. No lock is asked for here: the browser
+ * refuses a request made from the Esc key (no click behind it), and the pause would come back. A click takes the lock. */
+function resumeGame() {
+  resumed = true;
+  menu.close();
+  syncRunning();
+}
 // Esc always ends the pointer lock and cannot be caught, so the pause follows the lock
 /** whether the game runs: while the mouse is locked, or while a tab of the menu but the game tab is open (the mouse is free there) */
 function syncRunning() {
   const locked = document.pointerLockElement === renderer.domElement;
-  running = locked || AUTOSTART || (menu.open && menu.tab !== 'spiel');
+  running = locked || AUTOSTART || resumed || (menu.open && menu.tab !== 'spiel');
   sound.setPaused(!running);
   // the start screen shows only before the first start; the pause is the menu's game tab
   startEl.classList.toggle('hidden', running || started);
@@ -1383,6 +1393,7 @@ function mountGamePage() {
 const lockChanged = () => {
   const locked = document.pointerLockElement === renderer.domElement;
   if (locked) {
+    resumed = false;
     if (!started) startSequence();
     started = true;
     mountGamePage();
@@ -1409,7 +1420,7 @@ document.getElementById('spiel-weiter')!.addEventListener('click', () => {
 });
 document.getElementById('spiel-neu')!.addEventListener('click', () => void newGame());
 document.addEventListener('pointerlockchange', lockChanged);
-// a request the browser refuses (closing the menu with Esc has no click behind it): the game pauses, the start screen shows
+// a request the browser refuses (no click behind it): the game pauses, the start screen shows
 document.addEventListener('pointerlockerror', lockChanged);
 
 // ---------- debug panel ----------
@@ -1816,8 +1827,11 @@ function frame(now: number) {
       MENU_TABS.forEach((t, i) => {
         if (input.hitKey(`Digit${i + 1}`)) menu.show(t.id);
       });
-      // Esc closes the menu; on the game tab (the pause) it does nothing: the browser takes the mouse lock back only on a click (Weiter)
-      if (input.hitKey('Escape') && menu.tab !== 'spiel') menu.close();
+      // Esc toggles the menu: it closes on every tab, the pause included, and the game runs on without the mouse lock
+      if (input.hitKey('Escape')) resumeGame();
+    } else if (resumed && started && input.hitKey('Escape')) {
+      // the game runs without the lock after Esc: Esc opens the pause again
+      menu.show('spiel');
     }
   }
   const control = running && ready && !boarding && !menu.open;
