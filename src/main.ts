@@ -62,6 +62,7 @@ import { InventoryView } from './ui/inventory';
 import { Menu, MENU_TABS, type MenuTab } from './ui/menu';
 import { HelpView } from './ui/help';
 import { Research } from './systems/research';
+import { shipGoal } from './systems/goal';
 import { StationView } from './ui/station';
 import { DEPOSIT, DEPOSIT_YIELD } from './world/deposits';
 import { loadMapKnow, loadModules, loadResearch, saveMapKnow, saveModules, saveResearch } from './save/store';
@@ -627,6 +628,7 @@ inventory.onChange = () => {
   if (!viewing) void saveInventory(inventory.snapshot());
   if (menu.open && menu.tab === 'forschung') stationView.render();
   if (menu.open && menu.tab === 'inventar') inventoryView.render();
+  if (menu.open && menu.tab === 'codex') codexView.render();
 };
 // the empty deposits (Phase 5): saved when one is mined out, and counted down by the wall clock, so they regrow
 // while the game is closed. Set again whenever Mira is made anew (its size changes).
@@ -660,6 +662,7 @@ void loadResearch().then((d) => {
 research.onChange = () => {
   applyResearch();
   if (!viewing) void saveResearch(research.snapshot());
+  if (menu.open && menu.tab === 'codex') codexView.render();
 };
 /** the signal receiver (Phase 6, systems/signal.ts): the dial, kept while the game runs; the best source it hears */
 const receiver = new Receiver();
@@ -933,7 +936,12 @@ const tankLine = () => {
   const n = Math.round((walker.fuel / WALK.jetFuel) * 5);
   return `${'▮'.repeat(n)}${'▯'.repeat(5 - n)}`;
 };
-const codexView = new CodexView(codex);
+/** the ship's goal in one HUD line while the engine is missing (systems/goal.ts). "Auftrag", not "Ziel": that is the navigation target */
+const goalLine = () => {
+  const g = shipGoal(research, inventory);
+  return g ? `<div class="dim">Auftrag: ${g.title} · ${g.progress}</div>` : '';
+};
+const codexView = new CodexView(codex, () => shipGoal(research, inventory));
 const markers = new ScanMarkers(document.body);
 // the target on screen (T) and the system map (M)
 const navMarkers = new NavMarkers(document.body);
@@ -2560,6 +2568,7 @@ function frame(now: number) {
       + `<div class="dim">${nearGround ? `${fmtDistance(overGround)} über Grund · ` : ''}${fmtSpeed(tmp.copy(ship.vel).sub(nearest.vel).length())} · Schub ${(ship.throttle * 100).toFixed(0)} % · ${SHIP_VIEW_LABEL[shipCam.view]} · ${where}</div>`
       + tgtLine
       + receiverLine()
+      + goalLine()
       + `<div class="keys-hint">${keys}</div>`;
   } else {
     const question = codex.openQuestions()[0];
@@ -2567,6 +2576,7 @@ function frame(now: number) {
       + tgtLine
       + `<div class="dim">Inventar: ${inventoryLine()}</div>`
       + (!inShip ? `<div class="dim">Jetpack ${tankLine()}</div>` : '')
+      + goalLine()
       + (question ?  `<div class="dim">Offene Frage: ${question.text}</div>` : '')
       + `<div class="keys-hint">F Scan-Puls · E halten: analysieren · B halten: abbauen · TAB Codex · T Ziel · M Karte · O Systemkarte · K Inventar</div>`;
   }

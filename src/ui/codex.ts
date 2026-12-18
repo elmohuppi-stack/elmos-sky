@@ -4,6 +4,7 @@
 import { postcardFile, postcardLines } from '../systems/postcard';
 import { CATEGORY_LABEL } from '../data/codex';
 import type { Codex } from '../systems/codex';
+import type { Goal } from '../systems/goal';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const WORDS = ['verwackelt', 'brauchbar', 'gelungen'];
@@ -50,7 +51,8 @@ export class CodexView {
   /** the folding parts that are open (their keys): kept over the redraws */
   private opened = new Set<string>();
 
-  constructor(private codex: Codex) {
+  /** the ship's goal while the engine is missing, or null (main.ts gives it: systems/goal.ts) */
+  constructor(private codex: Codex, private goal: () => Goal | null = () => null) {
     this.el = document.createElement('div');
     this.el.id = 'codex';
     this.card = this.el;
@@ -105,16 +107,21 @@ export class CodexView {
     if (!c.known.length) {
       html += '<p class="dim">Noch leer. F sendet einen Scan-Puls; was er trifft, wird markiert. Aus der Nähe anvisieren und E halten analysiert es.</p>';
     }
-    // the goal: the first open question, the way on; the others fold away below it
+    // the ship's goal first while the engine is missing (systems/goal.ts), with what is carried and where to find more
     html += '<h3>Ziel</h3>';
+    const ship = this.goal();
+    if (ship) {
+      html += `<div class="codex-q"><div class="q">${esc(ship.title)}</div><div class="place">${esc(ship.progress)}</div><p class="dim">${esc(ship.hint)}</p></div>`;
+    }
     if (questions.length) {
-      const [goal, ...rest] = questions;
-      html += `<div class="codex-q"><div class="q">${esc(goal.text)}</div><div class="place">Ort: ${esc(goal.place)}</div></div>`;
+      const [first, ...rest] = questions;
+      if (ship) html += '<p class="dim">Danach offen:</p>';
+      html += `<div class="codex-q"><div class="q">${esc(first.text)}</div><div class="place">Ort: ${esc(first.place)}</div></div>`;
       if (rest.length) {
         const more = rest.map((q) => `<div class="codex-q"><div class="q">${esc(q.text)}</div><div class="place">Ort: ${esc(q.place)}</div></div>`).join('');
         html += fold('fragen', `${rest.length} weitere offene ${rest.length === 1 ? 'Frage' : 'Fragen'}`, more, 'codex-more');
       }
-    } else {
+    } else if (!ship) {
       html += '<p class="dim">Gerade kein offenes Ziel. Scannen, sammeln und die Umgebung ansehen; neue Fragen kommen mit den Funden.</p>';
     }
     // the entries: one line each, the details (place, photo, text) open on a click
