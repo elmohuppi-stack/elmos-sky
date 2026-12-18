@@ -1361,7 +1361,7 @@ function startSequence() {
   } catch {
     return; // no storage (private window): the greeting is skipped, the game goes on
   }
-  note(BRUMMEL.begruessung, 'info', 6000);
+  note(settings.modus === 'freiflug' ? BRUMMEL.begruessungFreiflug : BRUMMEL.begruessung, 'info', 6000);
   note(BRUMMEL.steuerung, 'info', 7000);
 }
 /** Neu beginnen (Hauptmenü): the save game is deleted after a question, and the page starts again */
