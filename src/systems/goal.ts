@@ -11,6 +11,8 @@ export interface Goal {
   progress: string;
   /** what to do next, one or two sentences */
   hint: string;
+  /** what is still short, in words: "3 Mineralien und 1 Energiekristall"; empty once all is carried */
+  short: string;
 }
 
 /** the parts of the research and the inventory the goal reads (so a test can pass the real classes) */
@@ -32,12 +34,17 @@ export function shipGoal(research: HasBlueprint, inv: Carries): Goal | null {
   const progress = costs
     .map(([id, n]) => `${RESOURCES.find((r) => r.id === id)!.plural} ${Math.min(inv.count(id), n)}/${n}`)
     .join(' · ');
-  const missing = costs.some(([id, n]) => inv.count(id) < n);
+  const lacks = costs
+    .map(([id, n]) => ({ r: RESOURCES.find((x) => x.id === id)!, k: n - inv.count(id) }))
+    .filter((x) => x.k > 0);
+  const missing = lacks.length > 0;
+  const short = lacks.map(({ r, k }) => `${k} ${k === 1 ? r.name : r.plural}`).join(' und ');
   return {
     title: b.name,
     progress,
     hint: missing
       ? 'Vorkommen liegen nahe der Absturzstelle: mit dem Werkzeug anvisieren und B halten. Ein Kristall-Vorkommen gibt nur ein Stück und wächst nach einer halben Minute nach.'
       : 'Genug beisammen: ins Schiff gehen (E) und an der Forschungsstation (I) bauen.',
+    short,
   };
 }

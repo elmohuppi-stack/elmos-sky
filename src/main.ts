@@ -79,7 +79,7 @@ import { GLAS_WAERME } from './data/waerme';
 import { Modules, clearOf, flatEnough, labHere, labPowered, respawnDir, scannerCovers, sheltered, type PlacedModule } from './systems/modules';
 import { chord, type Dir } from './gen/vec';
 import { blueprint } from './data/research';
-import { BRUMMEL, fragmentLine, hintText } from './data/brummel';
+import { BRUMMEL, fragmentLine, goalHintText, hintText } from './data/brummel';
 import { Singing } from './systems/singing';
 import { HintClock } from './systems/hints';
 import { BREATH, Breath, breathCapacity } from './systems/breath';
@@ -614,6 +614,9 @@ void loadCodex().then((d) => {
 // Brummel's hints (Plan 4.10): a change in the open questions is progress, and starts the clock again
 const hints = new HintClock();
 let openSeen = 0;
+// the same for the ship's goal, the engine (systems/goal.ts): progress (a mined piece) starts its clock again
+const goalHints = new HintClock();
+let goalSeen = '';
 codex.onChange = () => {
   if (codex.openQuestions().length !== openSeen) {
     openSeen = codex.openQuestions().length;
@@ -1896,6 +1899,15 @@ function frame(now: number) {
       const q = open[0];
       note(hintText(step, q.place, q.insight.needs.map((n) => codex.title(n)), !!q.insight.guess), 'info', 6000);
     }
+    // and Brummel's hints for the engine while it is missing and no question is open
+    const goal = shipGoal(research, inventory);
+    const goalKey = goal ? goal.progress : '';
+    if (goalKey !== goalSeen) {
+      goalSeen = goalKey;
+      goalHints.reset(performance.now());
+    }
+    const goalStep = goalHints.tick(performance.now(), !!goal && open.length === 0 && !viewing);
+    if (goalStep && goal) note(goalHintText(goalStep, goal.short), 'info', 6000);
     // the path on Mira (Plan 3.5): its stones show in the low sun once the codex has drawn the gate
     if (body.weg && body.weg.update(sunDir, codex.insights.some((i) => i.id === MIRA_WEG.gate), MIRA_WEG.window) && !wegHinted) {
       wegHinted = true;
@@ -2029,8 +2041,9 @@ function frame(now: number) {
     if (inShip && control) {
       // a landed ship does not start before its engine is repaired (the station, I)
       const grounded = ship.mode === 'landed' && !research.has('triebwerk');
-      if (input.hit('landen')) grounded ? toast(BROKEN) : (pend.land = true);
-      if (input.hit('automatik')) grounded ? toast(BROKEN) : (pend.autoLand = true);
+      // the note stays long enough to read, and points to the codex where the way is written down
+      if (input.hit('landen')) grounded ? toast(BROKEN, 'info', 6000) : (pend.land = true);
+      if (input.hit('automatik')) grounded ? toast(BROKEN, 'info', 6000) : (pend.autoLand = true);
     }
     const shipIn = noShipInput();
     const wi = noWalkInput();
