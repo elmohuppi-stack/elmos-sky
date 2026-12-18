@@ -67,6 +67,7 @@ import { DEPOSIT, DEPOSIT_YIELD } from './world/deposits';
 import { loadMapKnow, loadModules, loadResearch, saveMapKnow, saveModules, saveResearch } from './save/store';
 import { MODULES, module as moduleData } from './data/modules';
 import { MILESTONES } from './data/research';
+import { MODI, MODUS_GIVEN, type Modus } from './data/modus';
 import { Receiver, type Source } from './systems/signal';
 import { OBSERVATORY, RESONANZ, RUIN } from './data/puzzles';
 import { aimedAt, shadowed } from './systems/puzzles';
@@ -646,6 +647,7 @@ function keepDeposits(b: Body) {
 // the research station's blueprints (Phase 5): built ones change the ship and the scanner
 const research = new Research();
 research.known = (entry) => codex.knows(entry);
+research.given = MODUS_GIVEN[loadSettings().modus];
 /** what the built blueprints change: the scanner's reach (the ship's repair is checked where it starts) */
 function applyResearch() {
   scanner.range = research.has('scanner-reichweite') ? SCAN.range * 1.5 : SCAN.range;
@@ -1257,6 +1259,28 @@ for (const a of startEl.querySelectorAll('a')) a.addEventListener('click', (e) =
 // the places to start at, on their own page of the start screen: one button per place, under its body's name. A click
 // takes one there at once and brings the main view back; the call for help brings one back to the place picked last
 const bodyNames = new Map(Object.values(PLANETS).map((p) => [p.id, p.name] as const));
+// the way to play (Gestrandet or Freiflug): a choice of two buttons on the start screen; it takes effect at once
+// (the engine is repaired in Freiflug, or broken again in Gestrandet) and is kept in the settings
+const modusEl = el<HTMLDivElement>('modus');
+const modusBtns = modusEl.querySelectorAll<HTMLButtonElement>('[data-modus]');
+function showModus() {
+  for (const b of modusBtns) {
+    const on = b.dataset.modus === settings.modus;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+  }
+  el('modus-text').textContent = MODI[settings.modus].text;
+}
+for (const b of modusBtns) {
+  b.addEventListener('click', (e) => {
+    e.stopPropagation(); // a click here must not start the game (the card's click does that)
+    settings.modus = b.dataset.modus as Modus;
+    saveSettings(settings);
+    research.given = MODUS_GIVEN[settings.modus];
+    showModus();
+  });
+}
+showModus();
 const spotsEl = el<HTMLDivElement>('spots'), whereEl = el<HTMLElement>('start-where');
 const placesEl = el<HTMLDivElement>('orte');
 /** the page of the places replaces the main view of the start screen */
@@ -1383,7 +1407,7 @@ function mountGamePage() {
   gameMounted = true;
   const slot = document.getElementById('spiel-slot')!;
   const where = startEl.querySelector('.where')!;
-  slot.append(where, el('settings'), startEl.querySelector('.set-keys')!);
+  slot.append(el('modus'), where, el('settings'), startEl.querySelector('.set-keys')!);
   gamePage.append(el('orte'));
   // the places replace the main view of the tab, as they replaced the start screen's
   closePlaces();

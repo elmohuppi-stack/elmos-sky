@@ -3,8 +3,11 @@
 // so localStorage is fine here; the save game goes to IndexedDB (TECHNICAL_ARCHITECTURE, section 7).
 import { MIRA } from './data/planets/mira';
 import { ACTIONS } from './core/keys';
+import { MODI, type Modus } from './data/modus';
 
 export interface Settings {
+  /** the way to play (start screen): Gestrandet or Freiflug (data/modus.ts) */
+  modus: Modus;
   sound: boolean;
   music: boolean;
   /** 0..1; 1 is the loudness the sounds were made for */
@@ -34,7 +37,7 @@ export const GRAPHICS: Record<Graphics, { label: string; pixels: number; shadow:
 export const RADII = [2500, 5000, 10000, 20000];
 
 const KEY = 'frontier.settings.v1';
-const DEFAULTS: Settings = { sound: true, music: true, soundVolume: 1, musicVolume: 1, horizon: true, fps: false, radius: MIRA.radius, graphics: 'hoch', keys: {} };
+const DEFAULTS: Settings = { modus: 'gestrandet', sound: true, music: true, soundVolume: 1, musicVolume: 1, horizon: true, fps: false, radius: MIRA.radius, graphics: 'hoch', keys: {} };
 
 export function loadSettings(): Settings {
   const s: Settings = { ...DEFAULTS, keys: {} };
@@ -45,6 +48,7 @@ export function loadSettings(): Settings {
       const v = raw[k];
       if (typeof v === 'number' && v >= 0 && v <= 1) s[k] = v;
     }
+    if (typeof raw.modus === 'string' && raw.modus in MODI) s.modus = raw.modus as Modus;
     if (typeof raw.radius === 'number' && RADII.includes(raw.radius)) s.radius = raw.radius;
     if (typeof raw.graphics === 'string' && raw.graphics in GRAPHICS) s.graphics = raw.graphics as Graphics;
     // the keys are checked when the key map takes them (core/keys.ts); only the shape is checked here

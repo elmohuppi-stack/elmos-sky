@@ -49,6 +49,10 @@
       #start .where b, #spiel .where b { color: var(--text); font-weight: 600; }
       #start .sub-head, #spiel .sub-head { margin: 0.2rem 0 0.8rem; color: var(--dim); }
       #start .spots, #spiel .spots { margin-top: 0.8rem; }
+      #start .modus, #spiel .modus { margin-top: 1.1rem; }
+      #start .modus-row, #spiel .modus-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.6rem; }
+      #start .modus .btn.on, #spiel .modus .btn.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+      #start .modus-text, #spiel .modus-text { margin: 0.6rem 0 0; color: var(--dim); font-size: 0.9rem; text-align: center; }
       #start .spots h3, #spiel .spots h3 { margin: 0.7rem 0 0.3rem; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
       #start .spots .row, #spiel .spots .row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
       #start .spot, #spiel .spot { font-size: 0.88rem; }
@@ -225,6 +229,10 @@
       <div class="card">
         <div id="start-main" data-home>
           <h1>FRONTIER</h1>
+          <div class="modus" id="modus" role="group" aria-label="Spielart">
+            <div class="modus-row"><button type="button" class="btn" data-modus="gestrandet">Gestrandet</button><button type="button" class="btn" data-modus="freiflug">Freiflug</button></div>
+            <p class="modus-text" id="modus-text"></p>
+          </div>
           <div class="where">Startort: <b id="start-where"></b> <button type="button" class="btn small" id="open-orte">Ändern</button></div>
           <div class="go" id="start-go"></div>
           <div class="btns"><button type="button" class="btn primary" id="start-game">Start</button><button type="button" class="btn" id="open-guide">Einstellungen</button><button type="button" class="btn" id="new-game">Neu beginnen</button></div>

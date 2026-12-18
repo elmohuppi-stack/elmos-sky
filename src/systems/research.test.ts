@@ -3,6 +3,20 @@ import { Inventory } from './inventory';
 import { Research } from './research';
 
 describe('research station', () => {
+  it('a blueprint given by the mode counts as built, and is not paid for', () => {
+    const r = new Research();
+    const inv = new Inventory();
+    inv.add('mineral', 6);
+    inv.add('kristall', 2);
+    expect(r.has('triebwerk')).toBe(false);
+    r.given = ['triebwerk'];
+    expect(r.has('triebwerk')).toBe(true);
+    expect(r.build('triebwerk', inv)).toBe(false);
+    expect(inv.count('mineral')).toBe(6);
+    r.given = [];
+    expect(r.has('triebwerk')).toBe(false);
+  });
+
   it('the heating needs the codex entry of the heat crystal, as well as the cost', () => {
     const r = new Research();
     const inv = new Inventory();

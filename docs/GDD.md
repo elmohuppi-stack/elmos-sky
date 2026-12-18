@@ -20,6 +20,8 @@ Das Finale braucht keine lange Zwischensequenz: eine sichtbare Veränderung des 
 
 **Warum spielt man weiter? (Vorschlag, Frage 34):** Nach der Reparatur des Pulsantriebs ist der Spieler frei, und die Geschichte sagt nicht, warum ihn das Signal etwas angeht. Vorschlag ohne Zeitdruck: Das Netz erwacht gerade, und sein Signal hat den Absturz ausgelöst. Brummel läuft seither mit Teilen, die auf das Netz reagieren; je mehr Fragmente man findet, desto eigenwilliger wird er (er summt die Frequenzen mit, er erkennt Zeichen, bevor der Spieler sie versteht). Der Schiffscomputer wird so zum Zeugen der Geschichte, und die Wahl am Relais hat auch für ihn Folgen.
 
+**Spielarten (gebaut, Startbildschirm):** **Gestrandet** ist der Weg mit der Geschichte: Das Triebwerk ist beim Absturz kaputt und die Forschungsstation repariert es. **Freiflug** startet mit heilem Schiff, das Triebwerk ist schon repariert. Beide teilen sich denselben Spielstand und die Welt; die Wahl steht auf dem Startbildschirm und lässt sich jederzeit ändern.
+
 **Kapitel 1 (v1.0) endet vor dem Relais.** Die Veröffentlichung ist gestaffelt: v1.0 umfasst Mira, Pip und Dorn. Entschieden (Plan 1.8): Glas gehört nicht zur Abnahme von Kapitel 1. Die Erkenntnis „Das Gerät auf Glas“, aus den drei Fragmenten von Mira und Dorn, ist der Ausblick; das Resonanzfeld auf Glas ist Erweiterung (Roadmap Phase 6). Die Wendung und die Wahl kommen erst mit Esse. Kapitel 1 braucht deshalb ein eigenes Abschlussmoment. Gebaut ist die Erkenntnis „Das Gerät auf Glas“ (Roadmap, Phase 6), die aus den drei ersten Fragmenten entsteht; sie ist der Abschluss von Kapitel 1 (Plan 1.8). Der Lichtmoment am Himmel (Frage 28) gehört nicht mehr zu Kapitel 1, sondern zum Relais.
 
 Erzählt wird ohne Dialoge und NPCs, über drei Quellen:

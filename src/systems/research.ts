@@ -13,10 +13,12 @@ export interface ResearchState {
 
 export class Research {
   private built: string[] = [];
+  /** blueprints that count as built whatever the save game says (the mode Freiflug: the engine works); main.ts sets it */
+  given: readonly string[] = [];
   onChange: () => void = () => {};
 
   has(id: string): boolean {
-    return this.built.includes(id);
+    return this.built.includes(id) || this.given.includes(id);
   }
 
   /** every cost is carried */
