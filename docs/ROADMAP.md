@@ -443,6 +443,8 @@ Beschlossen am 13.12.2026 (VISION, Entscheidungen; GDD, Abschnitt 15). Kommt nac
 
 **Stand 0.1.63 (15.12.2026):** Plan 4.8 gebaut: Blasenpflanzen auf Miras Meeresgrund zeigen die tiefste Stelle nahe der Küste (Frage 22: Ja). Welle 4 ist damit vollständig, bis auf die Spieltests.
 
+**Stand 0.1.65, Planetenkarte Phase A (18.12.2026, ohne Versionswechsel):** Die Karte ist nicht mehr auf den 700-m-Ausschnitt geklemmt. Sie folgt dem Spieler, Ziehen verschiebt sie, Mausrad und + − zoomen an die Stelle unter dem Zeiger (40 m bis 5 km, auf kleinen Planeten bis zur halben Umrundung), Doppelklick zentriert auf den Spieler, und ein Spieler außerhalb des Bildes steht am Rand (`src/ui/planetmap.ts`, Tests). Im Browser geprüft: Zoom am Zeiger, Ziehen, Randmarke, Doppelklick. Offen (Phase B): Der Nebel und der Boden reichen noch nur 700 m weit, außerhalb ist alles Nebel.
+
 **Stand 0.1.65 (16.12.2026):** Plan 5.10 im Browser geprüft: Fernrohr (Y), Postkarte, Begleiter von Pip und Gesang in der Tiefe funktionieren. Abnahme je Teil nach dem Spieltest (siehe [PLAN_UPDATE.md](PLAN_UPDATE.md)).
 
 **Stand 0.1.64 (15.12.2026):** Welle 5 zum Teil: Pflanzen je Körper (5.4), Inventar als drei Zähler mit Fundstückliste, Lager und Laderaum gestrichen (5.6), Brummel mit jedem Fragment (5.9), das Lager des Kristalldiebs auf Mira nach der Erkenntnis „Vermessen“ (5.11), Glas-Krebs als Variante (5.2, teilweise), Upgrades im GDD (5.5, teilweise). Offen: Scheinwerfer und Seilwinde, Codex-Frage „Dieselbe Art?“, Fernrohr, Postkarten, Begleiter von Pip, Gesang in der Tiefe (5.10), P-Taste (5.7). Die Spieltests fehlen noch, im Browser ist nichts geprüft.

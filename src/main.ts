@@ -972,11 +972,7 @@ menu.onOpenChange = (open) => {
     renderer.domElement.requestPointerLock()?.catch?.(() => undefined);
   }
 };
-// on the pages the mouse is a pointer: the planet map zooms with the wheel, the system map picks with a click
-planetMap.el.addEventListener('wheel', (e) => {
-  e.preventDefault();
-  planetMap.wheel(e.deltaY);
-}, { passive: false });
+// on the pages the mouse is a pointer: the system map picks with a click (the planet map handles its own pointer)
 sysMap.canvas.addEventListener('mousemove', (e) => sysMap.aim(e.offsetX, e.offsetY));
 sysMap.canvas.addEventListener('click', () => pickHovered());
 /** the body under the system map's pointer (or the platform) becomes the target */
@@ -1056,7 +1052,7 @@ function planetView(frame: PlaneFrame): MapView {
   const at = planeOf(frame, (inShip ? ship.pos : walker.pos).clone().normalize(), R);
   const look = inShip ? null : { x: walker.fwd.dot(frame.east), y: walker.fwd.dot(frame.north) };
   return {
-    key: `${id}:${R}`, half: MAPKNOW.half, seaLevel: body.planet.seaLevel ?? -1e9,
+    key: `${id}:${R}`, radius: R, half: MAPKNOW.half, seaLevel: body.planet.seaLevel ?? -1e9,
     height: (p) => body.ground.height(dirOf(frame, p, R)),
     marks, player: { at, look },
     fog: { side: MapKnowledge.side, seen: (i, j) => mapKnow.cellSeen(id, i, j) },

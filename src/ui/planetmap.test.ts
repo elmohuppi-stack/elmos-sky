@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
-import { dirOf, planeOf, ringStep, viewCentre, type PlaneFrame } from './planetmap';
+import { dirOf, edgeOf, planeOf, ringStep, zoomLimits, zoomView, type PlaneFrame } from './planetmap';
 
 // the start site at the pole: up is +Y, east +X, north +Z (the frame of world/place.ts, here by hand)
 const F: PlaneFrame = { up: new Vector3(0, 1, 0), east: new Vector3(1, 0, 0), north: new Vector3(0, 0, 1) };
@@ -30,11 +30,38 @@ describe('the planet map', () => {
     expect(Math.acos(d.dot(F.up))).toBeCloseTo(1000 / R, 9);
   });
 
-  it('zooms in on the player, but keeps the part shown inside the map', () => {
-    expect(viewCentre({ x: 300, y: -200 }, 700, 1)).toEqual({ x: 0, y: 0 });
-    expect(viewCentre({ x: 300, y: -200 }, 700, 4)).toEqual({ x: 300, y: -200 });
-    // at the edge the part stops at the map's border: half 700, zoom 2 shows 350 to each side
-    expect(viewCentre({ x: 690, y: 0 }, 700, 2)).toEqual({ x: 350, y: 0 });
+  it('zooms about a point: the point under the pointer stays under it', () => {
+    // the view shows 700 m to each side around (300, -200); the pointer is at (0.5, -0.5) of it
+    const lim = { min: 40, max: 5000 };
+    const z = zoomView({ c: { x: 300, y: -200 }, half: 700 }, 0.5, { x: 0.5, y: -0.5 }, lim);
+    expect(z.half).toBeCloseTo(350, 9);
+    // the point before: 300 + 0.5 · 700, −200 − 0.5 · 700; after: the same point under the same place
+    expect(z.c.x + 0.5 * z.half).toBeCloseTo(300 + 0.5 * 700, 9);
+    expect(z.c.y - 0.5 * z.half).toBeCloseTo(-200 - 0.5 * 700, 9);
+  });
+
+  it('keeps the zoom between its limits, and the centre where it is with no pointer offset', () => {
+    const lim = { min: 40, max: 5000 };
+    expect(zoomView({ c: { x: 1, y: 2 }, half: 700 }, 0.001, { x: 0, y: 0 }, lim).half).toBe(40);
+    expect(zoomView({ c: { x: 1, y: 2 }, half: 700 }, 100, { x: 0, y: 0 }, lim).half).toBe(5000);
+    expect(zoomView({ c: { x: 1, y: 2 }, half: 700 }, 2, { x: 0, y: 0 }, lim).c).toEqual({ x: 1, y: 2 });
+  });
+
+  it('limits the zoom out on a small planet, before the map folds over the far side', () => {
+    expect(zoomLimits(5000).max).toBe(5000);
+    expect(zoomLimits(300).max).toBeCloseTo(0.9 * Math.PI * 300, 9);
+  });
+
+  it('puts a point out of view on the edge, and leaves one in view alone', () => {
+    const v = { c: { x: 0, y: 0 }, half: 700 };
+    expect(edgeOf(v, { x: 100, y: -600 }, 0)).toBeNull();
+    const e = edgeOf(v, { x: 1000, y: 200 }, 0)!;
+    expect(e.x).toBeCloseTo(700, 9);
+    expect(e.y).toBeCloseTo(140, 9);
+    // inset: the edge is pulled in by the inset on the edge's own side
+    const f = edgeOf(v, { x: 1000, y: 200 }, 20)!;
+    expect(f.x).toBeCloseTo(680, 9);
+    expect(f.y).toBeCloseTo(136, 9);
   });
 
   it('draws the distance rings closer when zoomed in', () => {
