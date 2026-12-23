@@ -71,7 +71,12 @@
       #guide .tab[aria-selected='true'] { color: var(--accent); border-color: var(--accent); }
       #guide .panel { min-height: 16rem; }
       #guide .note { color: var(--dim); font-size: 0.8rem; margin: 0.8rem 0 0; }
-      #start .links { display: flex; justify-content: space-between; margin-top: 0.8rem; font-size: 0.78rem; color: var(--dim); }
+      .all-games { display: block; box-sizing: border-box; width: 100%; padding: 0.7rem 1rem; text-align: center; text-decoration: none; font-weight: 600; color: #ffd58a; background: rgba(120, 92, 56, 0.55); border: 1px solid rgba(255, 213, 138, 0.55); border-radius: 8px; cursor: pointer; }
+      .all-games:hover, .all-games:focus-visible { background: rgba(150, 112, 62, 0.75); border-color: #ffd58a; }
+      #start .all-games { margin-top: 1.2rem; }
+      #spiel .all-games { margin: 0 0 0.8rem; }
+      #hilfe .all-games { margin: 0 0 0.8rem; }
+      #start .links { display: flex; justify-content: center; margin-top: 0.8rem; font-size: 0.78rem; color: var(--dim); }
       #start .links a { color: inherit; }
       table.keys { border-collapse: collapse; font-size: 0.92rem; width: 100%; }
       @media (max-width: 30rem) { #start .card { padding: 1.2rem 1rem; } #guide .tab { padding: 0.3rem 0.45rem; } }
@@ -282,7 +287,8 @@
           </div>
           </section>
         </div>
-        <div class="links"><a href="../../index.html">← Alle Spiele</a><span><a href="https://elmarhepp.de/impressum">Impressum</a> · <a href="../../datenschutz.html">Datenschutz</a></span></div>
+        <a class="all-games" href="../../index.html">Zur Spieleübersicht ↗</a>
+        <div class="links"><span><a href="https://elmarhepp.de/impressum">Impressum</a> · <a href="../../datenschutz.html">Datenschutz</a></span></div>
       </div>
     </div>
     <div id="crosshair"></div>

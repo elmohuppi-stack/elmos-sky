@@ -962,6 +962,10 @@ gamePage.innerHTML = `<div data-home><h2>Spiel pausiert</h2>
   <div class="btns"><button type="button" class="btn primary" id="spiel-weiter">Weiter</button><button type="button" class="btn" id="spiel-neu">Neu beginnen</button></div>
   <div id="spiel-slot"></div>
   <p class="note">F2 öffnet das Debug-Panel. Esc pausiert das Spiel und öffnet diesen Reiter.</p></div>`;
+// the way to the games overview: one button, written once in the start screen (index.html)
+const allGames = document.querySelector('#start .all-games')!;
+gamePage.querySelector('#spiel-slot')!.before(allGames.cloneNode(true));
+helpView.el.prepend(allGames.cloneNode(true));
 const menu = new Menu(document.body, { codex: codexView.el, planet: planetMap.el, system: sysMap.el, inventar: inventoryView.el, forschung: stationView.el, hilfe: helpView.el, spiel: gamePage });
 menu.available = (t) => (t !== 'planet' || planetFrame() !== null) && (t !== 'forschung' || stationUsable());
 menu.onShow = (t) => {
